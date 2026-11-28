@@ -36,10 +36,6 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
-	<key>NSCameraUsageDescription</key>
-	<string>Take a photo to recognize text on the Mosque Details screen.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Select a photo to recognize text on the Mosque Details screen.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
