@@ -5,7 +5,7 @@ require Pod::Executable.execute_command('node', ['-p',
     {paths: [process.argv[1]]},
   )', __dir__]).strip
 
-platform :ios, min_ios_version_supported
+platform :ios, '15.5'
 prepare_react_native_project!
 
 linkage = ENV['USE_FRAMEWORKS']
@@ -30,5 +30,69 @@ target 'ChatMosqueFinder' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # Xcode 26 no longer accepts pod targets below iOS 15.0.
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build_config|
+        # Fix deployment target
+        deployment_target = build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if deployment_target && Gem::Version.new(deployment_target) < Gem::Version.new('15.5')
+          build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
+        end
+
+        # Fix: Google ML Kit pre-built frameworks don't ship arm64 simulator slices,
+        # causing EXCLUDED_ARCHS[sdk=iphonesimulator*] = arm64 to propagate into the
+        # app target — making every iOS Simulator destination "incompatible" on Apple
+        # Silicon Macs. Clear this exclusion so arm64 simulators are allowed.
+        excluded = build_config.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]']
+        if excluded && excluded.include?('arm64')
+          build_config.build_settings['EXCLUDED_ARCHS[sdk=iphonesimulator*]'] = ''
+        end
+      end
+    end
+
+    # Also clear the exclusion on the aggregate Pods target xcconfig files
+    # and scope MLKit device-only frameworks to iphoneos* so simulator builds link cleanly.
+    mlkit_frameworks = [
+      'MLImage',
+      'MLKitCommon',
+      'MLKitTextRecognition',
+      'MLKitTextRecognitionChinese',
+      'MLKitTextRecognitionCommon',
+      'MLKitTextRecognitionDevanagari',
+      'MLKitTextRecognitionJapanese',
+      'MLKitTextRecognitionKorean',
+      'MLKitVision'
+    ]
+    # Use all aggregate targets so the SDK-specific linker settings are applied
+    # even when CocoaPods reuses cached pod targets during installation.
+    installer.aggregate_targets.each do |agg_target|
+      agg_target.xcconfigs.each_key do |config_name|
+        xcconfig_path = agg_target.xcconfig_path(config_name)
+        next unless File.file?(xcconfig_path)
+
+        contents = File.read(xcconfig_path)
+        contents = contents.lines.reject do |entry|
+          entry.start_with?('EXCLUDED_ARCHS[sdk=iphonesimulator*] =')
+        end.join
+        line = contents.lines.find { |entry| entry.start_with?('OTHER_LDFLAGS =') }
+        next unless line
+
+        ldflags = line.split('=', 2).last.strip
+        mlkit_flags = mlkit_frameworks.filter_map do |framework|
+          token = "-framework \"#{framework}\""
+          token if ldflags.include?(token)
+        end
+        next if mlkit_flags.empty?
+
+        base_flags = ldflags.gsub(mlkit_flags.join(' '), '').gsub(/\s+/, ' ').strip
+        replacement = [
+          "OTHER_LDFLAGS = #{base_flags}",
+          "OTHER_LDFLAGS[sdk=iphoneos*] = $(OTHER_LDFLAGS) #{mlkit_flags.join(' ')}",
+          'OTHER_LDFLAGS[sdk=iphonesimulator*] = $(OTHER_LDFLAGS) -framework "Vision"'
+        ].join("\n")
+        File.write(xcconfig_path, contents.sub(line.chomp, replacement) + (contents.end_with?("\n") ? "\n" : ''))
+      end
+    end
   end
 end

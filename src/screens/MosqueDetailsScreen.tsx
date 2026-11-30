@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,7 +12,7 @@ import {
 } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
-import { MapPin, ShieldCheck } from 'lucide-react-native';
+import { MapPin, ShieldCheck, Upload, Camera, ImagePlus, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen, Card, Button, Pill, Empty } from '../components/ui';
 import { useApp } from '../store/AppContext';
@@ -26,6 +27,7 @@ import { STRINGS } from '../i18n/translations';
 import { PRAYERS } from '../utils/prayerConfig';
 import {
   ExtractedPrayerTiming,
+  applyAzaanDefaults,
   getOcrLines,
   parsePrayerTimings,
 } from '../utils/prayerTimingParser';
@@ -58,7 +60,7 @@ export function MosqueDetailsScreen({ route }: Props) {
       const extractedText =
         result.text?.trim() ?? lines.map(line => line.text).join('\n');
       setOcrText(extractedText);
-      setExtractedTimings(parsePrayerTimings(lines));
+      setExtractedTimings(applyAzaanDefaults(parsePrayerTimings(lines)));
     } catch (error) {
       console.error('OCR processing failed:', error);
       setOcrError(
@@ -203,7 +205,7 @@ export function MosqueDetailsScreen({ route }: Props) {
   const fav = favorites.includes(mosque.placeId);
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:16}}>
         <View style={s.hero}>
           <View style={s.icon}>
             <MapPin size={27} color={COLORS.primary} />
@@ -223,25 +225,49 @@ export function MosqueDetailsScreen({ route }: Props) {
           outline
           onPress={() => toggleFavorite(mosque.placeId)}
         />
-        <Text style={s.heading}>Read text from an image</Text>
-        <Text style={s.ocrDescription}>
-          Choose a photo or take one to recognize its text on this device.
-        </Text>
-        <Button
-          title={imageUri ? 'Change image' : 'Choose image or take photo'}
-          outline
-          onPress={showImageOptions}
-        />
-        {imageUri ? (
+        <Text style={s.heading}>Upload timetable image</Text>
+
+        {!imageUri ? (
+          <Pressable onPress={showImageOptions} style={s.uploadZone}>
+            <View style={s.uploadIconCircle}>
+              <Upload size={24} color={COLORS.primary} />
+            </View>
+            <Text style={s.uploadTitle}>Upload Document</Text>
+            <Text style={s.uploadHint}>
+              Take a photo or choose from gallery
+            </Text>
+            <View style={s.uploadActions}>
+              <Pressable
+                style={s.uploadActionBtn}
+                onPress={() => chooseImage('camera')}>
+                <Camera size={16} color={COLORS.primary} />
+                <Text style={s.uploadActionText}>Camera</Text>
+              </Pressable>
+              <Pressable
+                style={s.uploadActionBtn}
+                onPress={() => chooseImage('gallery')}>
+                <ImagePlus size={16} color={COLORS.primary} />
+                <Text style={s.uploadActionText}>Gallery</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        ) : (
           <View style={s.imagePreview}>
             <Image
               source={{ uri: imageUri }}
               style={s.previewImage}
               resizeMode="contain"
             />
-            <Button title="Remove image" outline onPress={removeImage} />
+            <Pressable style={s.removeBtn} onPress={removeImage}>
+              <X size={16} color={COLORS.warning} />
+              <Text style={s.removeBtnText}>Remove image</Text>
+            </Pressable>
+            <Pressable style={s.changeBtn} onPress={showImageOptions}>
+              <Upload size={14} color={COLORS.primary} />
+              <Text style={s.changeBtnText}>Change image</Text>
+            </Pressable>
           </View>
-        ) : null}
+        )}
         {isOcrLoading ? (
           <View style={s.ocrStatus}>
             <ActivityIndicator color={COLORS.primary} />
@@ -374,12 +400,95 @@ const s = StyleSheet.create({
     marginTop: 25,
   },
   ocrDescription: { fontSize: 12, color: COLORS.muted, marginVertical: 8 },
-  imagePreview: { marginTop: 12, gap: 10 },
+  uploadZone: {
+    marginTop: 14,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    borderStyle: 'dashed',
+    borderRadius: 16,
+    backgroundColor: COLORS.softGreen,
+    paddingVertical: 32,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+  },
+  uploadIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  uploadTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  uploadHint: {
+    fontSize: 11,
+    color: COLORS.muted,
+    marginTop: 4,
+    marginBottom: 18,
+  },
+  uploadActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  uploadActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  uploadActionText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  imagePreview: { marginTop: 14, gap: 10 },
   previewImage: {
     width: '100%',
     height: 220,
     borderRadius: 14,
     backgroundColor: '#F0F6F2',
+  },
+  removeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.softWarning,
+  },
+  removeBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.warning,
+  },
+  changeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.softGreen,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  changeBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   ocrStatus: {
     flexDirection: 'row',

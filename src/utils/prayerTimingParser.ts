@@ -6,6 +6,93 @@ export type OcrLine={text:string;top?:number;left?:number};
 const TIME_RE=/(?<!\d)(?:0?\d|1\d|2[0-3])\s*[:.]\s*[0-5]\d\s*(?:AM|PM)?\b/gi;
 const timesIn=(text:string)=>text.match(TIME_RE)?.map(x=>x.replace(/\s+/g,' ').replace('.',':').trim())??[];
 
+/**
+ * Subtract `minutes` from a time string (e.g. "5:30 AM", "17:30", "12:10 PM").
+ * Returns a formatted string in the same format as the input, handling hour
+ * boundaries correctly (wrapping through midnight when needed).
+ */
+export function subtractMinutes(time: string, minutes: number): string {
+  const trimmed = time.trim();
+  if (!trimmed) return '';
+
+  // Parse the time components
+  const match = trimmed.match(
+    /^(\d{1,2})\s*[:.]?\s*(\d{2})\s*(AM|PM)?$/i,
+  );
+  if (!match) return trimmed; // Can't parse – return as-is
+
+  let hours = parseInt(match[1], 10);
+  let mins = parseInt(match[2], 10);
+  const meridiem = match[3]?.toUpperCase();
+
+  // Convert 12-hour to 24-hour for arithmetic
+  if (meridiem) {
+    if (meridiem === 'PM' && hours !== 12) hours += 12;
+    if (meridiem === 'AM' && hours === 12) hours = 0;
+  }
+
+  // Total minutes in the day, subtract, wrap around midnight
+  let total = hours * 60 + mins - minutes;
+  total = ((total % 1440) + 1440) % 1440; // keep in [0, 1439]
+
+  const newHours = Math.floor(total / 60);
+  const newMins = total % 60;
+
+  // Format back in the same style as the input
+  if (meridiem) {
+    const h12 = newHours === 0 ? 12 : newHours > 12 ? newHours - 12 : newHours;
+    const newMeridiem = newHours < 12 ? 'AM' : 'PM';
+    return `${h12}:${String(newMins).padStart(2, '0')} ${newMeridiem}`;
+  }
+  return `${String(newHours).padStart(2, '0')}:${String(newMins).padStart(2, '0')}`;
+}
+
+/** Default Azaan-offset minutes per prayer. Jummah gets 30 min; all others 15 min. */
+const AZAAN_OFFSET: Record<PrayerName, number> = {
+  Fajr: 15,
+  Dhuhr: 15,
+  Asr: 15,
+  Maghrib: 15,
+  Isha: 15,
+  Jummah: 30,
+};
+
+/**
+ * Fill in missing Azaan times on extracted prayer timings.
+ *
+ * Rules:
+ * 1. If the row already has an explicit Azaan time, keep it untouched.
+ * 2. If only one time was detected and it was placed in `azaan` (parser
+ *    default when no label is found), treat it as the Jamaat time instead,
+ *    then compute the Azaan time by subtracting the offset.
+ * 3. If Jamaat time is present but Azaan is empty, compute Azaan from Jamaat.
+ * 4. Jummah (First Jumma) uses a 30-minute offset; all other prayers use 15.
+ */
+export function applyAzaanDefaults(
+  timings: ExtractedPrayerTiming[],
+): ExtractedPrayerTiming[] {
+  return timings.map(row => {
+    let {azaan, jamaat} = row;
+    const offset = AZAAN_OFFSET[row.prayer];
+
+    // Case: parser put a single detected time into `azaan` with no jamaat.
+    // Per the requirement, an unlabeled single time should be treated as
+    // the Jamaat time, and the Azaan time should be derived from it.
+    if (azaan && !jamaat) {
+      jamaat = azaan;
+      azaan = subtractMinutes(jamaat, offset);
+    }
+
+    // Case: both are populated – the azaan was explicitly provided; keep it.
+    // Case: only jamaat present – compute azaan.
+    if (!azaan && jamaat) {
+      azaan = subtractMinutes(jamaat, offset);
+    }
+
+    return {...row, azaan, jamaat};
+  });
+}
+
 export function parsePrayerTimings(lines:OcrLine[]):ExtractedPrayerTiming[]{
   const found=new Map<PrayerName,number>();
   lines.forEach((line,i)=>{const p=findPrayer(line.text);if(p&&!found.has(p))found.set(p,i);});
