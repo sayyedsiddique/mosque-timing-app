@@ -1,6 +1,5 @@
 import axios from 'axios';
 import Config from 'react-native-config';
-import * as Keychain from 'react-native-keychain';
 
 const apiInstance = axios.create({
   baseURL: Config.NODE_API_BASE_URL,
@@ -13,18 +12,12 @@ const apiInstance = axios.create({
 
 // Request Interceptor
 apiInstance.interceptors.request.use(
-  async config => {
+  config => {
     if (!config.baseURL) {
       throw new Error('NODE_API_BASE_URL is missing');
     }
 
-    const credentials = await Keychain.getGenericPassword({
-      service: 'auth_token',
-    });
-
-    // if (credentials) {
     config.headers.Authorization = `Bearer x8ZshVut5Rw_sS39vzPrLiMl0DLsqAl3CA4QH4TM-RE`;
-    // }
 
     if (__DEV__) {
       console.log('API Request:', {

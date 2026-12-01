@@ -16,6 +16,7 @@ import { HomeScreen } from '../screens/HomeScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import { MosqueNavigationScreen } from '../screens/MosqueNavigationScreen';
 import { MosqueDetailsScreen } from '../screens/MosqueDetailsScreen';
 import { COLORS } from '../theme';
 import { useApp } from '../store/AppContext';
@@ -139,6 +140,16 @@ export function RootNavigator() {
             headerTintColor: COLORS.primary,
             headerStyle: { backgroundColor: COLORS.background },
             headerShadowVisible: false,
+          }}
+        />
+        <Stack.Screen
+          name="MosqueNavigation"
+          component={MosqueNavigationScreen}
+          options={{
+            title: 'Driving route',
+            headerTintColor: COLORS.primary,
+            headerStyle: { backgroundColor: COLORS.background },
+            headerBackButtonDisplayMode: 'minimal',
           }}
         />
       </Stack.Navigator>

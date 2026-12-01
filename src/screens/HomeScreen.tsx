@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from 'react';
-import Config from 'react-native-config';
+import React, { useEffect } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -8,7 +7,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { MapPin, Clock3 } from 'lucide-react-native';
-import { Screen, Card, SectionTitle, Empty, Loader } from '../components/ui';
+import { Screen, Card, SectionTitle, Empty, Loader, Button } from '../components/ui';
 import { MosqueCard } from '../components/MosqueCard';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
@@ -19,64 +18,41 @@ import { getNearbyMosques } from '../api/mosqueApis/mosqueApis';
 
 export function HomeScreen({ navigation }: any) {
   const {
-    mosques,
+    setMosques,
     favorites,
     settings,
-    loading,
     toggleFavorite,
     notificationMosque,
-    refresh,
     coordinates,
   } = useApp();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
-  const searchRadiusKm = Number(Config.SEARCH_RADIUS_KM);
-  console.log(
-    'coordinates ',
-    coordinates,
-    ' settings ',
-    settings,
-    ' SEARCH_RADIUS_KM ',
-    searchRadiusKm,
-  );
-
+  const { latitude, longitude } = coordinates ?? {};
+  const { radiusKm } = settings;
   const {
-    isLoading,
     data: nearbyMosques,
+    isLoading,
+    isRefetching,
     refetch,
     isError,
-    error,
+    isPlaceholderData,
   } = useQuery({
-    queryKey: [
-      ReactQueryKeys.getNearbyMosques,
-      coordinates?.latitude,
-      coordinates?.longitude,
-      searchRadiusKm,
-    ],
-    queryFn: ({ signal }) =>
-      getNearbyMosques(
-        {
-          lat: Number(coordinates?.latitude),
-          lng: Number(coordinates?.longitude),
-          radiusKm: searchRadiusKm,
-          discover: true,
-        },
+    queryKey: [ReactQueryKeys.getNearbyMosques, latitude, longitude, radiusKm],
+    queryFn: ({ signal }) => {
+      if (latitude === undefined || longitude === undefined) {
+        throw new Error('Current location is unavailable.');
+      }
+      return getNearbyMosques(
+        { lat: latitude, lng: longitude, radiusKm, discover: true },
         signal,
-      ),
-    enabled: !!coordinates?.latitude && !!coordinates?.longitude,
-    retry: false,
+      );
+    },
+    enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
     placeholderData: keepPreviousData,
   });
 
-  const [mosquesFilteredList, setMosquesFilteredList] = useState([]);
-  console.log('nearbyMosques Result', mosquesFilteredList);
-
   useEffect(() => {
-    const filterMosquesList = nearbyMosques?.data?.filter((item: any) => {
-      return item.name.toLocaleLowerCase().includes('masjid');
-    });
-    console.log('filterMosquesList ', filterMosquesList);
-    setMosquesFilteredList(filterMosquesList);
-  }, [nearbyMosques]);
+    if (nearbyMosques && !isPlaceholderData) setMosques(nearbyMosques);
+  }, [nearbyMosques, isPlaceholderData, setMosques]);
 
   return (
     <Screen>
@@ -85,8 +61,8 @@ export function HomeScreen({ navigation }: any) {
         contentContainerStyle={{ paddingHorizontal: 16 }}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
-            onRefresh={refresh}
+            refreshing={isRefetching}
+            onRefresh={() => void refetch()}
             tintColor={COLORS.primary}
           />
         }
@@ -130,20 +106,28 @@ export function HomeScreen({ navigation }: any) {
         <SectionTitle
           title={`${t('nearby')} · ${t('within')} ${settings.radiusKm} KM`}
         />
-        {loading ? (
+        {isLoading ? (
           <Loader />
-        ) : mosquesFilteredList?.length === 0 ? (
+        ) : isError ? (
+          <>
+            <Empty
+              title="Could not load nearby mosques"
+              description="Check your connection and try again."
+            />
+            <Button title="Retry" onPress={() => void refetch()} />
+          </>
+        ) : !nearbyMosques?.length ? (
           <Empty
             title={t('noNearby')}
             description="Increase the search radius in Profile."
           />
         ) : (
-          mosquesFilteredList?.map((m: any) => (
+          nearbyMosques.map(m => (
             <MosqueCard
-              key={m?.placeId}
+              key={m.placeId}
               mosque={m}
-              favorite={favorites.includes(m?.placeId)}
-              onToggle={() => toggleFavorite(m?.placeId)}
+              favorite={favorites.includes(m.placeId)}
+              onToggle={() => toggleFavorite(m.placeId)}
               onPress={() =>
                 navigation.navigate('MosqueDetails', { mosqueDetails: m })
               }

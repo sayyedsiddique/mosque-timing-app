@@ -41,3 +41,33 @@ export interface NearbyMosqueParams {
   radiusKm: number;
   discover: boolean;
 }
+
+export interface PrayerTime {
+  azaan: string;
+  jamaat: string;
+  isAzaanEstimated: boolean;
+}
+
+export interface JummaTime extends PrayerTime {
+  sequence: number;
+}
+
+export interface UpdateMosquePrayerTimingsPayload {
+  mosqueId: string | null;
+  placeId: string;
+  mosqueName: string;
+  timezone: string;
+  prayerTimes: {
+    fajr: PrayerTime;
+    dhuhr: PrayerTime;
+    asr: PrayerTime;
+    maghrib: PrayerTime;
+    isha: PrayerTime;
+  };
+  jummaTimes: JummaTime[];
+  effectiveFrom: string;
+  effectiveUntil: string | null;
+  source: string;
+  imageUrl: string | null;
+  remarks: string | null;
+}

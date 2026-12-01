@@ -80,3 +80,15 @@ jest.mock('@notifee/react-native', () => ({
   AuthorizationStatus: { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 1 },
   TriggerType: { TIMESTAMP: 0 },
 }));
+
+jest.mock('react-native-maps', () => ({
+  __esModule: true,
+  default: 'MapView',
+  Marker: 'Marker',
+  Polyline: 'Polyline',
+  PROVIDER_GOOGLE: 'google',
+}));
+
+jest.mock('@react-native-community/netinfo', () =>
+  require('@react-native-community/netinfo/jest/netinfo-mock'),
+);

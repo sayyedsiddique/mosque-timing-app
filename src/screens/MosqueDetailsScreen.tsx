@@ -18,6 +18,7 @@ import {
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import {
   MapPin,
+  Navigation,
   ShieldCheck,
   Upload,
   Camera,
@@ -27,11 +28,12 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen, Card, Button, Pill, Empty } from '../components/ui';
 import { useApp } from '../store/AppContext';
+import { updateMosquePrayerTimings } from '../services/mosqueService';
 import {
-  getMosqueDetails,
-  updateMosquePrayerTimings,
-} from '../services/mosqueService';
-import { Mosque, PrayerTiming } from '../types';
+  Mosque,
+  PrayerTiming,
+  UpdateMosquePrayerTimingsPayload,
+} from '../types';
 import { COLORS } from '../theme';
 import { RootStackParamList } from '../navigation/types';
 import { STRINGS } from '../i18n/translations';
@@ -42,11 +44,19 @@ import {
   getOcrLines,
   parsePrayerTimings,
 } from '../utils/prayerTimingParser';
-import { uploadMosqueImage } from '../api/mosqueApis/mosqueApis';
+import {
+  updateMosquePrayerTimingsApi,
+  uploadMosqueImage,
+} from '../api/mosqueApis/mosqueApis';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
-export function MosqueDetailsScreen({ route }: Props) {
-  const { mosqueDetails }: any = route?.params || {};
-  const { favorites, toggleFavorite, settings, refresh } = useApp();
+export function MosqueDetailsScreen({ route, navigation }: Props) {
+  const { mosques, favorites, toggleFavorite, settings, refresh, coordinates } =
+    useApp();
+  const params = route.params;
+  const mosqueDetails =
+    params && 'mosqueDetails' in params
+      ? params.mosqueDetails
+      : mosques.find(item => item.placeId === params?.placeId);
   const [mosque, setMosque] = useState<Mosque>();
   const [imageUri, setImageUri] = useState<string>();
   const [isOcrLoading, setIsOcrLoading] = useState(false);
@@ -59,6 +69,7 @@ export function MosqueDetailsScreen({ route }: Props) {
   const operationInProgress = useRef(false);
   const latestRefresh = useRef(refresh);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
+
   useEffect(() => {
     latestRefresh.current = refresh;
   }, [refresh]);
@@ -184,6 +195,7 @@ export function MosqueDetailsScreen({ route }: Props) {
     setOcrText(undefined);
     setExtractedTimings([]);
   };
+
   const updateExtracted = (
     prayer: ExtractedPrayerTiming['prayer'],
     field: 'azaan' | 'jamaat',
@@ -230,6 +242,65 @@ export function MosqueDetailsScreen({ route }: Props) {
       setIsSaving(false);
     }
   };
+
+  const handleUpdateMosquePrayerTimings = async (mosque: any) => {
+    console.log('mosque ', mosque);
+    const payload: UpdateMosquePrayerTimingsPayload = {
+      mosqueId: null,
+      placeId: mosque?.placeId,
+      mosqueName: mosque?.name,
+      timezone: 'Asia/Kolkata',
+      prayerTimes: {
+        fajr: {
+          azaan: '05:00',
+          jamaat: '05:15',
+          isAzaanEstimated: true,
+        },
+        dhuhr: {
+          azaan: '13:15',
+          jamaat: '13:30',
+          isAzaanEstimated: false,
+        },
+        asr: {
+          azaan: '16:30',
+          jamaat: '16:45',
+          isAzaanEstimated: false,
+        },
+        maghrib: {
+          azaan: '18:05',
+          jamaat: '18:10',
+          isAzaanEstimated: false,
+        },
+        isha: {
+          azaan: '19:45',
+          jamaat: '20:00',
+          isAzaanEstimated: false,
+        },
+      },
+      jummaTimes: [
+        {
+          sequence: 1,
+          azaan: '13:00',
+          jamaat: '13:30',
+          isAzaanEstimated: true,
+        },
+      ],
+      effectiveFrom: '2026-12-01',
+      effectiveUntil: null,
+      source: 'OCR',
+      imageUrl: null,
+      remarks: null,
+    };
+    console.log('payload ', payload);
+
+    try {
+      const response = await updateMosquePrayerTimingsApi(payload);
+      console.log('Prayer timings updated successfully:', response);
+    } catch (error) {
+      console.error('Failed to update prayer timings:', error);
+    }
+  };
+
   if (!mosque)
     return (
       <Screen>
@@ -252,7 +323,31 @@ export function MosqueDetailsScreen({ route }: Props) {
           </View>
           <Text style={s.name}>{mosque.name}</Text>
           <Text style={s.address}>{mosque.address}</Text>
-          <Text style={s.distance}>{mosque.distanceKm.toFixed(2)} km away</Text>
+          <View style={s.distanceRow}>
+            <Text style={s.distance}>
+              {mosque.distanceKm.toFixed(2)} km away
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Show driving route"
+              hitSlop={8}
+              onPress={() => {
+                const { name, address, latitude, longitude } = mosque;
+                navigation.navigate('MosqueNavigation', {
+                  destination: { name, address, latitude, longitude },
+                  origin: coordinates
+                    ? {
+                        latitude: coordinates.latitude,
+                        longitude: coordinates.longitude,
+                      }
+                    : null,
+                });
+              }}
+              style={s.directions}
+            >
+              <Navigation size={18} color={COLORS.primary} />
+            </Pressable>
+          </View>
           <View style={{ marginTop: 10 }}>
             <Pill
               label={mosque.isVerified ? t('verified') : t('unverified')}
@@ -366,7 +461,7 @@ export function MosqueDetailsScreen({ route }: Props) {
             <Button
               title={isSaving ? 'Saving…' : 'Save timings'}
               onPress={() => {
-                if (!isSaving) saveTimings();
+                if (!isSaving) handleUpdateMosquePrayerTimings(mosque);
               }}
             />
           </>
@@ -429,11 +524,12 @@ const s = StyleSheet.create({
     marginTop: 6,
     textAlign: 'center',
   },
+  distanceRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+  directions: { padding: 8, marginLeft: 2 },
   distance: {
     fontSize: 12,
     color: COLORS.primary,
     fontWeight: '700',
-    marginTop: 8,
   },
   heading: {
     fontSize: 17,

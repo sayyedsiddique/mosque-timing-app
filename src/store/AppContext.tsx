@@ -37,6 +37,7 @@ type GateState =
   | 'ready';
 type Ctx = {
   mosques: Mosque[];
+  setMosques: React.Dispatch<React.SetStateAction<Mosque[]>>;
   favorites: string[];
   settings: AppSettings;
   loading: boolean;
@@ -185,9 +186,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       try {
         await initializeDatabase();
       } catch (error) {
-        console.error('[MosqueDB] Could not initialize the local mosque cache.', error);
+        console.error(
+          '[MosqueDB] Could not initialize the local mosque cache.',
+          error,
+        );
         if (alive) {
-          setLocationError('The local mosque cache could not be opened. Please retry.');
+          setLocationError(
+            'The local mosque cache could not be opened. Please retry.',
+          );
           setGateState('unavailable');
           setLoading(false);
         }
@@ -232,14 +238,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setGateState('permission');
     setLocationError('Location access is required to use ChatMosqueFinder.');
   }, []);
-  const onTrackingError = useCallback((error: unknown) => {
-    const failure = locationFailure(error);
-    if (failure === 'permission') {
-      onPermissionMissing();
-      return;
-    }
-    console.warn('[Location] Foreground location refresh failed.', error);
-  }, [onPermissionMissing]);
+  const onTrackingError = useCallback(
+    (error: unknown) => {
+      const failure = locationFailure(error);
+      if (failure === 'permission') {
+        onPermissionMissing();
+        return;
+      }
+      console.warn('[Location] Foreground location refresh failed.', error);
+    },
+    [onPermissionMissing],
+  );
   useLocationTracking({
     enabled: gateState === 'ready',
     onLocation: onTrackedLocation,
@@ -307,6 +316,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       mosques,
+      setMosques,
       favorites,
       settings,
       loading,
@@ -327,6 +337,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       mosques,
+      setMosques,
       favorites,
       settings,
       loading,
