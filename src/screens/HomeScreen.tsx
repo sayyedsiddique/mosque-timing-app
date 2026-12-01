@@ -145,7 +145,7 @@ export function HomeScreen({ navigation }: any) {
               favorite={favorites.includes(m?.placeId)}
               onToggle={() => toggleFavorite(m?.placeId)}
               onPress={() =>
-                navigation.navigate('MosqueDetails', { placeId: m?.placeId })
+                navigation.navigate('MosqueDetails', { mosqueDetails: m })
               }
               t={t}
             />

@@ -12,7 +12,14 @@ import {
 } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
-import { MapPin, ShieldCheck, Upload, Camera, ImagePlus, X } from 'lucide-react-native';
+import {
+  MapPin,
+  ShieldCheck,
+  Upload,
+  Camera,
+  ImagePlus,
+  X,
+} from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen, Card, Button, Pill, Empty } from '../components/ui';
 import { useApp } from '../store/AppContext';
@@ -33,6 +40,7 @@ import {
 } from '../utils/prayerTimingParser';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route }: Props) {
+  const { mosqueDetails }: any = route?.params || {};
   const { favorites, toggleFavorite, settings, refresh } = useApp();
   const [mosque, setMosque] = useState<Mosque>();
   const [imageUri, setImageUri] = useState<string>();
@@ -50,8 +58,8 @@ export function MosqueDetailsScreen({ route }: Props) {
     latestRefresh.current = refresh;
   }, [refresh]);
   useEffect(() => {
-    getMosqueDetails(route.params.placeId).then(setMosque);
-  }, [route.params.placeId]);
+    setMosque(mosqueDetails);
+  }, [mosqueDetails]);
 
   const recognizeImage = async (uri: string) => {
     setIsOcrLoading(true);
@@ -210,7 +218,10 @@ export function MosqueDetailsScreen({ route }: Props) {
   const fav = favorites.includes(mosque.placeId);
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingHorizontal:16}}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 16 }}
+      >
         <View style={s.hero}>
           <View style={s.icon}>
             <MapPin size={27} color={COLORS.primary} />
@@ -244,13 +255,15 @@ export function MosqueDetailsScreen({ route }: Props) {
             <View style={s.uploadActions}>
               <Pressable
                 style={s.uploadActionBtn}
-                onPress={() => chooseImage('camera')}>
+                onPress={() => chooseImage('camera')}
+              >
                 <Camera size={16} color={COLORS.primary} />
                 <Text style={s.uploadActionText}>Camera</Text>
               </Pressable>
               <Pressable
                 style={s.uploadActionBtn}
-                onPress={() => chooseImage('gallery')}>
+                onPress={() => chooseImage('gallery')}
+              >
                 <ImagePlus size={16} color={COLORS.primary} />
                 <Text style={s.uploadActionText}>Gallery</Text>
               </Pressable>
