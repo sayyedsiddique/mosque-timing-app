@@ -10,7 +10,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
+import {
+  Asset,
+  launchCamera,
+  launchImageLibrary,
+} from 'react-native-image-picker';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import {
   MapPin,
@@ -38,6 +42,7 @@ import {
   getOcrLines,
   parsePrayerTimings,
 } from '../utils/prayerTimingParser';
+import { uploadMosqueImage } from '../api/mosqueApis/mosqueApis';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route }: Props) {
   const { mosqueDetails }: any = route?.params || {};
@@ -83,6 +88,21 @@ export function MosqueDetailsScreen({ route }: Props) {
     }
   };
 
+  const imageUploadAndGetURL = async (image: Asset) => {
+    console.log('imageUploadAndGetURL image ', image);
+
+    try {
+      const response = await uploadMosqueImage(image);
+
+      console.log('Image upload response:', response);
+
+      return response;
+    } catch (error) {
+      console.error('Image upload failed:', error);
+      throw error;
+    }
+  };
+
   const chooseImage = async (source: 'gallery' | 'camera') => {
     if (operationInProgress.current) return;
 
@@ -114,7 +134,10 @@ export function MosqueDetailsScreen({ route }: Props) {
         return;
       }
 
-      const uri = response.assets?.[0]?.uri;
+      const image = response.assets?.[0];
+      const uri = image?.uri;
+
+      console.log('uri ', uri);
       if (!uri) {
         Alert.alert(
           'Image unavailable',
@@ -122,8 +145,9 @@ export function MosqueDetailsScreen({ route }: Props) {
         );
         return;
       }
-
       setImageUri(uri);
+
+      await imageUploadAndGetURL(image);
       await recognizeImage(uri);
     } catch (error) {
       console.error(`Image ${source} failed:`, error);

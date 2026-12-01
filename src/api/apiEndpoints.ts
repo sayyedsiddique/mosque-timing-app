@@ -13,5 +13,6 @@ export const API_ENDPOINTS = {
 
   MOSQUE: {
     NEAR_BY_MOSQUES: '/mosques/nearby',
+    UPLOAD_IMAGE: '/images',
   },
 } as const;
