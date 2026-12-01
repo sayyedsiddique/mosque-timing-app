@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import Config from 'react-native-config';
 import {
   ScrollView,
   StyleSheet,
@@ -12,6 +13,10 @@ import { MosqueCard } from '../components/MosqueCard';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 import { COLORS } from '../theme';
+import { ReactQueryKeys } from '../utils/constantData';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { getNearbyMosques } from '../api/mosqueApis/mosqueApis';
+
 export function HomeScreen({ navigation }: any) {
   const {
     mosques,
@@ -24,6 +29,55 @@ export function HomeScreen({ navigation }: any) {
     coordinates,
   } = useApp();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
+  const searchRadiusKm = Number(Config.SEARCH_RADIUS_KM);
+  console.log(
+    'coordinates ',
+    coordinates,
+    ' settings ',
+    settings,
+    ' SEARCH_RADIUS_KM ',
+    searchRadiusKm,
+  );
+
+  const {
+    isLoading,
+    data: nearbyMosques,
+    refetch,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: [
+      ReactQueryKeys.getNearbyMosques,
+      coordinates?.latitude,
+      coordinates?.longitude,
+      searchRadiusKm,
+    ],
+    queryFn: ({ signal }) =>
+      getNearbyMosques(
+        {
+          lat: Number(coordinates?.latitude),
+          lng: Number(coordinates?.longitude),
+          radiusKm: searchRadiusKm,
+          discover: true,
+        },
+        signal,
+      ),
+    enabled: !!coordinates?.latitude && !!coordinates?.longitude,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+
+  const [mosquesFilteredList, setMosquesFilteredList] = useState([]);
+  console.log('nearbyMosques Result', mosquesFilteredList);
+
+  useEffect(() => {
+    const filterMosquesList = nearbyMosques?.data?.filter((item: any) => {
+      return item.name.toLocaleLowerCase().includes('masjid');
+    });
+    console.log('filterMosquesList ', filterMosquesList);
+    setMosquesFilteredList(filterMosquesList);
+  }, [nearbyMosques]);
+
   return (
     <Screen>
       <ScrollView
@@ -43,7 +97,8 @@ export function HomeScreen({ navigation }: any) {
             <View style={s.location}>
               <MapPin size={13} color={COLORS.primary} />
               <Text style={s.locText}>
-                {coordinates?.latitude.toFixed(4)}, {coordinates?.longitude.toFixed(4)}
+                {coordinates?.latitude.toFixed(4)},{' '}
+                {coordinates?.longitude.toFixed(4)}
               </Text>
             </View>
           </View>
@@ -77,20 +132,20 @@ export function HomeScreen({ navigation }: any) {
         />
         {loading ? (
           <Loader />
-        ) : mosques.length === 0 ? (
+        ) : mosquesFilteredList?.length === 0 ? (
           <Empty
             title={t('noNearby')}
             description="Increase the search radius in Profile."
           />
         ) : (
-          mosques.map(m => (
+          mosquesFilteredList?.map((m: any) => (
             <MosqueCard
-              key={m.placeId}
+              key={m?.placeId}
               mosque={m}
-              favorite={favorites.includes(m.placeId)}
-              onToggle={() => toggleFavorite(m.placeId)}
+              favorite={favorites.includes(m?.placeId)}
+              onToggle={() => toggleFavorite(m?.placeId)}
               onPress={() =>
-                navigation.navigate('MosqueDetails', { placeId: m.placeId })
+                navigation.navigate('MosqueDetails', { placeId: m?.placeId })
               }
               t={t}
             />

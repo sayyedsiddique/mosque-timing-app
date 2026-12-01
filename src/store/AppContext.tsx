@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Linking, Platform } from 'react-native';
@@ -17,7 +18,8 @@ import {
   saveSettings,
 } from '../services/storageService';
 import { getNearbyMosques } from '../services/mosqueService';
-import { selectNotificationMosque } from '../services/notificationService';
+import { useJamaatPermission } from '../hooks/useJamaatPermission';
+import { useJamaatNotifications } from '../hooks/useJamaatNotifications';
 import { initializeDatabase } from '../database/database';
 import { useLocationTracking } from '../hooks/useLocationTracking';
 import {
@@ -41,7 +43,9 @@ type Ctx = {
   toggleFavorite: (id: string) => void;
   updateLanguage: (l: Language) => void;
   updateRadius: (r: number) => void;
-  toggleNotifications: () => void;
+  toggleNotifications: (enabled: boolean) => void;
+  notificationPermission: ReturnType<typeof useJamaatPermission>['permission'];
+  manageNotificationPermission: () => Promise<void>;
   notificationMosque: Mosque | null;
   refresh: () => Promise<void>;
   gateState: GateState;
@@ -56,6 +60,7 @@ const DEFAULT: AppSettings = {
   radiusKm: 1,
   notificationsEnabled: true,
 };
+const NO_NOTIFICATION_SOURCE = { mosque: null };
 const Context = createContext<Ctx | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [mosques, setMosques] = useState<Mosque[]>([]),
@@ -66,6 +71,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [locationError, setLocationError] = useState(''),
     [locationPermissionEnabled, setLocationPermissionEnabled] = useState(false),
     [coordinates, setCoordinates] = useState<Coordinates | null>(null);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [notificationSource, setNotificationSource] = useState<{
+    coordinates: Coordinates;
+    radiusKm: number;
+    mosque: Mosque | null;
+  }>();
+  const notificationRefresh = useRef(0);
   const locate = useCallback(async (keepAppVisible = false) => {
     if (!keepAppVisible) setGateState('checking');
     setLocationError('');
@@ -95,16 +107,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
   const refresh = useCallback(async () => {
+    const request = ++notificationRefresh.current;
     if (gateState !== 'ready') {
       setMosques([]);
       return;
     }
     setLoading(true);
+    let nearby: Mosque[] = [];
     try {
-      setMosques(await getNearbyMosques(settings.radiusKm, coordinates ?? undefined));
+      nearby = await getNearbyMosques(
+        settings.radiusKm,
+        coordinates ?? undefined,
+      );
+      setMosques(nearby);
     } catch (error) {
       console.error('[MosqueCache] Could not load nearby mosque data.', error);
     } finally {
+      if (coordinates && request === notificationRefresh.current) {
+        // The repository already orders nearby mosques by distance.
+        setNotificationSource({
+          coordinates,
+          radiusKm: settings.radiusKm,
+          mosque: nearby[0] ?? null,
+        });
+      }
       setLoading(false);
     }
   }, [settings.radiusKm, gateState, coordinates]);
@@ -225,6 +251,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const [f, s] = await Promise.all([loadFavorites(), loadSettings()]);
       setFavorites(f);
       if (s) setSettings(s);
+      setSettingsLoaded(true);
     })();
   }, []);
   useEffect(() => {
@@ -234,8 +261,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     saveFavorites(favorites).catch(() => {});
   }, [favorites]);
   useEffect(() => {
-    saveSettings(settings).catch(() => {});
-  }, [settings]);
+    if (settingsLoaded) saveSettings(settings).catch(() => {});
+  }, [settings, settingsLoaded]);
   const toggleFavorite = useCallback(
     (id: string) =>
       setFavorites(p =>
@@ -252,16 +279,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   );
   const toggleNotifications = useCallback(
-    () =>
-      setSettings(s => ({
-        ...s,
-        notificationsEnabled: !s.notificationsEnabled,
-      })),
+    (enabled: boolean) =>
+      setSettings(s => ({ ...s, notificationsEnabled: enabled })),
     [],
   );
-  const notificationMosque = useMemo(
-    () => selectNotificationMosque(mosques, favorites, settings.radiusKm),
-    [mosques, favorites, settings.radiusKm],
+  const currentSource =
+    gateState === 'ready' &&
+    notificationSource?.coordinates === coordinates &&
+    notificationSource?.radiusKm === settings.radiusKm
+      ? notificationSource
+      : undefined;
+  const notificationMosque = currentSource?.mosque ?? null;
+  const remindersUnavailable =
+    !settings.notificationsEnabled ||
+    (gateState !== 'checking' && gateState !== 'ready');
+  const reminderSource = remindersUnavailable
+    ? NO_NOTIFICATION_SOURCE
+    : currentSource;
+  const {
+    permission: notificationPermission,
+    managePermission: manageNotificationPermission,
+  } = useJamaatPermission(settingsLoaded && settings.notificationsEnabled);
+  useJamaatNotifications(
+    settingsLoaded ? reminderSource : undefined,
+    notificationPermission === 'allowed',
   );
   const value = useMemo(
     () => ({
@@ -273,6 +314,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateLanguage,
       updateRadius,
       toggleNotifications,
+      notificationPermission,
+      manageNotificationPermission,
       notificationMosque,
       refresh,
       gateState,
@@ -291,6 +334,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       updateLanguage,
       updateRadius,
       toggleNotifications,
+      notificationPermission,
+      manageNotificationPermission,
       notificationMosque,
       refresh,
       gateState,

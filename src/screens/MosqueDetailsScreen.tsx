@@ -33,7 +33,7 @@ import {
 } from '../utils/prayerTimingParser';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route }: Props) {
-  const { favorites, toggleFavorite, settings } = useApp();
+  const { favorites, toggleFavorite, settings, refresh } = useApp();
   const [mosque, setMosque] = useState<Mosque>();
   const [imageUri, setImageUri] = useState<string>();
   const [isOcrLoading, setIsOcrLoading] = useState(false);
@@ -44,7 +44,11 @@ export function MosqueDetailsScreen({ route }: Props) {
   >([]);
   const [isSaving, setIsSaving] = useState(false);
   const operationInProgress = useRef(false);
+  const latestRefresh = useRef(refresh);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
+  useEffect(() => {
+    latestRefresh.current = refresh;
+  }, [refresh]);
   useEffect(() => {
     getMosqueDetails(route.params.placeId).then(setMosque);
   }, [route.params.placeId]);
@@ -180,6 +184,7 @@ export function MosqueDetailsScreen({ route }: Props) {
         extractedTimings as PrayerTiming[],
       );
       setMosque(updated);
+      await latestRefresh.current();
       Alert.alert(
         'Timings saved',
         'Prayer timings were updated for this mosque.',

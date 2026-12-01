@@ -24,3 +24,8 @@ export const prayerCombinations = [
     combinations: ['JUMMA', "JUM'AH", 'JUMA', 'JUMUAH', 'JUMUA', 'JUMAH'],
   },
 ];
+
+// React Query Keys
+export const ReactQueryKeys = {
+  getNearbyMosques: 'getNearbyMosques',
+};

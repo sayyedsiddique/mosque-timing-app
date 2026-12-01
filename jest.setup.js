@@ -1,5 +1,14 @@
 /* global jest */
 
+jest.mock('react-native-config', () => ({
+  NODE_API_BASE_URL: 'https://example.test',
+  SEARCH_RADIUS_KM: '1',
+}));
+
+jest.mock('react-native-keychain', () => ({
+  getGenericPassword: jest.fn(async () => false),
+}));
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
@@ -48,4 +57,26 @@ jest.mock('react-native-image-picker', () => ({
 
 jest.mock('@react-native-ml-kit/text-recognition', () => ({
   recognize: jest.fn(),
+}));
+
+jest.mock('@notifee/react-native', () => ({
+  __esModule: true,
+  default: {
+    getTriggerNotificationIds: jest.fn(async () => []),
+    cancelTriggerNotifications: jest.fn(),
+    getNotificationSettings: jest.fn(async () => ({
+      authorizationStatus: 1,
+      android: { alarm: 1 },
+    })),
+    requestPermission: jest.fn(),
+    openAlarmPermissionSettings: jest.fn(),
+    isChannelBlocked: jest.fn(async () => false),
+    openNotificationSettings: jest.fn(),
+    createChannel: jest.fn(),
+    createTriggerNotification: jest.fn(),
+  },
+  AndroidImportance: { HIGH: 4 },
+  AndroidNotificationSetting: { DISABLED: 0, ENABLED: 1 },
+  AuthorizationStatus: { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 1 },
+  TriggerType: { TIMESTAMP: 0 },
 }));
