@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
@@ -24,6 +24,10 @@ import { STRINGS } from '../i18n/translations';
 import { Screen, Button } from '../components/ui';
 const Stack = createNativeStackNavigator<RootStackParamList>(),
   Tabs = createBottomTabNavigator<TabParamList>();
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: COLORS.background },
+};
 function TabNav() {
   const { settings } = useApp();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
@@ -113,19 +117,36 @@ function LocationGate() {
     </Screen>
   );
 }
-export function RootNavigator() {
-  const { gateState } = useApp();
-  if (gateState === 'checking')
+export function RootNavigator({ onReady }: { onReady: () => void }) {
+  const { gateState, settingsLoaded } = useApp();
+  const [gateLaidOut, setGateLaidOut] = useState(false);
+  const [navigationReady, setNavigationReady] = useState(false);
+  const firstScreenReady = gateState === 'ready' ? navigationReady : gateLaidOut;
+
+  useEffect(() => {
+    // The location gate can render before the navigation container mounts.
+    if (settingsLoaded && firstScreenReady) onReady();
+  }, [firstScreenReady, onReady, settingsLoaded]);
+
+  if (gateState !== 'ready')
     return (
-      <Screen>
-        <View style={gate.loading}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      </Screen>
+      <View style={gate.root} onLayout={() => setGateLaidOut(true)}>
+        {gateState === 'checking' ? (
+          <Screen>
+            <View style={gate.loading}>
+              <ActivityIndicator size="large" color={COLORS.primary} />
+            </View>
+          </Screen>
+        ) : (
+          <LocationGate />
+        )}
+      </View>
     );
-  if (gateState !== 'ready') return <LocationGate />;
   return (
-    <NavigationContainer>
+    <NavigationContainer
+      theme={navigationTheme}
+      onReady={() => setNavigationReady(true)}
+    >
       <Stack.Navigator>
         <Stack.Screen
           name="Tabs"
@@ -157,6 +178,7 @@ export function RootNavigator() {
   );
 }
 const gate = StyleSheet.create({
+  root: { flex: 1, backgroundColor: COLORS.background },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   icon: {

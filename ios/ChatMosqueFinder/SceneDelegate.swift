@@ -1,6 +1,7 @@
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
+import RNBootSplash
 import UIKit
 
 class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate {
@@ -19,6 +20,7 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     dependencyProvider = RCTAppDependencyProvider()
     reactNativeFactory = RCTReactNativeFactory(delegate: self)
     window = UIWindow(windowScene: windowScene)
+    window?.backgroundColor = UIColor(named: "BootSplashBackground")
     
     #if DEBUG
     let devMenuConfiguration = RCTDevMenuConfiguration(
@@ -52,5 +54,11 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     #else
     Bundle.main.url(forResource: "main", withExtension: "jsbundle")
     #endif
+  }
+
+  override func customize(_ rootView: RCTRootView) {
+    super.customize(rootView)
+    rootView.backgroundColor = UIColor(red: 245.0 / 255, green: 248.0 / 255, blue: 246.0 / 255, alpha: 1)
+    RNBootSplash.initWithStoryboard("ArtworkLaunchScreen", rootView: rootView)
   }
 }

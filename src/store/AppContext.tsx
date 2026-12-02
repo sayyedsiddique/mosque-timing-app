@@ -40,6 +40,7 @@ type Ctx = {
   setMosques: React.Dispatch<React.SetStateAction<Mosque[]>>;
   favorites: string[];
   settings: AppSettings;
+  settingsLoaded: boolean;
   loading: boolean;
   toggleFavorite: (id: string) => void;
   updateLanguage: (l: Language) => void;
@@ -63,7 +64,13 @@ const DEFAULT: AppSettings = {
 };
 const NO_NOTIFICATION_SOURCE = { mosque: null };
 const Context = createContext<Ctx | undefined>(undefined);
-export function AppProvider({ children }: { children: React.ReactNode }) {
+export function AppProvider({
+  children,
+  launchComplete = true,
+}: {
+  children: React.ReactNode;
+  launchComplete?: boolean;
+}) {
   const [mosques, setMosques] = useState<Mosque[]>([]),
     [favorites, setFavorites] = useState<string[]>([]),
     [settings, setSettings] = useState(DEFAULT),
@@ -257,10 +264,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
   useEffect(() => {
     (async () => {
-      const [f, s] = await Promise.all([loadFavorites(), loadSettings()]);
-      setFavorites(f);
-      if (s) setSettings(s);
-      setSettingsLoaded(true);
+      try {
+        const [f, s] = await Promise.all([loadFavorites(), loadSettings()]);
+        setFavorites(f);
+        if (s) setSettings(s);
+      } catch (error) {
+        console.warn('[App] Could not load local preferences.', error);
+      } finally {
+        setSettingsLoaded(true);
+      }
     })();
   }, []);
   useEffect(() => {
@@ -308,7 +320,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const {
     permission: notificationPermission,
     managePermission: manageNotificationPermission,
-  } = useJamaatPermission(settingsLoaded && settings.notificationsEnabled);
+  } = useJamaatPermission(
+    launchComplete && settingsLoaded && settings.notificationsEnabled,
+  );
   useJamaatNotifications(
     settingsLoaded ? reminderSource : undefined,
     notificationPermission === 'allowed',
@@ -319,6 +333,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setMosques,
       favorites,
       settings,
+      settingsLoaded,
       loading,
       toggleFavorite,
       updateLanguage,
@@ -340,6 +355,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setMosques,
       favorites,
       settings,
+      settingsLoaded,
       loading,
       toggleFavorite,
       updateLanguage,

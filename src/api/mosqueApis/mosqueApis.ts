@@ -55,7 +55,7 @@ export const uploadMosqueImage = async (image: Asset) => {
   );
   console.log('image response ', response);
 
-  return response.data;
+  return response;
 };
 
 export const updateMosquePrayerTimingsApi = async (

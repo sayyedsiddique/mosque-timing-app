@@ -1,5 +1,9 @@
 /* global jest */
 
+jest.mock('react-native-bootsplash', () => ({
+  hide: jest.fn().mockResolvedValue(undefined),
+}));
+
 jest.mock('react-native-config', () => ({
   NODE_API_BASE_URL: 'https://example.test',
   SEARCH_RADIUS_KM: '1',

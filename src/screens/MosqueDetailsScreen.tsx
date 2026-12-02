@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -48,6 +49,7 @@ import {
   updateMosquePrayerTimingsApi,
   uploadMosqueImage,
 } from '../api/mosqueApis/mosqueApis';
+import { validCoordinates } from '../api/routeApis/drivingRoute';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route, navigation }: Props) {
   const { mosques, favorites, toggleFavorite, settings, refresh, coordinates } =
@@ -101,16 +103,22 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
 
   const imageUploadAndGetURL = async (image: Asset) => {
     console.log('imageUploadAndGetURL image ', image);
-
+    setIsOcrLoading(true);
     try {
       const response = await uploadMosqueImage(image);
 
       console.log('Image upload response:', response);
+      if ([200, 201].includes(response.status)) {
+        const detectedTimes = response?.data?.ocr?.detectedTimes;
+        console.log('detectedTimes ', detectedTimes);
+      }
 
       return response;
     } catch (error) {
       console.error('Image upload failed:', error);
       throw error;
+    } finally {
+      setIsOcrLoading(false);
     }
   };
 
@@ -243,6 +251,30 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     }
   };
 
+  async function openGoogleMaps({
+    origin,
+    destination,
+  }: RootStackParamList['MosqueNavigation']) {
+    if (validCoordinates(destination)) {
+      const { latitude, longitude } = destination;
+      const end = encodeURIComponent(`${latitude},${longitude}`);
+      const start = validCoordinates(origin)
+        ? `&origin=${encodeURIComponent(`${origin.latitude},${origin.longitude}`)}`
+        : '';
+
+      try {
+        await Linking.openURL(
+          `https://www.google.com/maps/dir/?api=1&destination=${end}${start}&travelmode=driving&dir_action=navigate`,
+        );
+        return;
+      } catch {
+        // Use the in-app route when the Maps link cannot be opened.
+      }
+    }
+
+    navigation.navigate('MosqueNavigation', { origin, destination });
+  }
+
   const handleUpdateMosquePrayerTimings = async (mosque: any) => {
     console.log('mosque ', mosque);
     const payload: UpdateMosquePrayerTimingsPayload = {
@@ -333,7 +365,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
               hitSlop={8}
               onPress={() => {
                 const { name, address, latitude, longitude } = mosque;
-                navigation.navigate('MosqueNavigation', {
+
+                void openGoogleMaps({
                   destination: { name, address, latitude, longitude },
                   origin: coordinates
                     ? {
