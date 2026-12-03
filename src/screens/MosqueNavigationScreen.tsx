@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Linking,
   Platform,
   StyleSheet,
   Text,
@@ -21,6 +20,7 @@ import {
 import { Button, Screen } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
 import { COLORS } from '../theme';
+import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueNavigation'>;
 type RouteState =
@@ -112,13 +112,9 @@ export function MosqueNavigationScreen({ route }: Props) {
 
   async function openGoogleMaps() {
     if (!validCoordinates(origin) || !validCoordinates(target)) return;
-    const start = encodeURIComponent(`${origin.latitude},${origin.longitude}`);
-    const end = encodeURIComponent(`${target.latitude},${target.longitude}`);
     setLaunchFailed(false);
     try {
-      await Linking.openURL(
-        `https://www.google.com/maps/dir/?api=1&origin=${start}&destination=${end}&travelmode=driving&dir_action=navigate`,
-      );
+      await openGoogleMapsDirections(target);
     } catch {
       setLaunchFailed(true);
     }

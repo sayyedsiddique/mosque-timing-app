@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ActionSheetIOS,
   ActivityIndicator,
   Alert,
   Image,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -50,11 +52,11 @@ import {
   updateMosquePrayerTimingsApi,
   uploadMosqueImage,
 } from '../api/mosqueApis/mosqueApis';
+import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
-export function MosqueDetailsScreen({ route, navigation }: Props) {
-  const { mosques, favorites, toggleFavorite, settings, refresh, coordinates } =
-    useApp();
+export function MosqueDetailsScreen({ route }: Props) {
+  const { mosques, favorites, toggleFavorite, settings, refresh } = useApp();
   const params = route.params;
   const mosqueDetails =
     params && 'mosqueDetails' in params
@@ -252,30 +254,49 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     }
   };
 
-  async function openGoogleMaps({
-    origin,
-    destination,
-  }: RootStackParamList['MosqueNavigation']) {
-    if (validCoordinates(destination)) {
-      const { latitude, longitude } = destination;
-      const end = encodeURIComponent(`${latitude},${longitude}`);
-      const start = validCoordinates(origin)
-        ? `&origin=${encodeURIComponent(
-            `${origin.latitude},${origin.longitude}`,
-          )}`
-        : '';
-
-      try {
-        await Linking.openURL(
-          `https://www.google.com/maps/dir/?api=1&destination=${end}${start}&travelmode=driving&dir_action=navigate`,
-        );
-        return;
-      } catch {
-        // Use the in-app route when the Maps link cannot be opened.
-      }
+  function showDirections(
+    destination: RootStackParamList['MosqueNavigation']['destination'],
+  ) {
+    if (!validCoordinates(destination)) {
+      Alert.alert(
+        'Directions unavailable',
+        'This masjid has no valid map location.',
+      );
+      return;
     }
 
-    navigation.navigate('MosqueNavigation', { origin, destination });
+    const { latitude, longitude } = destination;
+    const end = encodeURIComponent(`${latitude},${longitude}`);
+
+    const openMap = async (launch: () => Promise<unknown>) => {
+      try {
+        await launch();
+      } catch {
+        Alert.alert('Could not open maps', 'Please try again.');
+      }
+    };
+
+    const openGoogle = () =>
+      openMap(() => openGoogleMapsDirections(destination));
+    if (Platform.OS !== 'ios') {
+      void openGoogle();
+      return;
+    }
+
+    ActionSheetIOS.showActionSheetWithOptions(
+      {
+        title: 'Open directions in',
+        options: ['View in Google Maps', 'View in Apple Maps', 'Cancel'],
+        cancelButtonIndex: 2,
+      },
+      index => {
+        if (index === 0) void openGoogle();
+        if (index === 1)
+          void openMap(() =>
+            Linking.openURL(`https://maps.apple.com/?daddr=${end}`),
+          );
+      },
+    );
   }
 
   const handleUpdateMosquePrayerTimings = async (mosque: any) => {
@@ -385,21 +406,9 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             />
             <Pressable
               accessibilityRole="button"
-              accessibilityHint="Opens driving directions"
+              accessibilityHint="Opens map directions"
               hitSlop={10}
-              onPress={() => {
-                const { name, address, latitude, longitude } = mosque;
-
-                void openGoogleMaps({
-                  destination: { name, address, latitude, longitude },
-                  origin: coordinates
-                    ? {
-                        latitude: coordinates.latitude,
-                        longitude: coordinates.longitude,
-                      }
-                    : null,
-                });
-              }}
+              onPress={() => showDirections(mosque)}
               style={({ pressed }) => [s.directions, pressed && s.pressed]}
             >
               <Navigation size={13} color={COLORS.warning} />
