@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import {
+  ArrowLeft,
   Home,
   Heart,
   Bell,
@@ -118,10 +125,11 @@ function LocationGate() {
   );
 }
 export function RootNavigator({ onReady }: { onReady: () => void }) {
-  const { gateState, settingsLoaded } = useApp();
+  const { gateState, settingsLoaded, settings } = useApp();
   const [gateLaidOut, setGateLaidOut] = useState(false);
   const [navigationReady, setNavigationReady] = useState(false);
-  const firstScreenReady = gateState === 'ready' ? navigationReady : gateLaidOut;
+  const firstScreenReady =
+    gateState === 'ready' ? navigationReady : gateLaidOut;
 
   useEffect(() => {
     // The location gate can render before the navigation container mounts.
@@ -147,7 +155,34 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
       theme={navigationTheme}
       onReady={() => setNavigationReady(true)}
     >
-      <Stack.Navigator>
+      <Stack.Navigator
+        screenOptions={({ navigation }) => ({
+          headerBackVisible: false,
+          headerTitleAlign: 'center',
+          headerTitleStyle: {
+            color: COLORS.text,
+            fontSize: 18,
+            fontWeight: '800',
+          },
+          headerStyle: { backgroundColor: COLORS.background },
+          headerShadowVisible: false,
+          headerLeftBackgroundVisible: false,
+          headerLeft: ({ canGoBack }) =>
+            canGoBack ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                onPress={() => navigation.goBack()}
+                style={({ pressed }) => [
+                  header.back,
+                  pressed && header.pressed,
+                ]}
+              >
+                <ArrowLeft size={22} color={COLORS.primaryDark} />
+              </Pressable>
+            ) : null,
+        })}
+      >
         <Stack.Screen
           name="Tabs"
           component={TabNav}
@@ -156,27 +191,28 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
         <Stack.Screen
           name="MosqueDetails"
           component={MosqueDetailsScreen}
-          options={{
-            title: 'Mosque details',
-            headerTintColor: COLORS.primary,
-            headerStyle: { backgroundColor: COLORS.background },
-            headerShadowVisible: false,
-          }}
+          options={{ title: STRINGS[settings.language].details }}
         />
         <Stack.Screen
           name="MosqueNavigation"
           component={MosqueNavigationScreen}
-          options={{
-            title: 'Driving route',
-            headerTintColor: COLORS.primary,
-            headerStyle: { backgroundColor: COLORS.background },
-            headerBackButtonDisplayMode: 'minimal',
-          }}
+          options={{ title: 'Driving route' }}
         />
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
+const header = StyleSheet.create({
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.softGreen,
+  },
+  pressed: { opacity: 0.7 },
+});
 const gate = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.background },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },

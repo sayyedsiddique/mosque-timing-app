@@ -7,7 +7,14 @@ import {
   RefreshControl,
 } from 'react-native';
 import { MapPin, Clock3 } from 'lucide-react-native';
-import { Screen, Card, SectionTitle, Empty, Loader, Button } from '../components/ui';
+import {
+  Screen,
+  Card,
+  SectionTitle,
+  Empty,
+  Loader,
+  Button,
+} from '../components/ui';
 import { MosqueCard } from '../components/MosqueCard';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
@@ -58,7 +65,6 @@ export function HomeScreen({ navigation }: any) {
     <Screen>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16 }}
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}

@@ -18,6 +18,7 @@ import {
 } from 'react-native-image-picker';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import {
+  Heart,
   MapPin,
   Navigation,
   ShieldCheck,
@@ -259,7 +260,9 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       const { latitude, longitude } = destination;
       const end = encodeURIComponent(`${latitude},${longitude}`);
       const start = validCoordinates(origin)
-        ? `&origin=${encodeURIComponent(`${origin.latitude},${origin.longitude}`)}`
+        ? `&origin=${encodeURIComponent(
+            `${origin.latitude},${origin.longitude}`,
+          )}`
         : '';
 
       try {
@@ -347,22 +350,43 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     <Screen>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16 }}
+        contentContainerStyle={s.content}
       >
-        <View style={s.hero}>
-          <View style={s.icon}>
-            <MapPin size={27} color={COLORS.primary} />
+        <Card style={s.hero}>
+          <View style={s.heroTop}>
+            <View style={s.icon}>
+              <MapPin size={23} color={COLORS.surface} />
+            </View>
+            <View style={s.identity}>
+              <View style={s.nameRow}>
+                <Text accessibilityRole="header" style={s.name}>
+                  {mosque.name}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={fav ? t('removeFavorite') : t('favorite')}
+                  onPress={() => toggleFavorite(mosque.placeId)}
+                  style={({ pressed }) => [s.favorite, pressed && s.pressed]}
+                >
+                  <Heart
+                    size={21}
+                    color={COLORS.surface}
+                    fill={fav ? COLORS.surface : 'none'}
+                  />
+                </Pressable>
+              </View>
+              <Text style={s.address}>{mosque.address}</Text>
+            </View>
           </View>
-          <Text style={s.name}>{mosque.name}</Text>
-          <Text style={s.address}>{mosque.address}</Text>
-          <View style={s.distanceRow}>
-            <Text style={s.distance}>
-              {mosque.distanceKm.toFixed(2)} km away
-            </Text>
+          <View style={s.heroMeta}>
+            <Pill
+              label={mosque.isVerified ? t('verified') : t('unverified')}
+              verified={mosque.isVerified}
+            />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Show driving route"
-              hitSlop={8}
+              accessibilityHint="Opens driving directions"
+              hitSlop={10}
               onPress={() => {
                 const { name, address, latitude, longitude } = mosque;
 
@@ -376,23 +400,15 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                     : null,
                 });
               }}
-              style={s.directions}
+              style={({ pressed }) => [s.directions, pressed && s.pressed]}
             >
-              <Navigation size={18} color={COLORS.primary} />
+              <Navigation size={13} color={COLORS.warning} />
+              <Text style={s.distance}>
+                {mosque.distanceKm.toFixed(2)} km away
+              </Text>
             </Pressable>
           </View>
-          <View style={{ marginTop: 10 }}>
-            <Pill
-              label={mosque.isVerified ? t('verified') : t('unverified')}
-              verified={mosque.isVerified}
-            />
-          </View>
-        </View>
-        <Button
-          title={fav ? t('removeFavorite') : t('favorite')}
-          outline
-          onPress={() => toggleFavorite(mosque.placeId)}
-        />
+        </Card>
         <Text style={s.heading}>Upload timetable image</Text>
 
         {!imageUri ? (
@@ -540,30 +556,63 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   );
 }
 const s = StyleSheet.create({
-  hero: { alignItems: 'center', paddingVertical: 24 },
+  content: { paddingTop: 12 },
+  hero: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+    padding: 18,
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   icon: {
-    width: 64,
-    height: 64,
-    borderRadius: 22,
-    backgroundColor: COLORS.softGreen,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.15)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
-  name: { fontSize: 22, fontWeight: '800', color: COLORS.text },
+  identity: { flex: 1 },
+  nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  name: { flex: 1, fontSize: 23, fontWeight: '800', color: COLORS.surface },
   address: {
-    fontSize: 12,
-    color: COLORS.muted,
-    marginTop: 6,
-    textAlign: 'center',
+    fontSize: 13,
+    lineHeight: 19,
+    color: COLORS.softGreen,
+    marginTop: 5,
   },
-  distanceRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-  directions: { padding: 8, marginLeft: 2 },
+  heroMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 14,
+  },
+  directions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 99,
+    backgroundColor: COLORS.softWarning,
+    flexShrink: 1,
+  },
   distance: {
-    fontSize: 12,
-    color: COLORS.primary,
+    flexShrink: 1,
+    fontSize: 10,
+    color: COLORS.warning,
     fontWeight: '700',
   },
+  favorite: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+  },
+  pressed: { opacity: 0.8 },
   heading: {
     fontSize: 17,
     fontWeight: '800',

@@ -10,7 +10,7 @@ export function FavoritesScreen({ navigation }: any) {
   const list = mosques.filter(m => favorites.includes(m.placeId));
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{paddingHorizontal:16}}>
+      <ScrollView>
         <SectionTitle title={t('favorites')} />
         {list.length === 0 ? (
           <Empty

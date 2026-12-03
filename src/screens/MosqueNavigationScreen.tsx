@@ -18,7 +18,7 @@ import {
   RouteEndpointUnavailableError,
   validCoordinates,
 } from '../api/routeApis/drivingRoute';
-import { Button } from '../components/ui';
+import { Button, Screen } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
 import { COLORS } from '../theme';
 
@@ -33,13 +33,13 @@ type RouteState =
 
 export function MosqueNavigationScreen({ route }: Props) {
   const { origin, destination } = route.params;
+  const { bottom } = useSafeAreaInsets();
   const { name, address, latitude, longitude } = destination;
   const target = useMemo(
     () => ({ latitude, longitude }),
     [latitude, longitude],
   );
   const map = useRef<MapView>(null);
-  const { bottom } = useSafeAreaInsets();
   const [mapReady, setMapReady] = useState(false);
   const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
   const [attempt, setAttempt] = useState(0);
@@ -125,7 +125,7 @@ export function MosqueNavigationScreen({ route }: Props) {
   }
 
   return (
-    <View style={styles.screen}>
+    <Screen>
       {!setupError && origin && (
         <MapView
           ref={map}
@@ -169,7 +169,12 @@ export function MosqueNavigationScreen({ route }: Props) {
           )}
         </MapView>
       )}
-      <View style={[styles.panel, { paddingBottom: Math.max(16, bottom) }]}>
+      <View
+        style={[
+          styles.panel,
+          Platform.OS === 'android' && { paddingBottom: Math.max(16, bottom) },
+        ]}
+      >
         <View style={styles.stop}>
           <Navigation size={18} color={COLORS.primary} />
           <Text style={styles.body}>Your starting location</Text>
@@ -227,14 +232,13 @@ export function MosqueNavigationScreen({ route }: Props) {
           </Text>
         )}
       </View>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: COLORS.background },
   map: { flex: 1 },
-  panel: { padding: 16, gap: 8, backgroundColor: COLORS.background },
+  panel: { paddingVertical: 16, gap: 8 },
   stop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   destination: { flex: 1, gap: 3 },
   title: { color: COLORS.text, fontSize: 20, fontWeight: '800' },

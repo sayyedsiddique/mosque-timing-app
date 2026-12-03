@@ -29,7 +29,7 @@ export function ProfileScreen() {
   ] as const;
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16 }}>
+      <ScrollView>
         <SectionTitle title={t('profile')} />
         <Card style={s.profile}>
           <View style={s.avatar}>
