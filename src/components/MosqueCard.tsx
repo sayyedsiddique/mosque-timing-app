@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Heart, MapPin, ChevronRight } from 'lucide-react-native';
 import { Mosque } from '../types';
-import { COLORS } from '../theme';
+import { useAppTheme, type Palette } from '../theme';
 import { Pill } from './ui';
 export function MosqueCard({
   mosque,
@@ -17,11 +17,14 @@ export function MosqueCard({
   onPress: () => void;
   t: (k: string) => string;
 }) {
+  const { colors } = useAppTheme();
+  const s = React.useMemo(() => createStyles(colors), [colors]);
+
   return (
     <Pressable onPress={onPress} style={s.card}>
       <View style={s.top}>
         <View style={s.pin}>
-          <MapPin color={COLORS.primary} size={19} />
+          <MapPin color={colors.primary} size={19} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={s.name}>{mosque.name}</Text>
@@ -30,8 +33,8 @@ export function MosqueCard({
         <Pressable onPress={onToggle} hitSlop={10}>
           <Heart
             size={20}
-            color={COLORS.primary}
-            fill={favorite ? COLORS.primary : 'transparent'}
+            color={colors.primary}
+            fill={favorite ? colors.primary : 'transparent'}
           />
         </Pressable>
       </View>
@@ -45,31 +48,37 @@ export function MosqueCard({
         ) : (
           <Pill label={t('unavailable')} verified={false} />
         )}
-        <ChevronRight size={17} color={COLORS.muted} />
+        <ChevronRight size={17} color={colors.muted} />
       </View>
     </Pressable>
   );
 }
-const s = StyleSheet.create({
-  card: {
-    backgroundColor: '#fff',
-    padding: 15,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginBottom: 11,
-  },
-  top: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  pin: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    backgroundColor: COLORS.softGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  name: { fontSize: 15, fontWeight: '800', color: COLORS.text },
-  address: { fontSize: 11, color: COLORS.muted, marginTop: 4 },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 14 },
-  distance: { fontSize: 11, color: COLORS.muted, flex: 1 },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    card: {
+      backgroundColor: colors.surface,
+      padding: 15,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: colors.border,
+      marginBottom: 11,
+    },
+    top: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
+    pin: {
+      width: 40,
+      height: 40,
+      borderRadius: 13,
+      backgroundColor: colors.softGreen,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    name: { fontSize: 16, fontWeight: '800', color: colors.text },
+    address: { fontSize: 12, color: colors.muted, marginTop: 4 },
+    bottom: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 9,
+      marginTop: 14,
+    },
+    distance: { fontSize: 12, color: colors.muted, flex: 1 },
+  });

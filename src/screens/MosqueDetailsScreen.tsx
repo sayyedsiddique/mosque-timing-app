@@ -38,7 +38,7 @@ import {
   PrayerTiming,
   UpdateMosquePrayerTimingsPayload,
 } from '../types';
-import { COLORS } from '../theme';
+import { useAppTheme, type Palette } from '../theme';
 import { RootStackParamList } from '../navigation/types';
 import { STRINGS } from '../i18n/translations';
 import { PRAYERS } from '../utils/prayerConfig';
@@ -56,6 +56,9 @@ import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route }: Props) {
+  const { colors, mode } = useAppTheme();
+  const s = React.useMemo(() => createStyles(colors), [colors]);
+
   const { mosques, favorites, toggleFavorite, settings, refresh } = useApp();
   const params = route.params;
   const mosqueDetails =
@@ -286,6 +289,7 @@ export function MosqueDetailsScreen({ route }: Props) {
     ActionSheetIOS.showActionSheetWithOptions(
       {
         title: 'Open directions in',
+        userInterfaceStyle: mode,
         options: ['View in Google Maps', 'View in Apple Maps', 'Cancel'],
         cancelButtonIndex: 2,
       },
@@ -376,7 +380,7 @@ export function MosqueDetailsScreen({ route }: Props) {
         <Card style={s.hero}>
           <View style={s.heroTop}>
             <View style={s.icon}>
-              <MapPin size={23} color={COLORS.surface} />
+              <MapPin size={23} color={colors.onFilled} />
             </View>
             <View style={s.identity}>
               <View style={s.nameRow}>
@@ -391,8 +395,8 @@ export function MosqueDetailsScreen({ route }: Props) {
                 >
                   <Heart
                     size={21}
-                    color={COLORS.surface}
-                    fill={fav ? COLORS.surface : 'none'}
+                    color={colors.onFilled}
+                    fill={fav ? colors.onFilled : 'none'}
                   />
                 </Pressable>
               </View>
@@ -411,7 +415,7 @@ export function MosqueDetailsScreen({ route }: Props) {
               onPress={() => showDirections(mosque)}
               style={({ pressed }) => [s.directions, pressed && s.pressed]}
             >
-              <Navigation size={13} color={COLORS.warning} />
+              <Navigation size={13} color={colors.warning} />
               <Text style={s.distance}>
                 {mosque.distanceKm.toFixed(2)} km away
               </Text>
@@ -423,7 +427,7 @@ export function MosqueDetailsScreen({ route }: Props) {
         {!imageUri ? (
           <Pressable onPress={showImageOptions} style={s.uploadZone}>
             <View style={s.uploadIconCircle}>
-              <Upload size={24} color={COLORS.primary} />
+              <Upload size={24} color={colors.primary} />
             </View>
             <Text style={s.uploadTitle}>Upload Document</Text>
             <Text style={s.uploadHint}>
@@ -434,14 +438,14 @@ export function MosqueDetailsScreen({ route }: Props) {
                 style={s.uploadActionBtn}
                 onPress={() => chooseImage('camera')}
               >
-                <Camera size={16} color={COLORS.primary} />
+                <Camera size={16} color={colors.primary} />
                 <Text style={s.uploadActionText}>Camera</Text>
               </Pressable>
               <Pressable
                 style={s.uploadActionBtn}
                 onPress={() => chooseImage('gallery')}
               >
-                <ImagePlus size={16} color={COLORS.primary} />
+                <ImagePlus size={16} color={colors.primary} />
                 <Text style={s.uploadActionText}>Gallery</Text>
               </Pressable>
             </View>
@@ -454,18 +458,18 @@ export function MosqueDetailsScreen({ route }: Props) {
               resizeMode="contain"
             />
             <Pressable style={s.removeBtn} onPress={removeImage}>
-              <X size={16} color={COLORS.warning} />
+              <X size={16} color={colors.warning} />
               <Text style={s.removeBtnText}>Remove image</Text>
             </Pressable>
             <Pressable style={s.changeBtn} onPress={showImageOptions}>
-              <Upload size={14} color={COLORS.primary} />
+              <Upload size={14} color={colors.primary} />
               <Text style={s.changeBtnText}>Change image</Text>
             </Pressable>
           </View>
         )}
         {isOcrLoading ? (
           <View style={s.ocrStatus}>
-            <ActivityIndicator color={COLORS.primary} />
+            <ActivityIndicator color={colors.primary} />
             <Text style={s.ocrDescription}>Recognizing text…</Text>
           </View>
         ) : null}
@@ -505,12 +509,14 @@ export function MosqueDetailsScreen({ route }: Props) {
                     style={s.timeInput}
                     value={row.azaan}
                     placeholder="Azaan"
+                    placeholderTextColor={colors.muted}
                     onChangeText={v => updateExtracted(row.prayer, 'azaan', v)}
                   />
                   <TextInput
                     style={s.timeInput}
                     value={row.jamaat}
                     placeholder="Jamaat"
+                    placeholderTextColor={colors.muted}
                     onChangeText={v => updateExtracted(row.prayer, 'jamaat', v)}
                   />
                 </View>
@@ -553,7 +559,7 @@ export function MosqueDetailsScreen({ route }: Props) {
           </Card>
         )}
         <View style={s.disclaimer}>
-          <ShieldCheck color={COLORS.warning} size={16} />
+          <ShieldCheck color={colors.warning} size={16} />
           <Text style={s.disclaimerText}>
             Demo timings only. This sample does not verify any real mosque
             schedule.
@@ -564,221 +570,231 @@ export function MosqueDetailsScreen({ route }: Props) {
     </Screen>
   );
 }
-const s = StyleSheet.create({
-  content: { paddingTop: 12 },
-  hero: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
-    padding: 18,
-  },
-  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  icon: {
-    width: 46,
-    height: 46,
-    borderRadius: 15,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  identity: { flex: 1 },
-  nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  name: { flex: 1, fontSize: 23, fontWeight: '800', color: COLORS.surface },
-  address: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: COLORS.softGreen,
-    marginTop: 5,
-  },
-  heroMeta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 14,
-  },
-  directions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 99,
-    backgroundColor: COLORS.softWarning,
-    flexShrink: 1,
-  },
-  distance: {
-    flexShrink: 1,
-    fontSize: 10,
-    color: COLORS.warning,
-    fontWeight: '700',
-  },
-  favorite: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-  },
-  pressed: { opacity: 0.8 },
-  heading: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: COLORS.text,
-    marginTop: 25,
-  },
-  ocrDescription: { fontSize: 12, color: COLORS.muted, marginVertical: 8 },
-  uploadZone: {
-    marginTop: 14,
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
-    borderStyle: 'dashed',
-    borderRadius: 16,
-    backgroundColor: COLORS.softGreen,
-    paddingVertical: 32,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-  },
-  uploadIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  uploadTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
-  uploadHint: {
-    fontSize: 11,
-    color: COLORS.muted,
-    marginTop: 4,
-    marginBottom: 18,
-  },
-  uploadActions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  uploadActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#fff',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  uploadActionText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  imagePreview: { marginTop: 14, gap: 10 },
-  previewImage: {
-    width: '100%',
-    height: 220,
-    borderRadius: 14,
-    backgroundColor: '#F0F6F2',
-  },
-  removeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: COLORS.softWarning,
-  },
-  removeBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.warning,
-  },
-  changeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: COLORS.softGreen,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  changeBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primary,
-  },
-  ocrStatus: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 12,
-  },
-  ocrError: { fontSize: 12, color: COLORS.warning, marginTop: 8 },
-  updated: { fontSize: 11, color: COLORS.muted, marginVertical: 8 },
-  tableHead: { flexDirection: 'row', padding: 14, backgroundColor: '#F0F6F2' },
-  head: {
-    flex: 1,
-    fontSize: 11,
-    fontWeight: '800',
-    color: COLORS.muted,
-    textAlign: 'center',
-  },
-  row: {
-    flexDirection: 'row',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  editRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    gap: 6,
-  },
-  timeInput: {
-    flex: 1,
-    minWidth: 0,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    paddingVertical: 8,
-    fontSize: 12,
-    color: COLORS.text,
-    textAlign: 'center',
-  },
-  prayer: { flex: 1, fontSize: 13, fontWeight: '700', color: COLORS.text },
-  time: { flex: 1, fontSize: 12, color: COLORS.muted, textAlign: 'center' },
-  jamaat: {
-    flex: 1,
-    fontSize: 12,
-    color: COLORS.primary,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  disclaimer: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
-    marginTop: 14,
-    padding: 12,
-    backgroundColor: COLORS.softWarning,
-    borderRadius: 12,
-  },
-  disclaimerText: { flex: 1, fontSize: 10, color: '#80601D', lineHeight: 15 },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    content: { paddingTop: 12 },
+    hero: {
+      backgroundColor: colors.filled,
+      borderColor: colors.greenBorder,
+      padding: 18,
+    },
+    heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    icon: {
+      width: 46,
+      height: 46,
+      borderRadius: 15,
+      backgroundColor: 'rgba(255,255,255,0.15)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    identity: { flex: 1 },
+    nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    name: { flex: 1, fontSize: 23, fontWeight: '800', color: colors.onFilled },
+    address: {
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.onFilledMuted,
+      marginTop: 5,
+    },
+    heroMeta: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginTop: 14,
+    },
+    directions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 9,
+      paddingVertical: 5,
+      borderRadius: 99,
+      backgroundColor: colors.softWarning,
+      flexShrink: 1,
+    },
+    distance: {
+      flexShrink: 1,
+      fontSize: 10,
+      color: colors.warning,
+      fontWeight: '700',
+    },
+    favorite: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: 'rgba(255,255,255,0.15)',
+    },
+    pressed: { opacity: 0.8 },
+    heading: {
+      fontSize: 17,
+      fontWeight: '800',
+      color: colors.text,
+      marginTop: 25,
+    },
+    ocrDescription: { fontSize: 12, color: colors.muted, marginVertical: 8 },
+    uploadZone: {
+      marginTop: 14,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      borderStyle: 'dashed',
+      borderRadius: 16,
+      backgroundColor: colors.softGreen,
+      paddingVertical: 32,
+      paddingHorizontal: 20,
+      alignItems: 'center',
+    },
+    uploadIconCircle: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    uploadTitle: {
+      fontSize: 15,
+      fontWeight: '800',
+      color: colors.text,
+    },
+    uploadHint: {
+      fontSize: 11,
+      color: colors.muted,
+      marginTop: 4,
+      marginBottom: 18,
+    },
+    uploadActions: {
+      flexDirection: 'row',
+      gap: 12,
+    },
+    uploadActionBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.surface,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    uploadActionText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    imagePreview: { marginTop: 14, gap: 10 },
+    previewImage: {
+      width: '100%',
+      height: 220,
+      borderRadius: 14,
+      backgroundColor: colors.subtle,
+    },
+    removeBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: colors.softWarning,
+    },
+    removeBtnText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.warning,
+    },
+    changeBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: colors.softGreen,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    changeBtnText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    ocrStatus: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 12,
+    },
+    ocrError: { fontSize: 12, color: colors.warning, marginTop: 8 },
+    updated: { fontSize: 11, color: colors.muted, marginVertical: 8 },
+    tableHead: {
+      flexDirection: 'row',
+      padding: 14,
+      backgroundColor: colors.subtle,
+    },
+    head: {
+      flex: 1,
+      fontSize: 11,
+      fontWeight: '800',
+      color: colors.muted,
+      textAlign: 'center',
+    },
+    row: {
+      flexDirection: 'row',
+      padding: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    editRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      gap: 6,
+    },
+    timeInput: {
+      flex: 1,
+      minWidth: 0,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 6,
+      paddingVertical: 8,
+      fontSize: 12,
+      color: colors.text,
+      textAlign: 'center',
+    },
+    prayer: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.text },
+    time: { flex: 1, fontSize: 12, color: colors.muted, textAlign: 'center' },
+    jamaat: {
+      flex: 1,
+      fontSize: 12,
+      color: colors.primary,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
+    disclaimer: {
+      flexDirection: 'row',
+      gap: 8,
+      alignItems: 'flex-start',
+      marginTop: 14,
+      padding: 12,
+      backgroundColor: colors.softWarning,
+      borderRadius: 12,
+    },
+    disclaimerText: {
+      flex: 1,
+      fontSize: 10,
+      color: colors.warningText,
+      lineHeight: 15,
+    },
+  });

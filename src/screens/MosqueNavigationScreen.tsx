@@ -19,7 +19,7 @@ import {
 } from '../api/routeApis/drivingRoute';
 import { Button, Screen } from '../components/ui';
 import type { RootStackParamList } from '../navigation/types';
-import { COLORS } from '../theme';
+import { useAppTheme, type Palette } from '../theme';
 import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueNavigation'>;
@@ -32,6 +32,9 @@ type RouteState =
     };
 
 export function MosqueNavigationScreen({ route }: Props) {
+  const { colors, mode } = useAppTheme();
+  const styles = React.useMemo(() => createStyles(colors), [colors]);
+
   const { origin, destination } = route.params;
   const { bottom } = useSafeAreaInsets();
   const { name, address, latitude, longitude } = destination;
@@ -126,6 +129,7 @@ export function MosqueNavigationScreen({ route }: Props) {
         <MapView
           ref={map}
           provider={PROVIDER_GOOGLE}
+          userInterfaceStyle={mode}
           style={styles.map}
           initialRegion={{
             ...origin,
@@ -148,7 +152,7 @@ export function MosqueNavigationScreen({ route }: Props) {
           <Marker
             coordinate={origin}
             title="Your starting location"
-            pinColor={COLORS.primary}
+            pinColor={colors.primary}
           />
           <Marker
             coordinate={target}
@@ -172,7 +176,7 @@ export function MosqueNavigationScreen({ route }: Props) {
         ]}
       >
         <View style={styles.stop}>
-          <Navigation size={18} color={COLORS.primary} />
+          <Navigation size={18} color={colors.primary} />
           <Text style={styles.body}>Your starting location</Text>
         </View>
         <View style={styles.stop}>
@@ -204,7 +208,7 @@ export function MosqueNavigationScreen({ route }: Props) {
           </>
         ) : state.status === 'loading' ? (
           <View style={styles.loading} accessibilityLiveRegion="polite">
-            <ActivityIndicator color={COLORS.primary} />
+            <ActivityIndicator color={colors.primary} />
             <Text style={styles.body}>Calculating driving route…</Text>
           </View>
         ) : (
@@ -232,13 +236,14 @@ export function MosqueNavigationScreen({ route }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  map: { flex: 1 },
-  panel: { paddingVertical: 16, gap: 8 },
-  stop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  destination: { flex: 1, gap: 3 },
-  title: { color: COLORS.text, fontSize: 20, fontWeight: '800' },
-  body: { color: COLORS.muted, fontSize: 14 },
-  summary: { color: COLORS.primary, fontSize: 16, fontWeight: '700' },
-  loading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    map: { flex: 1 },
+    panel: { paddingVertical: 16, gap: 8 },
+    stop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+    destination: { flex: 1, gap: 3 },
+    title: { color: colors.text, fontSize: 20, fontWeight: '800' },
+    body: { color: colors.muted, fontSize: 14 },
+    summary: { color: colors.primary, fontSize: 16, fontWeight: '700' },
+    loading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  });

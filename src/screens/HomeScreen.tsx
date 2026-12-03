@@ -18,12 +18,15 @@ import {
 import { MosqueCard } from '../components/MosqueCard';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
-import { COLORS } from '../theme';
+import { useAppTheme, type Palette } from '../theme';
 import { ReactQueryKeys } from '../utils/constantData';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getNearbyMosques } from '../api/mosqueApis/mosqueApis';
 
 export function HomeScreen({ navigation }: any) {
+  const { colors } = useAppTheme();
+  const s = React.useMemo(() => createStyles(colors), [colors]);
+
   const {
     setMosques,
     favorites,
@@ -69,7 +72,7 @@ export function HomeScreen({ navigation }: any) {
           <RefreshControl
             refreshing={isRefetching}
             onRefresh={() => void refetch()}
-            tintColor={COLORS.primary}
+            tintColor={colors.primary}
           />
         }
       >
@@ -77,7 +80,7 @@ export function HomeScreen({ navigation }: any) {
           <View>
             <Text style={s.greeting}>{t('greeting')} 👋</Text>
             <View style={s.location}>
-              <MapPin size={13} color={COLORS.primary} />
+              <MapPin size={13} color={colors.primary} />
               <Text style={s.locText}>
                 {coordinates?.latitude.toFixed(4)},{' '}
                 {coordinates?.longitude.toFixed(4)}
@@ -97,7 +100,7 @@ export function HomeScreen({ navigation }: any) {
               <Text style={s.eyebrow}>{t('nextJamaat')}</Text>
               <Text style={s.prayer}>Dhuhr</Text>
             </View>
-            <Clock3 color="#fff" size={23} />
+            <Clock3 color={colors.onFilled} size={23} />
           </View>
           <Text style={s.time}>01:15 PM</Text>
           <Text style={s.mosque}>
@@ -145,48 +148,65 @@ export function HomeScreen({ navigation }: any) {
     </Screen>
   );
 }
-const s = StyleSheet.create({
-  header: {
-    paddingTop: 18,
-    paddingBottom: 14,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  greeting: { fontSize: 21, fontWeight: '800', color: COLORS.text },
-  location: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginTop: 7,
-  },
-  locText: { fontSize: 11, color: COLORS.muted },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 15,
-    backgroundColor: COLORS.softGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 17, fontWeight: '800', color: COLORS.primary },
-  demo: {
-    backgroundColor: COLORS.softWarning,
-    padding: 9,
-    borderRadius: 10,
-    marginBottom: 14,
-  },
-  demoText: { fontSize: 10, color: '#8A641E', fontWeight: '600' },
-  next: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  nextTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  eyebrow: { fontSize: 11, color: '#D8F1E5', fontWeight: '700' },
-  prayer: { fontSize: 22, color: '#fff', fontWeight: '800', marginTop: 4 },
-  time: { fontSize: 31, color: '#fff', fontWeight: '800', marginTop: 14 },
-  mosque: { fontSize: 12, color: '#E0F3EA', marginTop: 3 },
-  line: {
-    height: 1,
-    backgroundColor: 'rgba(255,255,255,.25)',
-    marginVertical: 13,
-  },
-  foot: { fontSize: 10, color: '#D8F1E5' },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    header: {
+      paddingTop: 22,
+      paddingBottom: 16,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    greeting: { fontSize: 24, fontWeight: '800', color: colors.text },
+    location: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      marginTop: 7,
+    },
+    locText: { fontSize: 11, color: colors.muted },
+    avatar: {
+      width: 42,
+      height: 42,
+      borderRadius: 15,
+      backgroundColor: colors.softGreen,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: { fontSize: 17, fontWeight: '800', color: colors.primary },
+    demo: {
+      backgroundColor: colors.softWarning,
+      padding: 9,
+      borderWidth: 1,
+      borderColor: colors.warningBorder,
+      borderRadius: 10,
+      marginBottom: 14,
+    },
+    demoText: { fontSize: 11, color: colors.warningText, fontWeight: '600' },
+    next: {
+      padding: 17,
+      backgroundColor: colors.filled,
+      borderColor: colors.greenBorder,
+    },
+    nextTop: { flexDirection: 'row', justifyContent: 'space-between' },
+    eyebrow: { fontSize: 11, color: colors.onFilledMuted, fontWeight: '700' },
+    prayer: {
+      fontSize: 22,
+      color: colors.onFilled,
+      fontWeight: '800',
+      marginTop: 4,
+    },
+    time: {
+      fontSize: 34,
+      color: colors.onFilled,
+      fontWeight: '800',
+      marginTop: 14,
+    },
+    mosque: { fontSize: 12, color: colors.onFilledMuted, marginTop: 3 },
+    line: {
+      height: 1,
+      backgroundColor: 'rgba(255,255,255,.25)',
+      marginVertical: 13,
+    },
+    foot: { fontSize: 10, color: colors.onFilledMuted },
+  });

@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {AppSettings, PrayerTiming} from '../types';
 import {Coordinates} from './locationService';
+type StoredSettings = Omit<AppSettings, 'themeMode'> & Partial<Pick<AppSettings, 'themeMode'>>;
 const FAV='@mosque/favorites',SET='@mosque/settings',TIMINGS='@mosque/prayer-timings',LOCATION_PERMISSION='@mosque/location-permission-granted';
 const LAST_PROCESSED_LOCATION='@mosque/last-processed-location';
 export async function loadFavorites():Promise<string[]>{try{return JSON.parse((await AsyncStorage.getItem(FAV))||'[]');}catch{return [];}}
 export async function saveFavorites(ids:string[]){await AsyncStorage.setItem(FAV,JSON.stringify(ids));}
-export async function loadSettings():Promise<AppSettings|null>{try{const v=await AsyncStorage.getItem(SET);return v?JSON.parse(v):null;}catch{return null;}}
-export async function saveSettings(s:AppSettings){await AsyncStorage.setItem(SET,JSON.stringify(s));}
+export async function loadSettings():Promise<StoredSettings|null>{try{const v=await AsyncStorage.getItem(SET);return v?JSON.parse(v):null;}catch{return null;}}
+export async function saveSettings(s:StoredSettings){await AsyncStorage.setItem(SET,JSON.stringify(s));}
 export async function hasSavedLocationPermission():Promise<boolean>{try{return (await AsyncStorage.getItem(LOCATION_PERMISSION))==='true';}catch{return false;}}
 export async function saveLocationPermission(granted:boolean):Promise<void>{await AsyncStorage.setItem(LOCATION_PERMISSION,granted?'true':'false');}
 export async function loadLastProcessedLocation():Promise<Coordinates|null>{try{const value=await AsyncStorage.getItem(LAST_PROCESSED_LOCATION);return value?JSON.parse(value) as Coordinates:null;}catch{return null;}}

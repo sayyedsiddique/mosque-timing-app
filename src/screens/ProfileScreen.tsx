@@ -7,14 +7,18 @@ import {
   Pressable,
   Switch,
 } from 'react-native';
-import { Globe, MapPin, BellRing } from 'lucide-react-native';
+import { Globe, MapPin, BellRing, Moon } from 'lucide-react-native';
 import { Screen, SectionTitle, Card } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
-import { COLORS } from '../theme';
+import { useAppTheme, type Palette } from '../theme';
 export function ProfileScreen() {
+  const { colors } = useAppTheme();
+  const s = React.useMemo(() => createStyles(colors), [colors]);
+
   const {
     settings,
+    updateTheme,
     updateLanguage,
     updateRadius,
     notificationMosque,
@@ -47,7 +51,7 @@ export function ProfileScreen() {
             onPress={openLocationSettings}
             style={s.permissionRow}
           >
-            <MapPin color={COLORS.primary} size={18} />
+            <MapPin color={colors.primary} size={18} />
             <View style={s.permissionText}>
               <Text style={s.setting}>Location permission</Text>
               <Text style={s.sub}>
@@ -63,7 +67,7 @@ export function ProfileScreen() {
           </Pressable>
           <View style={s.divider} />
           <View style={s.row}>
-            <Globe color={COLORS.primary} size={17} />
+            <Globe color={colors.primary} size={17} />
             <Text style={s.setting}>{t('language')}</Text>
           </View>
           <View style={s.options}>
@@ -86,7 +90,7 @@ export function ProfileScreen() {
           </View>
           <View style={s.divider} />
           <View style={s.row}>
-            <MapPin color={COLORS.primary} size={17} />
+            <MapPin color={colors.primary} size={17} />
             <Text style={s.setting}>{t('radius')}</Text>
           </View>
           <View style={s.options}>
@@ -108,6 +112,30 @@ export function ProfileScreen() {
             ))}
           </View>
           <View style={s.divider} />
+          <View style={s.row}>
+            <Moon color={colors.primary} size={17} />
+            <Text style={s.setting}>{t('appearance')}</Text>
+          </View>
+          <View style={s.options}>
+            {(['dark', 'light'] as const).map(mode => {
+              const selected = settings.themeMode === mode;
+              return (
+                <Pressable
+                  key={mode}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(mode)}
+                  accessibilityState={{ selected }}
+                  onPress={() => updateTheme(mode)}
+                  style={[s.option, selected && s.selected]}
+                >
+                  <Text style={[s.optionText, selected && s.selectedText]}>
+                    {t(mode)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={s.divider} />
           <JamaatReminderSettings />
         </Card>
         <Text style={s.heading}>Notification mosque</Text>
@@ -125,6 +153,8 @@ export function ProfileScreen() {
   );
 }
 function JamaatReminderSettings() {
+  const { colors } = useAppTheme();
+  const s = React.useMemo(() => createStyles(colors), [colors]);
   const {
     settings,
     toggleNotifications,
@@ -149,7 +179,7 @@ function JamaatReminderSettings() {
     <>
       <View style={s.switchRow}>
         <View style={s.row}>
-          <BellRing color={COLORS.primary} size={17} />
+          <BellRing color={colors.primary} size={17} />
           <View>
             <Text style={s.setting}>{t('reminders')}</Text>
             <Text
@@ -164,7 +194,7 @@ function JamaatReminderSettings() {
           accessibilityLabel={t('reminders')}
           value={settings.notificationsEnabled}
           onValueChange={toggleNotifications}
-          trackColor={{ true: COLORS.primary, false: '#CBD5CF' }}
+          trackColor={{ true: colors.filled, false: colors.inactive }}
         />
       </View>
       <View style={s.reminderPermission}>
@@ -186,59 +216,60 @@ function JamaatReminderSettings() {
     </>
   );
 }
-const s = StyleSheet.create({
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 13 },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: COLORS.softGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 19, fontWeight: '800', color: COLORS.primary },
-  user: { fontSize: 15, fontWeight: '800', color: COLORS.text },
-  sub: { fontSize: 11, color: COLORS.muted, marginTop: 4 },
-  heading: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: COLORS.text,
-    marginTop: 23,
-    marginBottom: 10,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  permissionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  permissionText: { flex: 1 },
-  statusDot: { width: 10, height: 10, borderRadius: 5 },
-  enabled: { backgroundColor: COLORS.primary },
-  disabled: { backgroundColor: '#CBD5CF' },
-  setting: { fontSize: 13, fontWeight: '700', color: COLORS.text },
-  options: { flexDirection: 'row', gap: 8, marginTop: 13 },
-  option: {
-    paddingVertical: 9,
-    paddingHorizontal: 13,
-    borderRadius: 10,
-    backgroundColor: '#F4F7F5',
-  },
-  optionText: { fontSize: 11, color: COLORS.muted, fontWeight: '700' },
-  selected: {
-    backgroundColor: COLORS.softGreen,
-    borderWidth: 1,
-    borderColor: '#B7DDC9',
-  },
-  selectedText: { color: COLORS.primary },
-  divider: { height: 1, backgroundColor: COLORS.border, marginVertical: 17 },
-  switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  reminderPermission: { marginTop: 14 },
-  reminderAction: { alignSelf: 'flex-start', paddingVertical: 10 },
-  footer: {
-    textAlign: 'center',
-    fontSize: 10,
-    color: COLORS.muted,
-    marginVertical: 25,
-  },
-});
+const createStyles = (colors: Palette) =>
+  StyleSheet.create({
+    profile: { flexDirection: 'row', alignItems: 'center', gap: 13 },
+    avatar: {
+      width: 48,
+      height: 48,
+      borderRadius: 16,
+      backgroundColor: colors.softGreen,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: { fontSize: 19, fontWeight: '800', color: colors.primary },
+    user: { fontSize: 15, fontWeight: '800', color: colors.text },
+    sub: { fontSize: 11, color: colors.muted, marginTop: 4 },
+    heading: {
+      fontSize: 14,
+      fontWeight: '800',
+      color: colors.text,
+      marginTop: 23,
+      marginBottom: 10,
+    },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+    permissionRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    permissionText: { flex: 1 },
+    statusDot: { width: 10, height: 10, borderRadius: 5 },
+    enabled: { backgroundColor: colors.primary },
+    disabled: { backgroundColor: colors.inactive },
+    setting: { fontSize: 13, fontWeight: '700', color: colors.text },
+    options: { flexDirection: 'row', gap: 8, marginTop: 13 },
+    option: {
+      paddingVertical: 9,
+      paddingHorizontal: 13,
+      borderRadius: 10,
+      backgroundColor: colors.subtle,
+    },
+    optionText: { fontSize: 11, color: colors.muted, fontWeight: '700' },
+    selected: {
+      backgroundColor: colors.softGreen,
+      borderWidth: 1,
+      borderColor: colors.greenBorder,
+    },
+    selectedText: { color: colors.primary },
+    divider: { height: 1, backgroundColor: colors.border, marginVertical: 17 },
+    switchRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    reminderPermission: { marginTop: 14 },
+    reminderAction: { alignSelf: 'flex-start', paddingVertical: 10 },
+    footer: {
+      textAlign: 'center',
+      fontSize: 10,
+      color: colors.muted,
+      marginVertical: 25,
+    },
+  });

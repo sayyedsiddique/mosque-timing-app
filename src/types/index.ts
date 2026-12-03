@@ -1,3 +1,5 @@
+import type { ThemeMode } from '../theme';
+
 export type PrayerName =
   | 'Fajr'
   | 'Dhuhr'
@@ -24,6 +26,7 @@ export type Mosque = {
   prayerTimings: PrayerTiming[];
 };
 export type AppSettings = {
+  themeMode: ThemeMode;
   language: Language;
   radiusKm: number;
   notificationsEnabled: boolean;

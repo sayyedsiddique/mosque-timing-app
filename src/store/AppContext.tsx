@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { Linking, Platform } from 'react-native';
+import { ThemeContext, type ThemeMode } from '../theme';
 import { AppSettings, Language, Mosque } from '../types';
 import {
   loadFavorites,
@@ -43,6 +44,7 @@ type Ctx = {
   settingsLoaded: boolean;
   loading: boolean;
   toggleFavorite: (id: string) => void;
+  updateTheme: (mode: ThemeMode) => void;
   updateLanguage: (l: Language) => void;
   updateRadius: (r: number) => void;
   toggleNotifications: (enabled: boolean) => void;
@@ -59,6 +61,7 @@ type Ctx = {
 };
 const DEFAULT: AppSettings = {
   language: 'en',
+  themeMode: 'dark',
   radiusKm: 1,
   notificationsEnabled: true,
 };
@@ -267,7 +270,11 @@ export function AppProvider({
       try {
         const [f, s] = await Promise.all([loadFavorites(), loadSettings()]);
         setFavorites(f);
-        if (s) setSettings(s);
+        if (s)
+          setSettings({
+            ...s,
+            themeMode: s.themeMode === 'light' ? 'light' : 'dark',
+          });
       } catch (error) {
         console.warn('[App] Could not load local preferences.', error);
       } finally {
@@ -289,6 +296,10 @@ export function AppProvider({
       setFavorites(p =>
         p.includes(id) ? p.filter(x => x !== id) : [...p, id],
       ),
+    [],
+  );
+  const updateTheme = useCallback(
+    (themeMode: ThemeMode) => setSettings(s => ({ ...s, themeMode })),
     [],
   );
   const updateLanguage = useCallback(
@@ -336,6 +347,7 @@ export function AppProvider({
       settingsLoaded,
       loading,
       toggleFavorite,
+      updateTheme,
       updateLanguage,
       updateRadius,
       toggleNotifications,
@@ -358,6 +370,7 @@ export function AppProvider({
       settingsLoaded,
       loading,
       toggleFavorite,
+      updateTheme,
       updateLanguage,
       updateRadius,
       toggleNotifications,
@@ -373,7 +386,13 @@ export function AppProvider({
       openLocationSettings,
     ],
   );
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  return (
+    <Context.Provider value={value}>
+      <ThemeContext.Provider value={settings.themeMode}>
+        {children}
+      </ThemeContext.Provider>
+    </Context.Provider>
+  );
 }
 export function useApp() {
   const v = useContext(Context);

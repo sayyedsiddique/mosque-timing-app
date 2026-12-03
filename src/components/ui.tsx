@@ -1,9 +1,165 @@
-import React from 'react';import {ActivityIndicator,Pressable,SafeAreaView,StyleSheet,Text,View} from 'react-native';import {COLORS,RADIUS} from '../theme';
-export function Screen({children}:{children:React.ReactNode}){return <SafeAreaView style={s.screen}><View style={s.screenContent}>{children}</View></SafeAreaView>;}
-export function SectionTitle({title}:{title:string}){return <Text style={s.section}>{title}</Text>;}
-export function Card({children,style}:any){return <View style={[s.card,style]}>{children}</View>;}
-export function Button({title,onPress,outline=false}:{title:string;onPress:()=>void;outline?:boolean}){return <Pressable onPress={onPress} style={[s.button,outline&&s.outline]}><Text style={[s.buttonText,outline&&{color:COLORS.primary}]}>{title}</Text></Pressable>;}
-export function Pill({label,verified=true}:{label:string;verified?:boolean}){return <View style={[s.pill,{backgroundColor:verified?COLORS.softGreen:COLORS.softWarning}]}><Text style={{fontSize:10,fontWeight:'700',color:verified?COLORS.primary:COLORS.warning}}>{label}</Text></View>;}
-export function Empty({title,description}:{title:string;description:string}){return <View style={s.empty}><Text style={s.emptyTitle}>{title}</Text><Text style={s.muted}>{description}</Text></View>;}
-export function Loader(){return <View style={s.center}><ActivityIndicator color={COLORS.primary}/></View>;}
-const s=StyleSheet.create({screen:{flex:1,backgroundColor:COLORS.background},screenContent:{flex:1,paddingHorizontal:16},section:{fontSize:17,fontWeight:'800',color:COLORS.text,marginTop:23,marginBottom:12},card:{backgroundColor:'#fff',borderRadius:RADIUS.lg,padding:16,borderWidth:1,borderColor:COLORS.border},button:{backgroundColor:COLORS.primary,padding:14,borderRadius:14,alignItems:'center'},outline:{backgroundColor:'#fff',borderWidth:1,borderColor:COLORS.border},buttonText:{color:'#fff',fontWeight:'800'},pill:{paddingHorizontal:9,paddingVertical:5,borderRadius:99,alignSelf:'flex-start'},empty:{padding:24,alignItems:'center',backgroundColor:'#fff',borderRadius:18,marginTop:12},emptyTitle:{fontSize:15,fontWeight:'800',color:COLORS.text},muted:{fontSize:12,color:COLORS.muted,marginTop:6,textAlign:'center'},center:{flex:1,justifyContent:'center',alignItems:'center'}});
+import React from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { useAppTheme, RADIUS } from '../theme';
+export function Screen({ children }: { children: React.ReactNode }) {
+  const { colors } = useAppTheme();
+  return (
+    <SafeAreaView style={[s.screen, { backgroundColor: colors.background }]}>
+      <View style={s.screenContent}>{children}</View>
+    </SafeAreaView>
+  );
+}
+export function SectionTitle({ title }: { title: string }) {
+  const { colors } = useAppTheme();
+  return <Text style={[s.section, { color: colors.text }]}>{title}</Text>;
+}
+export function Card({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <View
+      style={[
+        s.card,
+        { backgroundColor: colors.surface, borderColor: colors.border },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+export function Button({
+  title,
+  onPress,
+  outline = false,
+}: {
+  title: string;
+  onPress: () => void;
+  outline?: boolean;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[
+        s.button,
+        { backgroundColor: outline ? colors.surface : colors.filled },
+        outline && { borderWidth: 1, borderColor: colors.border },
+      ]}
+    >
+      <Text
+        style={[
+          s.buttonText,
+          { color: outline ? colors.primary : colors.onFilled },
+        ]}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+export function Pill({
+  label,
+  verified = true,
+}: {
+  label: string;
+  verified?: boolean;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <View
+      style={[
+        s.pill,
+        { backgroundColor: verified ? colors.softGreen : colors.softWarning },
+      ]}
+    >
+      <Text
+        style={{
+          fontSize: 10,
+          fontWeight: '700',
+          color: verified ? colors.primary : colors.warning,
+        }}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+export function Empty({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  const { colors } = useAppTheme();
+  return (
+    <View style={[s.empty, { backgroundColor: colors.surface }]}>
+      <Text style={[s.emptyTitle, { color: colors.text }]}>{title}</Text>
+      <Text style={[s.muted, { color: colors.muted }]}>{description}</Text>
+    </View>
+  );
+}
+export function Loader() {
+  const { colors } = useAppTheme();
+  return (
+    <View style={s.center}>
+      <ActivityIndicator color={colors.primary} />
+    </View>
+  );
+}
+const s = StyleSheet.create({
+  screen: { flex: 1 },
+  screenContent: { flex: 1, paddingHorizontal: 16 },
+  section: {
+    fontSize: 17,
+    fontWeight: '800',
+    marginTop: 23,
+    marginBottom: 12,
+  },
+  card: {
+    borderRadius: RADIUS.lg,
+    padding: 16,
+    borderWidth: 1,
+  },
+  button: {
+    padding: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  buttonText: { fontWeight: '800' },
+  pill: {
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 99,
+    alignSelf: 'flex-start',
+  },
+  empty: {
+    padding: 24,
+    alignItems: 'center',
+    borderRadius: 18,
+    marginTop: 12,
+  },
+  emptyTitle: { fontSize: 15, fontWeight: '800' },
+  muted: {
+    fontSize: 12,
+    marginTop: 6,
+    textAlign: 'center',
+  },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+});
