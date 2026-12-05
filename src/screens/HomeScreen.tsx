@@ -22,6 +22,7 @@ import { useAppTheme, type Palette } from '../theme';
 import { ReactQueryKeys } from '../utils/constantData';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getNearbyMosques } from '../api/mosqueApis/mosqueApis';
+import { getLocationAddress } from '../services/reverseGeocoding';
 
 export function HomeScreen({ navigation }: any) {
   const { colors } = useAppTheme();
@@ -37,7 +38,21 @@ export function HomeScreen({ navigation }: any) {
   } = useApp();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const { latitude, longitude } = coordinates ?? {};
-  const { radiusKm } = settings;
+  const { language, radiusKm } = settings;
+  const {
+    data: address,
+    isFetching: isFindingAddress,
+    refetch: refetchAddress,
+  } = useQuery({
+    queryKey: ['locationAddress', latitude, longitude, language],
+    queryFn: () => {
+      if (latitude === undefined || longitude === undefined) return null;
+      return getLocationAddress(latitude, longitude, language);
+    },
+    enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
   const {
     data: nearbyMosques,
     isLoading,
@@ -79,19 +94,22 @@ export function HomeScreen({ navigation }: any) {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
-            onRefresh={() => void refetch()}
+            onRefresh={() => {
+              refetch();
+              if (coordinates) refetchAddress();
+            }}
             tintColor={colors.primary}
           />
         }
       >
         <View style={s.header}>
-          <View>
+          <View style={s.headerText}>
             <Text style={s.greeting}>{t('greeting')} 👋</Text>
             <View style={s.location}>
               <MapPin size={13} color={colors.primary} />
               <Text style={s.locText}>
-                {coordinates?.latitude.toFixed(4)},{' '}
-                {coordinates?.longitude.toFixed(4)}
+                {address ??
+                  t(isFindingAddress ? 'findingAddress' : 'addressUnavailable')}
               </Text>
             </View>
           </View>
@@ -165,6 +183,7 @@ const createStyles = (colors: Palette) =>
       justifyContent: 'space-between',
       alignItems: 'center',
     },
+    headerText: { flex: 1, marginRight: 12 },
     greeting: { fontSize: 24, fontWeight: '800', color: colors.text },
     location: {
       flexDirection: 'row',
@@ -172,7 +191,7 @@ const createStyles = (colors: Palette) =>
       gap: 5,
       marginTop: 7,
     },
-    locText: { fontSize: 11, color: colors.muted },
+    locText: { flex: 1, fontSize: 11, color: colors.muted },
     avatar: {
       width: 42,
       height: 42,
