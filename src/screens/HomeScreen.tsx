@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -59,9 +59,17 @@ export function HomeScreen({ navigation }: any) {
     enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
     placeholderData: keepPreviousData,
   });
+  const [mosquesFilterList, setMosquesFilterList] = useState<any[]>([]);
 
   useEffect(() => {
-    if (nearbyMosques && !isPlaceholderData) setMosques(nearbyMosques);
+    if (nearbyMosques && !isPlaceholderData) {
+      const mosquesFilteredList = nearbyMosques.filter(m =>
+        m.name.toLowerCase().includes('masjid'),
+      );
+      console.log('mosquesFilteredList ', mosquesFilteredList);
+      setMosquesFilterList(mosquesFilteredList);
+      setMosques(mosquesFilteredList);
+    }
   }, [nearbyMosques, isPlaceholderData, setMosques]);
 
   return (
@@ -131,7 +139,7 @@ export function HomeScreen({ navigation }: any) {
             description="Increase the search radius in Profile."
           />
         ) : (
-          nearbyMosques.map(m => (
+          mosquesFilterList?.map(m => (
             <MosqueCard
               key={m.placeId}
               mosque={m}
