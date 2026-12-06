@@ -1,0 +1,72 @@
+import React from 'react';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import Share from 'react-native-share';
+import { captureRef } from 'react-native-view-shot';
+import { Button } from '../src/components/ui';
+import { MosqueDetailsScreen } from '../src/screens/MosqueDetailsScreen';
+import type { Mosque } from '../src/types';
+
+jest.mock('../src/store/AppContext', () => ({
+  useApp: () => ({ favorites: [], settings: { language: 'en' } }),
+}));
+
+const mosque: Mosque = {
+  placeId: 'masjid-1',
+  name: 'Masjid-e-Tawheed',
+  address: 'Example address',
+  latitude: 20,
+  longitude: 70,
+  distanceKm: 1,
+  isVerified: true,
+  timingAvailable: true,
+  prayerTimings: [{ prayer: 'Fajr', azaan: '05:00', jamaat: '05:15' }],
+};
+
+async function renderDetails(mosqueDetails: Mosque) {
+  type Props = React.ComponentProps<typeof MosqueDetailsScreen>;
+  let renderer!: ReactTestRenderer;
+  await act(async () => {
+    renderer = create(
+      <MosqueDetailsScreen
+        navigation={{} as Props['navigation']}
+        route={{
+          key: 'details',
+          name: 'MosqueDetails',
+          params: { mosqueDetails },
+        }}
+      />,
+      { createNodeMock: () => ({}) },
+    );
+  });
+  return renderer;
+}
+
+test('shares the published prayer card as a PNG', async () => {
+  const url = 'file:///tmp/prayer-timings.png';
+  jest.mocked(captureRef).mockResolvedValue(url);
+  jest.mocked(Share.open).mockResolvedValue({ success: true, message: '' });
+  const renderer = await renderDetails(mosque);
+  const button = renderer.root.findByType(Button);
+
+  expect(button.props.title).toBe('Share on WhatsApp');
+  expect(renderer.root.findAllByProps({ children: '05:15' })).not.toHaveLength(
+    0,
+  );
+
+  await act(async () => button.props.onPress());
+
+  expect(captureRef).toHaveBeenCalledWith(
+    expect.any(Object),
+    expect.objectContaining({ format: 'png' }),
+  );
+  expect(Share.open).toHaveBeenCalledWith(
+    expect.objectContaining({ url, type: 'image/png', failOnCancel: false }),
+  );
+  await act(async () => renderer.unmount());
+});
+
+test('hides sharing when the mosque has no timings', async () => {
+  const renderer = await renderDetails({ ...mosque, prayerTimings: [] });
+  expect(renderer.root.findAllByType(Button)).toHaveLength(0);
+  await act(async () => renderer.unmount());
+});

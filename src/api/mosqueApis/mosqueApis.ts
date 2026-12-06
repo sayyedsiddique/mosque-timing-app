@@ -60,10 +60,12 @@ export const uploadMosqueImage = async (image: Asset) => {
 
 export const updateMosquePrayerTimingsApi = async (
   payload: UpdateMosquePrayerTimingsPayload,
+  accessToken: string,
 ) => {
   const { data } = await apiInstance.put(
     API_ENDPOINTS.MOSQUE.MOSQUE_PRAYER_TIMINGS,
     payload,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
   );
 
   return data;

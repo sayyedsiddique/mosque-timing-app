@@ -120,12 +120,12 @@ describe('applyAzaanDefaults', () => {
     const result = applyAzaanDefaults(input);
 
     // Each row: original single time should become jamaat, azaan computed
-    expect(result[0]).toEqual({ prayer: 'Fajr',    azaan: '5:00 AM',  jamaat: '5:15 AM' });
-    expect(result[1]).toEqual({ prayer: 'Dhuhr',   azaan: '12:45 PM', jamaat: '1:00 PM' });
-    expect(result[2]).toEqual({ prayer: 'Asr',     azaan: '4:15 PM',  jamaat: '4:30 PM' });
-    expect(result[3]).toEqual({ prayer: 'Maghrib', azaan: '6:30 PM',  jamaat: '6:45 PM' });
-    expect(result[4]).toEqual({ prayer: 'Isha',    azaan: '7:45 PM',  jamaat: '8:00 PM' });
+    expect(result[0]).toEqual({ prayer: 'Fajr',    azaan: '5:00 AM',  jamaat: '5:15 AM', isAzaanEstimated: true });
+    expect(result[1]).toEqual({ prayer: 'Dhuhr',   azaan: '12:45 PM', jamaat: '1:00 PM', isAzaanEstimated: true });
+    expect(result[2]).toEqual({ prayer: 'Asr',     azaan: '4:15 PM',  jamaat: '4:30 PM', isAzaanEstimated: true });
+    expect(result[3]).toEqual({ prayer: 'Maghrib', azaan: '6:30 PM',  jamaat: '6:45 PM', isAzaanEstimated: true });
+    expect(result[4]).toEqual({ prayer: 'Isha',    azaan: '7:45 PM',  jamaat: '8:00 PM', isAzaanEstimated: true });
     // Jummah uses 30-min offset
-    expect(result[5]).toEqual({ prayer: 'Jummah',  azaan: '1:00 PM',  jamaat: '1:30 PM' });
+    expect(result[5]).toEqual({ prayer: 'Jummah',  azaan: '1:00 PM',  jamaat: '1:30 PM', isAzaanEstimated: true });
   });
 });

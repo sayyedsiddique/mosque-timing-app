@@ -17,13 +17,12 @@ apiInstance.interceptors.request.use(
       throw new Error('NODE_API_BASE_URL is missing');
     }
 
-    config.headers.Authorization = `Bearer x8ZshVut5Rw_sS39vzPrLiMl0DLsqAl3CA4QH4TM-RE`;
+    config.headers.Authorization ??= `Bearer x8ZshVut5Rw_sS39vzPrLiMl0DLsqAl3CA4QH4TM-RE`;
 
     if (__DEV__) {
       console.log('API Request:', {
         method: config.method?.toUpperCase(),
-        url: apiInstance.getUri(config),
-        params: config.params,
+        url: config.url?.split('?')[0],
         hasToken: Boolean(config.headers.Authorization),
       });
     }
@@ -41,7 +40,7 @@ apiInstance.interceptors.response.use(
     if (__DEV__) {
       console.log('API Success:', {
         status: response.status,
-        url: apiInstance.getUri(response.config),
+        url: response.config.url?.split('?')[0],
       });
     }
 
@@ -51,9 +50,8 @@ apiInstance.interceptors.response.use(
     if (axios.isAxiosError(error)) {
       if (__DEV__) {
         console.log('API Error:', {
-          url: error.config ? apiInstance.getUri(error.config) : undefined,
+          url: error.config?.url?.split('?')[0],
           status: error.response?.status,
-          data: error.response?.data,
           message: error.message,
           code: error.code,
         });

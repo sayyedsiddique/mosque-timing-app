@@ -1,3 +1,5 @@
+import { useRegistration } from '../hooks/useRegistration';
+import type { CreateUser } from '../api/userApis/registration';
 import React, {
   createContext,
   useCallback,
@@ -37,6 +39,7 @@ type GateState =
   | 'unavailable'
   | 'ready';
 type Ctx = {
+  registration: ReturnType<typeof useRegistration>;
   mosques: Mosque[];
   setMosques: React.Dispatch<React.SetStateAction<Mosque[]>>;
   favorites: string[];
@@ -70,10 +73,13 @@ const Context = createContext<Ctx | undefined>(undefined);
 export function AppProvider({
   children,
   launchComplete = true,
+  createUser,
 }: {
   children: React.ReactNode;
   launchComplete?: boolean;
+  createUser?: CreateUser;
 }) {
+  const registration = useRegistration(createUser);
   const [mosques, setMosques] = useState<Mosque[]>([]),
     [favorites, setFavorites] = useState<string[]>([]),
     [settings, setSettings] = useState(DEFAULT),
@@ -340,6 +346,7 @@ export function AppProvider({
   );
   const value = useMemo(
     () => ({
+      registration,
       mosques,
       setMosques,
       favorites,
@@ -363,6 +370,7 @@ export function AppProvider({
       openLocationSettings,
     }),
     [
+      registration,
       mosques,
       setMosques,
       favorites,

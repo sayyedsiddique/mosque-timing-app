@@ -5,6 +5,7 @@ export type ExtractedPrayerTiming = {
   prayer: PrayerName;
   azaan: string;
   jamaat: string;
+  isAzaanEstimated?: boolean;
 };
 export type OcrLine = { text: string; top?: number; left?: number };
 const TIME_RE = /(?<!\d)(?:0?\d|1\d|2[0-3])\s*[:.]\s*[0-5]\d\s*(?:AM|PM)?\b/gi;
@@ -88,13 +89,13 @@ export function applyAzaanDefaults(
     // the Jamaat time, and the Azaan time should be derived from it.
     if (azaan && !jamaat) {
       jamaat = azaan;
-      azaan = subtractMinutes(jamaat, offset);
+      return { ...row, azaan: subtractMinutes(jamaat, offset), jamaat, isAzaanEstimated: true };
     }
 
     // Case: both are populated – the azaan was explicitly provided; keep it.
     // Case: only jamaat present – compute azaan.
     if (!azaan && jamaat) {
-      azaan = subtractMinutes(jamaat, offset);
+      return { ...row, azaan: subtractMinutes(jamaat, offset), jamaat, isAzaanEstimated: true };
     }
 
     return { ...row, azaan, jamaat };

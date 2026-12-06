@@ -59,6 +59,14 @@ jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(),
 }));
 
+jest.mock('react-native-share', () => ({
+  open: jest.fn(),
+}));
+
+jest.mock('react-native-view-shot', () => ({
+  captureRef: jest.fn(),
+}));
+
 jest.mock('@react-native-ml-kit/text-recognition', () => ({
   recognize: jest.fn(),
 }));

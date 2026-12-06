@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
@@ -19,6 +20,8 @@ import {
   launchImageLibrary,
 } from 'react-native-image-picker';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
+import Share from 'react-native-share';
+import { captureRef } from 'react-native-view-shot';
 import {
   Heart,
   MapPin,
@@ -32,12 +35,13 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Screen, Card, Button, Pill, Empty } from '../components/ui';
 import { useApp } from '../store/AppContext';
-import { updateMosquePrayerTimings } from '../services/mosqueService';
-import {
-  Mosque,
-  PrayerTiming,
-  UpdateMosquePrayerTimingsPayload,
-} from '../types';
+import { UserRegistrationModal } from '../components/UserRegistrationModal';
+import type {
+  RegistrationInput,
+  RegistrationSession,
+} from '../api/userApis/registration';
+import { buildPrayerTimingPayload } from '../utils/prayerTimingSubmission';
+import { Mosque, UpdateMosquePrayerTimingsPayload } from '../types';
 import { useAppTheme, type Palette } from '../theme';
 import { RootStackParamList } from '../navigation/types';
 import { STRINGS } from '../i18n/translations';
@@ -55,11 +59,19 @@ import {
 import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
+const previewRegistrationWithIncompleteTimings = __DEV__;
 export function MosqueDetailsScreen({ route }: Props) {
   const { colors, mode } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
-  const { mosques, favorites, toggleFavorite, settings, refresh } = useApp();
+  const {
+    mosques,
+    favorites,
+    toggleFavorite,
+    settings,
+    refresh,
+    registration,
+  } = useApp();
   const params = route.params;
   const mosqueDetails =
     params && 'mosqueDetails' in params
@@ -74,6 +86,13 @@ export function MosqueDetailsScreen({ route }: Props) {
     ExtractedPrayerTiming[]
   >([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
+  const [pendingTimings, setPendingTimings] = useState<
+    UpdateMosquePrayerTimingsPayload | 'preview' | null
+  >(null);
+  const saveInProgress = useRef(false);
+  const prayerCard = useRef<React.ComponentRef<typeof View>>(null);
+  const shareInProgress = useRef(false);
   const operationInProgress = useRef(false);
   const latestRefresh = useRef(refresh);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
@@ -217,43 +236,119 @@ export function MosqueDetailsScreen({ route }: Props) {
   ) =>
     setExtractedTimings(rows =>
       rows.map(row =>
-        row.prayer === prayer ? { ...row, [field]: value } : row,
+        row.prayer === prayer
+          ? {
+              ...row,
+              [field]: value,
+              isAzaanEstimated:
+                field === 'azaan' ? false : row.isAzaanEstimated,
+            }
+          : row,
       ),
     );
-  const saveTimings = async () => {
-    const validTime =
-      /^(?:(?:0?[1-9]|1[0-2]):[0-5]\d\s?(?:AM|PM)|(?:[01]?\d|2[0-3])[:.][0-5]\d)$/i;
-    if (
-      !extractedTimings.every(
-        row =>
-          validTime.test(row.azaan.trim()) && validTime.test(row.jamaat.trim()),
-      )
-    ) {
-      Alert.alert(
-        'Timings incomplete',
-        'Enter a valid Azaan and Jamaat time for all six prayers before saving.',
-      );
-      return;
-    }
+  const submitTimings = async (
+    payload: UpdateMosquePrayerTimingsPayload,
+    session: RegistrationSession,
+  ) => {
+    if (saveInProgress.current) return;
+    saveInProgress.current = true;
     setIsSaving(true);
     try {
-      const updated = await updateMosquePrayerTimings(
-        mosque!.placeId,
-        extractedTimings as PrayerTiming[],
+      await updateMosquePrayerTimingsApi(payload, session.accessToken);
+      const { fajr, dhuhr, asr, maghrib, isha } = payload.prayerTimes;
+      const times = [fajr, dhuhr, asr, maghrib, isha, payload.jummaTimes[0]];
+      setMosque(current =>
+        current?.placeId === payload.placeId
+          ? {
+              ...current,
+              timingAvailable: true,
+              lastUpdated: payload.effectiveFrom,
+              prayerTimings: PRAYERS.map(({ name }, index) => ({
+                prayer: name,
+                azaan: times[index].azaan,
+                jamaat: times[index].jamaat,
+              })),
+            }
+          : current,
       );
-      setMosque(updated);
-      await latestRefresh.current();
-      Alert.alert(
-        'Timings saved',
-        'Prayer timings were updated for this mosque.',
-      );
+      Alert.alert(t('timingsSavedTitle'), t('timingsSavedBody'));
+      await latestRefresh.current().catch(() => {});
     } catch (error) {
-      Alert.alert(
-        'Could not save timings',
-        error instanceof Error ? error.message : 'Please try again.',
-      );
+      if (isAxiosError(error) && error.response?.status === 401) {
+        await registration.invalidate(session);
+        Alert.alert(t('timingsSaveError'), t('profileSessionExpired'));
+      } else {
+        Alert.alert(t('timingsSaveError'), t('timingsSaveRetry'));
+      }
     } finally {
+      saveInProgress.current = false;
       setIsSaving(false);
+    }
+  };
+
+  const saveTimings = () => {
+    if (
+      !mosque ||
+      saveInProgress.current ||
+      pendingTimings ||
+      registration.status === 'checking'
+    )
+      return;
+    const payload = buildPrayerTimingPayload(mosque, extractedTimings);
+    if (!payload) {
+      if (
+        previewRegistrationWithIncompleteTimings &&
+        !registration.getSession()
+      ) {
+        setPendingTimings('preview');
+        return;
+      }
+      Alert.alert(t('timingsIncompleteTitle'), t('timingsIncompleteBody'));
+      return;
+    }
+    if (registration.status === 'error') {
+      registration.load();
+      Alert.alert(t('timingsSaveError'), t('profileReadError'));
+      return;
+    }
+    const session = registration.getSession();
+    if (session) {
+      submitTimings(payload, session);
+    } else {
+      setPendingTimings(payload);
+    }
+  };
+
+  const registerAndSave = async (input: RegistrationInput) => {
+    if (!pendingTimings || pendingTimings === 'preview') return;
+    const session = await registration.register(input);
+    setPendingTimings(null);
+    await submitTimings(pendingTimings, session);
+  };
+
+  const sharePrayerTimings = async () => {
+    const card = prayerCard.current;
+    if (!card || shareInProgress.current) return;
+
+    shareInProgress.current = true;
+    setIsSharing(true);
+    try {
+      const url = await captureRef(card, {
+        format: 'png',
+        result: Platform.OS === 'android' ? 'data-uri' : 'tmpfile',
+      });
+      await Share.open({
+        url,
+        type: 'image/png',
+        title: t('timingsShareWhatsApp'),
+        useInternalStorage: true,
+        failOnCancel: false,
+      });
+    } catch {
+      Alert.alert(t('timingsShareError'), t('timingsShareRetry'));
+    } finally {
+      shareInProgress.current = false;
+      setIsSharing(false);
     }
   };
 
@@ -302,64 +397,6 @@ export function MosqueDetailsScreen({ route }: Props) {
       },
     );
   }
-
-  const handleUpdateMosquePrayerTimings = async (mosque: any) => {
-    console.log('mosque ', mosque);
-    const payload: UpdateMosquePrayerTimingsPayload = {
-      mosqueId: null,
-      placeId: mosque?.placeId,
-      mosqueName: mosque?.name,
-      timezone: 'Asia/Kolkata',
-      prayerTimes: {
-        fajr: {
-          azaan: '05:00',
-          jamaat: '05:15',
-          isAzaanEstimated: true,
-        },
-        dhuhr: {
-          azaan: '13:15',
-          jamaat: '13:30',
-          isAzaanEstimated: false,
-        },
-        asr: {
-          azaan: '16:30',
-          jamaat: '16:45',
-          isAzaanEstimated: false,
-        },
-        maghrib: {
-          azaan: '18:05',
-          jamaat: '18:10',
-          isAzaanEstimated: false,
-        },
-        isha: {
-          azaan: '19:45',
-          jamaat: '20:00',
-          isAzaanEstimated: false,
-        },
-      },
-      jummaTimes: [
-        {
-          sequence: 1,
-          azaan: '13:00',
-          jamaat: '13:30',
-          isAzaanEstimated: true,
-        },
-      ],
-      effectiveFrom: '2026-12-01',
-      effectiveUntil: null,
-      source: 'OCR',
-      imageUrl: null,
-      remarks: null,
-    };
-    console.log('payload ', payload);
-
-    try {
-      const response = await updateMosquePrayerTimingsApi(payload);
-      console.log('Prayer timings updated successfully:', response);
-    } catch (error) {
-      console.error('Failed to update prayer timings:', error);
-    }
-  };
 
   if (!mosque)
     return (
@@ -523,40 +560,80 @@ export function MosqueDetailsScreen({ route }: Props) {
               ))}
             </Card>
             <Button
-              title={isSaving ? 'Saving…' : 'Save timings'}
-              onPress={() => {
-                if (!isSaving) handleUpdateMosquePrayerTimings(mosque);
-              }}
+              title={t(
+                isSaving
+                  ? 'timingsSaving'
+                  : registration.status === 'checking'
+                  ? 'profileChecking'
+                  : 'timingsSave',
+              )}
+              disabled={
+                isSaving ||
+                registration.status === 'checking' ||
+                Boolean(pendingTimings)
+              }
+              onPress={saveTimings}
             />
           </>
         ) : null}
-        <Text style={s.heading}>Daily prayer timings</Text>
         <Text style={s.updated}>
           {t('updated')}: {mosque.lastUpdated ?? '—'}
         </Text>
-        {!mosque.timingAvailable ? (
+
+        {!mosque.timingAvailable || mosque.prayerTimings.length === 0 ? (
           <Empty
             title={t('unavailable')}
             description="Timing submission will be added in a future version."
           />
         ) : (
-          <Card style={{ padding: 0, overflow: 'hidden' }}>
-            <View style={s.tableHead}>
-              <Text style={s.head}>Prayer</Text>
-              <Text style={s.head}>{t('azaan')}</Text>
-              <Text style={s.head}>{t('jamaat')}</Text>
-            </View>
-            {mosque.prayerTimings.map((p, i) => (
-              <View
-                key={p.prayer}
-                style={[s.row, i === 4 && { borderBottomWidth: 0 }]}
-              >
-                <Text style={s.prayer}>{p.prayer}</Text>
-                <Text style={s.time}>{p.azaan}</Text>
-                <Text style={s.jamaat}>{p.jamaat}</Text>
+          <>
+            <View
+              ref={prayerCard}
+              collapsable={false}
+              style={shareStyles.frame}
+            >
+              <View style={shareStyles.card}>
+                <Text accessibilityRole="header" style={shareStyles.title}>
+                  {mosque.name}
+                </Text>
+                <Text style={shareStyles.subtitle}>
+                  {t('dailyPrayerTimings')}
+                </Text>
+                <View style={shareStyles.table}>
+                  <View style={shareStyles.row}>
+                    <Text style={[shareStyles.prayer, shareStyles.header]}>
+                      {t('prayerColumn')}
+                    </Text>
+                    <Text style={[shareStyles.time, shareStyles.header]}>
+                      {t('azaan')}
+                    </Text>
+                    <Text style={[shareStyles.time, shareStyles.header]}>
+                      {t('jamaat')}
+                    </Text>
+                  </View>
+                  {mosque.prayerTimings.map(p => (
+                    <View key={p.prayer} style={shareStyles.row}>
+                      <Text style={shareStyles.prayer}>{p.prayer}</Text>
+                      <Text style={shareStyles.time}>
+                        {p.azaan?.trim() || '—'}
+                      </Text>
+                      <Text style={shareStyles.time}>
+                        {p.jamaat?.trim() || '—'}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                <Text style={shareStyles.footer}>ChatMosqueFinder</Text>
               </View>
-            ))}
-          </Card>
+            </View>
+            <View style={s.shareAction}>
+              <Button
+                title={t(isSharing ? 'timingsSharing' : 'timingsShareWhatsApp')}
+                onPress={sharePrayerTimings}
+                disabled={isSharing}
+              />
+            </View>
+          </>
         )}
         <View style={s.disclaimer}>
           <ShieldCheck color={colors.warning} size={16} />
@@ -567,6 +644,14 @@ export function MosqueDetailsScreen({ route }: Props) {
         </View>
         <View style={{ height: 25 }} />
       </ScrollView>
+      {pendingTimings && (
+        <UserRegistrationModal
+          language={settings.language}
+          onCancel={() => setPendingTimings(null)}
+          onSubmit={registerAndSave}
+          previewOnly={pendingTimings === 'preview'}
+        />
+      )}
     </Screen>
   );
 }
@@ -733,7 +818,12 @@ const createStyles = (colors: Palette) =>
       marginTop: 12,
     },
     ocrError: { fontSize: 12, color: colors.warning, marginTop: 8 },
-    updated: { fontSize: 11, color: colors.muted, marginVertical: 8 },
+    updated: {
+      fontSize: 11,
+      color: colors.muted,
+      marginTop: 25,
+      marginBottom: 8,
+    },
     tableHead: {
       flexDirection: 'row',
       padding: 14,
@@ -746,12 +836,7 @@ const createStyles = (colors: Palette) =>
       color: colors.muted,
       textAlign: 'center',
     },
-    row: {
-      flexDirection: 'row',
-      padding: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
+    shareAction: { marginTop: 12 },
     editRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -774,14 +859,6 @@ const createStyles = (colors: Palette) =>
       textAlign: 'center',
     },
     prayer: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.text },
-    time: { flex: 1, fontSize: 12, color: colors.muted, textAlign: 'center' },
-    jamaat: {
-      flex: 1,
-      fontSize: 12,
-      color: colors.primary,
-      fontWeight: '800',
-      textAlign: 'center',
-    },
     disclaimer: {
       flexDirection: 'row',
       gap: 8,
@@ -798,3 +875,43 @@ const createStyles = (colors: Palette) =>
       lineHeight: 15,
     },
   });
+
+const shareStyles = StyleSheet.create({
+  frame: { backgroundColor: '#1F1F1F', padding: 6 },
+  card: { backgroundColor: '#0B5741', borderRadius: 12, padding: 12 },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  subtitle: {
+    color: '#CDE4DA',
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  table: {
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#579580',
+    marginVertical: 14,
+    paddingVertical: 6,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 7,
+  },
+  prayer: { flex: 1.5, color: '#FFFFFF', fontSize: 14 },
+  time: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 14,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  header: { fontWeight: '700' },
+  footer: { color: '#CDE4DA', fontSize: 12, textAlign: 'center' },
+});

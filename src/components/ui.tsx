@@ -46,18 +46,23 @@ export function Button({
   title,
   onPress,
   outline = false,
+  disabled = false,
 }: {
   title: string;
   onPress: () => void;
   outline?: boolean;
+  disabled?: boolean;
 }) {
   const { colors } = useAppTheme();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
       style={[
         s.button,
+        disabled && { opacity: 0.55 },
         { backgroundColor: outline ? colors.surface : colors.filled },
         outline && { borderWidth: 1, borderColor: colors.border },
       ]}
