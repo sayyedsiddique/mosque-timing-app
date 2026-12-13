@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Bell, Clock3 } from 'lucide-react-native';
-import { Screen, SectionTitle, Card } from '../components/ui';
+import { Screen, Card } from '../components/ui';
 import { DUMMY_NOTIFICATIONS } from '../data/dummyNotifications';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
@@ -13,8 +13,7 @@ export function NotificationsScreen() {
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   return (
     <Screen>
-      <ScrollView>
-        <SectionTitle title={t('notifications')} />
+      <ScrollView contentContainerStyle={s.content}>
         <Card style={s.source}>
           <Text style={s.label}>{t('source')}</Text>
           <Text style={s.name}>
@@ -45,6 +44,7 @@ export function NotificationsScreen() {
 }
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
+    content: { paddingTop: 12, paddingBottom: 16 },
     source: {
       backgroundColor: colors.softGreen,
       borderColor: colors.greenBorder,

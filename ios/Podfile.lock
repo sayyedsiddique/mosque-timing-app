@@ -2180,6 +2180,8 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - RNFS (2.20.0):
+    - React-Core
   - RNGestureHandler (2.33.1):
     - hermes-engine
     - RCTRequired
@@ -2483,6 +2485,7 @@ DEPENDENCIES:
   - RestartNewArch (from `../node_modules/react-native-restart-newarch`)
   - RNBootSplash (from `../node_modules/react-native-bootsplash`)
   - "RNCAsyncStorage (from `../node_modules/@react-native-async-storage/async-storage`)"
+  - RNFS (from `../node_modules/react-native-fs`)
   - RNGestureHandler (from `../node_modules/react-native-gesture-handler`)
   - RNKeychain (from `../node_modules/react-native-keychain`)
   - "RNMLKitTextRecognition (from `../node_modules/@react-native-ml-kit/text-recognition`)"
@@ -2707,6 +2710,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-bootsplash"
   RNCAsyncStorage:
     :path: "../node_modules/@react-native-async-storage/async-storage"
+  RNFS:
+    :path: "../node_modules/react-native-fs"
   RNGestureHandler:
     :path: "../node_modules/react-native-gesture-handler"
   RNKeychain:
@@ -2842,6 +2847,7 @@ SPEC CHECKSUMS:
   RestartNewArch: 073148e72e18798777296123c0efaed6c26438a7
   RNBootSplash: b336d6c16504382d14eb81feb7bab680980717a3
   RNCAsyncStorage: 9aad1f18e1b3d98690ae696b01bd984054108916
+  RNFS: 89de7d7f4c0f6bafa05343c578f61118c8282ed8
   RNGestureHandler: 0124c0b5117c1376f013aaac888ed4134ca88b58
   RNKeychain: 8dcecf6c80b6f6d949e87ce0fa09a7e507bf8582
   RNMLKitTextRecognition: 2d7c3481b9dabc72f7e31c67025c28b2c8d653b0
@@ -2855,4 +2861,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: e79d66f99e322dab0cc949e26d65a0d13cdb3a39
 
-COCOAPODS: 1.15.2
+COCOAPODS: 1.17.0

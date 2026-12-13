@@ -40,6 +40,11 @@ import type {
   RegistrationInput,
   RegistrationSession,
 } from '../api/userApis/registration';
+import { queryClient } from '../config/queryClient';
+import {
+  contributionHistoryKey,
+  saveContribution,
+} from '../services/contributionHistory';
 import { buildPrayerTimingPayload } from '../utils/prayerTimingSubmission';
 import { Mosque, UpdateMosquePrayerTimingsPayload } from '../types';
 import { useAppTheme, type Palette } from '../theme';
@@ -58,6 +63,10 @@ import {
 } from '../api/mosqueApis/mosqueApis';
 import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
+import { extractPrayerTimes } from '../services/geminiService';
+import { extractPrayerTimesWithOpenAI } from '../services/openAIService';
+import { recognizeImageWithOpenRouter } from '../services/openRouterService';
+
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 const previewRegistrationWithIncompleteTimings = __DEV__;
 export function MosqueDetailsScreen({ route }: Props) {
@@ -79,6 +88,7 @@ export function MosqueDetailsScreen({ route }: Props) {
       : mosques.find(item => item.placeId === params?.placeId);
   const [mosque, setMosque] = useState<Mosque>();
   const [imageUri, setImageUri] = useState<string>();
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string>();
   const [isOcrLoading, setIsOcrLoading] = useState(false);
   const [ocrError, setOcrError] = useState<string>();
   const [ocrText, setOcrText] = useState<string>();
@@ -158,8 +168,18 @@ export function MosqueDetailsScreen({ route }: Props) {
     try {
       const response =
         source === 'gallery'
-          ? await launchImageLibrary({ mediaType: 'photo', selectionLimit: 1 })
-          : await launchCamera({ mediaType: 'photo', saveToPhotos: false });
+          ? await launchImageLibrary({
+              mediaType: 'photo',
+              selectionLimit: 1,
+              includeBase64: true,
+              quality: 0.8,
+            })
+          : await launchCamera({
+              mediaType: 'photo',
+              saveToPhotos: false,
+              includeBase64: true,
+              quality: 0.8,
+            });
 
       if (response.didCancel) return;
       if (response.errorCode) {
@@ -191,7 +211,40 @@ export function MosqueDetailsScreen({ route }: Props) {
       }
       setImageUri(uri);
 
-      await imageUploadAndGetURL(image);
+      if (!image?.base64) {
+        throw new Error('Image data not available');
+      }
+
+      // const result = await extractPrayerTimes(
+      //   image.base64,
+      //   image.type || 'image/jpeg',
+      // );
+
+      // console.log('Extracted Prayer Times:', result);
+
+      const result: any = await recognizeImageWithOpenRouter(
+        image.base64,
+        image.type || 'image/jpeg',
+      );
+
+      console.log('OpenRouter Full Response:', JSON.stringify(result, null, 2));
+
+      console.log('HTTP Status:', response?.status);
+      console.log('Model:', result?.model);
+      console.log('Provider:', result?.provider);
+      console.log('Choices:', result?.choices);
+      console.log('Usage:', result?.usage);
+      console.log('Finish Reason:', result?.choices?.[0]?.finish_reason);
+      console.log('Message:', result?.choices?.[0]?.message);
+
+      setOcrText(result.text);
+
+      setUploadedImageUrl(undefined);
+      const upload = await imageUploadAndGetURL(image);
+      const url = upload.data?.imageUrl ?? upload.data?.url;
+      if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+        setUploadedImageUrl(url);
+      }
       await recognizeImage(uri);
     } catch (error) {
       console.error(`Image ${source} failed:`, error);
@@ -224,6 +277,7 @@ export function MosqueDetailsScreen({ route }: Props) {
 
   const removeImage = () => {
     setImageUri(undefined);
+    setUploadedImageUrl(undefined);
     setOcrError(undefined);
     setOcrText(undefined);
     setExtractedTimings([]);
@@ -271,7 +325,26 @@ export function MosqueDetailsScreen({ route }: Props) {
             }
           : current,
       );
-      Alert.alert(t('timingsSavedTitle'), t('timingsSavedBody'));
+      let historySaved = true;
+      try {
+        await saveContribution(
+          session.user.id,
+          payload,
+          mosque?.address ?? '',
+          payload.imageUrl ? undefined : imageUri,
+        );
+        queryClient.invalidateQueries({
+          queryKey: contributionHistoryKey(session.user.id),
+        });
+      } catch {
+        historySaved = false;
+      }
+      Alert.alert(
+        t('timingsSavedTitle'),
+        historySaved
+          ? t('timingsSavedBody')
+          : 'Timings were saved, but this update could not be added to History on this device.',
+      );
       await latestRefresh.current().catch(() => {});
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 401) {
@@ -289,13 +362,14 @@ export function MosqueDetailsScreen({ route }: Props) {
   const saveTimings = () => {
     if (
       !mosque ||
+      operationInProgress.current ||
       saveInProgress.current ||
       pendingTimings ||
       registration.status === 'checking'
     )
       return;
-    const payload = buildPrayerTimingPayload(mosque, extractedTimings);
-    if (!payload) {
+    const timings = buildPrayerTimingPayload(mosque, extractedTimings);
+    if (!timings) {
       if (
         previewRegistrationWithIncompleteTimings &&
         !registration.getSession()
@@ -311,6 +385,7 @@ export function MosqueDetailsScreen({ route }: Props) {
       Alert.alert(t('timingsSaveError'), t('profileReadError'));
       return;
     }
+    const payload = { ...timings, imageUrl: uploadedImageUrl ?? null };
     const session = registration.getSession();
     if (session) {
       submitTimings(payload, session);

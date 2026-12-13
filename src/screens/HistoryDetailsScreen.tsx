@@ -1,0 +1,255 @@
+import React, { useState } from 'react';
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Landmark, Maximize, X } from 'lucide-react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Card, SectionTitle } from '../components/ui';
+import { STRINGS } from '../i18n/translations';
+import type { RootStackParamList } from '../navigation/types';
+import { useApp } from '../store/AppContext';
+import { PALETTES, RADIUS, useAppTheme } from '../theme';
+
+type Props = NativeStackScreenProps<RootStackParamList, 'HistoryDetails'>;
+const dailyPrayers = [
+  ['fajr', 'Fajr'],
+  ['dhuhr', 'Dhuhr'],
+  ['asr', 'Asr'],
+  ['maghrib', 'Maghrib'],
+  ['isha', 'Isha'],
+] as const;
+
+export function HistoryDetailsScreen({ route }: Props) {
+  const { colors } = useAppTheme();
+  const { settings } = useApp();
+  const t = STRINGS[settings.language];
+  const { contribution } = route.params;
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageUri = contribution.imageUrl ?? contribution.localImageUri;
+  const closePreview = () => setPreviewOpen(false);
+  const imageError = () => {
+    setImageFailed(true);
+    closePreview();
+  };
+  const date = new Intl.DateTimeFormat(settings.language, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(contribution.updatedAt));
+  const rows = [
+    ...dailyPrayers.map(([key, label]) => ({
+      label,
+      ...contribution.prayerTimes[key],
+    })),
+    ...contribution.jummaTimes.map(({ sequence, ...timing }) => ({
+      label: contribution.jummaTimes.length > 1 ? `Jumma ${sequence}` : 'Jumma',
+      ...timing,
+    })),
+  ];
+
+  return (
+    <SafeAreaView
+      edges={['left', 'right', 'bottom']}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
+      <ScrollView contentContainerStyle={styles.content}>
+        <Card style={styles.identity}>
+          <View style={[styles.icon, { backgroundColor: colors.softGreen }]}>
+            <Landmark color={colors.primary} size={20} />
+          </View>
+          <View style={styles.identityText}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.name, { color: colors.text }]}
+            >
+              {contribution.mosqueName}
+            </Text>
+            {!!contribution.address && (
+              <Text style={{ color: colors.muted }}>
+                {contribution.address}
+              </Text>
+            )}
+            <Text style={{ color: colors.muted }}>
+              {t.updated} · {date}
+            </Text>
+          </View>
+        </Card>
+        {!!imageUri && (
+          <>
+            <SectionTitle title="Uploaded image" />
+            <Card style={styles.imageCard}>
+              {imageFailed ? (
+                <Text
+                  accessibilityRole="alert"
+                  style={[styles.imageError, { color: colors.muted }]}
+                >
+                  Image unavailable
+                </Text>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="View uploaded image full screen"
+                  onPress={() => setPreviewOpen(true)}
+                >
+                  <Image
+                    source={{ uri: imageUri }}
+                    style={[
+                      styles.thumbnail,
+                      { backgroundColor: colors.subtle },
+                    ]}
+                    resizeMode="contain"
+                    onError={imageError}
+                  />
+                  <View
+                    style={[styles.expand, { backgroundColor: colors.surface }]}
+                  >
+                    <Maximize size={20} color={colors.primary} />
+                  </View>
+                </Pressable>
+              )}
+            </Card>
+          </>
+        )}
+        <SectionTitle title={t.dailyPrayerTimings} />
+        <Card style={styles.table}>
+          <View style={[styles.row, { backgroundColor: colors.subtle }]}>
+            {[t.prayerColumn, t.azaan, t.jamaat].map(label => (
+              <Text
+                key={label}
+                accessibilityRole="header"
+                style={[styles.cell, styles.bold, { color: colors.text }]}
+              >
+                {label}
+              </Text>
+            ))}
+          </View>
+          {rows.map(row => (
+            <View
+              key={row.label}
+              style={[
+                styles.row,
+                styles.separator,
+                { borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.cell, styles.bold, { color: colors.text }]}>
+                {row.label}
+              </Text>
+              <View style={styles.cell}>
+                <Text style={{ color: colors.muted }}>{row.azaan}</Text>
+                {row.isAzaanEstimated && (
+                  <Text style={[styles.note, { color: colors.muted }]}>
+                    Estimated
+                  </Text>
+                )}
+              </View>
+              <Text
+                style={[styles.cell, styles.bold, { color: colors.primary }]}
+              >
+                {row.jamaat}
+              </Text>
+            </View>
+          ))}
+        </Card>
+        {!!contribution.remarks?.trim() && (
+          <>
+            <SectionTitle title="Remarks" />
+            <Card>
+              <Text style={{ color: colors.muted }}>
+                {contribution.remarks}
+              </Text>
+            </Card>
+          </>
+        )}
+      </ScrollView>
+      {previewOpen && imageUri && (
+        <Modal
+          visible
+          onRequestClose={closePreview}
+          presentationStyle="fullScreen"
+          supportedOrientations={['portrait', 'landscape']}
+        >
+          <StatusBar barStyle="light-content" />
+          <SafeAreaView
+            style={[
+              styles.preview,
+              { backgroundColor: PALETTES.dark.background },
+            ]}
+            accessibilityViewIsModal
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close image preview"
+              onPress={closePreview}
+              style={styles.close}
+            >
+              <X size={24} color={PALETTES.dark.primary} />
+            </Pressable>
+            <Image
+              accessible
+              accessibilityLabel="Uploaded prayer timetable"
+              source={{ uri: imageUri }}
+              style={styles.fullImage}
+              resizeMode="contain"
+              onError={imageError}
+            />
+          </SafeAreaView>
+        </Modal>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
+  identity: { flexDirection: 'row', gap: 12 },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  identityText: { flex: 1, gap: 5 },
+  name: { fontSize: 21, fontWeight: '800' },
+  imageCard: { padding: 0, overflow: 'hidden' },
+  thumbnail: { width: '100%', aspectRatio: 1.65, maxHeight: 280 },
+  imageError: { padding: 16 },
+  expand: {
+    position: 'absolute',
+    bottom: 10,
+    end: 10,
+    padding: 8,
+    borderRadius: RADIUS.md,
+  },
+  table: { padding: 0, overflow: 'hidden' },
+  row: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  separator: { borderTopWidth: 1 },
+  cell: { flex: 1 },
+  bold: { fontWeight: '700' },
+  note: { fontSize: 12, marginTop: 3 },
+  preview: { flex: 1 },
+  close: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'flex-end',
+    margin: 8,
+  },
+  fullImage: { flex: 1, width: '100%' },
+});

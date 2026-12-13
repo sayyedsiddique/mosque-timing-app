@@ -5,8 +5,9 @@ import {
   Text,
   View,
   RefreshControl,
+  Pressable,
 } from 'react-native';
-import { MapPin, Clock3 } from 'lucide-react-native';
+import { Bell, MapPin, Clock3 } from 'lucide-react-native';
 import {
   Screen,
   Card,
@@ -23,8 +24,17 @@ import { ReactQueryKeys } from '../utils/constantData';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getNearbyMosques } from '../api/mosqueApis/mosqueApis';
 import { getLocationAddress } from '../services/reverseGeocoding';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList, TabParamList } from '../navigation/types';
 
-export function HomeScreen({ navigation }: any) {
+type Props = CompositeScreenProps<
+  BottomTabScreenProps<TabParamList, 'Home'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
+
+export function HomeScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
@@ -113,9 +123,14 @@ export function HomeScreen({ navigation }: any) {
               </Text>
             </View>
           </View>
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>M</Text>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('notifications')}
+            onPress={() => navigation.navigate('Notifications')}
+            style={({ pressed }) => [s.alertsButton, pressed && s.pressed]}
+          >
+            <Bell size={22} color={colors.primary} />
+          </Pressable>
         </View>
         <View style={s.demo}>
           <Text style={s.demoText}>ⓘ {t('demo')}</Text>
@@ -157,10 +172,11 @@ export function HomeScreen({ navigation }: any) {
             description="Increase the search radius in Profile."
           />
         ) : (
-          mosquesFilterList?.map(m => (
+          mosquesFilterList?.map((m, index) => (
             <MosqueCard
               key={m.placeId}
               mosque={m}
+              index={index}
               favorite={favorites.includes(m.placeId)}
               onToggle={() => toggleFavorite(m.placeId)}
               onPress={() =>
@@ -183,7 +199,7 @@ const createStyles = (colors: Palette) =>
       justifyContent: 'space-between',
       alignItems: 'center',
     },
-    headerText: { flex: 1, marginRight: 12 },
+    headerText: { flex: 1, marginEnd: 12 },
     greeting: { fontSize: 24, fontWeight: '800', color: colors.text },
     location: {
       flexDirection: 'row',
@@ -192,15 +208,15 @@ const createStyles = (colors: Palette) =>
       marginTop: 7,
     },
     locText: { flex: 1, fontSize: 11, color: colors.muted },
-    avatar: {
-      width: 42,
-      height: 42,
+    alertsButton: {
+      width: 48,
+      height: 48,
       borderRadius: 15,
       backgroundColor: colors.softGreen,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: 17, fontWeight: '800', color: colors.primary },
+    pressed: { opacity: 0.75 },
     demo: {
       backgroundColor: colors.softWarning,
       padding: 9,

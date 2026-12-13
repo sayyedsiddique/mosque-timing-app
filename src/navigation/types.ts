@@ -1,8 +1,11 @@
 import type { Coordinates } from '../services/locationService';
+import type { Contribution } from '../services/contributionHistory';
 import type { Mosque } from '../types';
 
 export type RootStackParamList = {
   Tabs: undefined;
+  Notifications: undefined;
+  HistoryDetails: { contribution: Contribution };
   MosqueDetails: { placeId: string } | { mosqueDetails: Mosque };
   MosqueNavigation: {
     destination: Pick<Mosque, 'name' | 'address' | 'latitude' | 'longitude'>;
@@ -13,6 +16,6 @@ export type RootStackParamList = {
 export type TabParamList = {
   Home: undefined;
   Favorites: undefined;
-  Notifications: undefined;
+  History: undefined;
   Profile: undefined;
 };

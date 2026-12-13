@@ -18,10 +18,11 @@ export function FavoritesScreen({ navigation }: any) {
             description="Tap the heart on a mosque card to save it here."
           />
         ) : (
-          list.map(m => (
+          list.map((m, index) => (
             <MosqueCard
               key={m.placeId}
               mosque={m}
+              index={index}
               favorite
               onToggle={() => toggleFavorite(m.placeId)}
               onPress={() =>

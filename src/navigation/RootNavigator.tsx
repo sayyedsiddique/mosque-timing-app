@@ -26,7 +26,7 @@ import {
   ArrowLeft,
   Home,
   Heart,
-  Bell,
+  History,
   UserRound,
   MapPin,
   Navigation,
@@ -35,6 +35,8 @@ import { RootStackParamList, TabParamList } from './types';
 import { HomeScreen } from '../screens/HomeScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
+import { HistoryScreen } from '../screens/HistoryScreen';
+import { HistoryDetailsScreen } from '../screens/HistoryDetailsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { MosqueNavigationScreen } from '../screens/MosqueNavigationScreen';
 import { MosqueDetailsScreen } from '../screens/MosqueDetailsScreen';
@@ -211,7 +213,7 @@ function TabNav() {
           const p = { color, size: 22 };
           if (route.name === 'Home') return <Home {...p} />;
           if (route.name === 'Favorites') return <Heart {...p} />;
-          if (route.name === 'Notifications') return <Bell {...p} />;
+          if (route.name === 'History') return <History {...p} />;
           return <UserRound {...p} />;
         },
         tabBarLabel:
@@ -219,14 +221,14 @@ function TabNav() {
             ? t('home')
             : route.name === 'Favorites'
             ? t('favorites')
-            : route.name === 'Notifications'
-            ? t('notifications')
+            : route.name === 'History'
+            ? t('history')
             : t('profile'),
       })}
     >
       <Tabs.Screen name="Home" component={HomeScreen} />
       <Tabs.Screen name="Favorites" component={FavoritesScreen} />
-      <Tabs.Screen name="Notifications" component={NotificationsScreen} />
+      <Tabs.Screen name="History" component={HistoryScreen} />
       <Tabs.Screen name="Profile" component={ProfileScreen} />
     </Tabs.Navigator>
   );
@@ -365,9 +367,19 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
           options={{ headerShown: false }}
         />
         <Stack.Screen
+          name="Notifications"
+          component={NotificationsScreen}
+          options={{ title: STRINGS[settings.language].notifications }}
+        />
+        <Stack.Screen
           name="MosqueDetails"
           component={MosqueDetailsScreen}
           options={{ title: STRINGS[settings.language].details }}
+        />
+        <Stack.Screen
+          name="HistoryDetails"
+          component={HistoryDetailsScreen}
+          options={{ title: STRINGS[settings.language].historyDetails }}
         />
         <Stack.Screen
           name="MosqueNavigation"

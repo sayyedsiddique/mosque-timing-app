@@ -6,6 +6,8 @@ ur:{appearance:'ظاہری شکل',dark:'ڈارک',light:'لائٹ','reminderOn'
 };
 
 Object.assign(STRINGS.en, {
+  history: 'History',
+  historyDetails: 'Contribution details',
   profileCreateTitle: 'Create Your Profile',
   profileCreateDescription: 'Please create your profile to contribute prayer timings for this mosque.',
   profileUsername: 'Username',
@@ -40,6 +42,8 @@ Object.assign(STRINGS.en, {
 });
 
 Object.assign(STRINGS.hi, {
+  history: 'इतिहास',
+  historyDetails: 'योगदान की जानकारी',
   profileCreateTitle: 'अपनी प्रोफ़ाइल बनाएँ',
   profileCreateDescription: 'इस मस्जिद की नमाज़ के समय जोड़ने के लिए अपनी प्रोफ़ाइल बनाएँ।',
   profileUsername: 'उपयोगकर्ता नाम',
@@ -74,6 +78,8 @@ Object.assign(STRINGS.hi, {
 });
 
 Object.assign(STRINGS.ur, {
+  history: 'تاریخچہ',
+  historyDetails: 'شراکت کی تفصیل',
   profileCreateTitle: 'اپنا پروفائل بنائیں',
   profileCreateDescription: 'اس مسجد کے نماز کے اوقات شامل کرنے کے لیے اپنا پروفائل بنائیں۔',
   profileUsername: 'صارف کا نام',
