@@ -5,22 +5,18 @@ import { Mosque } from '../types';
 import { useAppTheme, type Palette } from '../theme';
 import { Pill } from './ui';
 
-const PREVIEW_JAMAAT_TIMES = [
-  { time: '04:30 PM', upcoming: false },
-  { time: '05:10 PM', upcoming: true },
-  { time: '05:15 PM', upcoming: true },
-];
+import { nextJamaat } from '../utils/nextJamaat';
 
 export function MosqueCard({
   mosque,
-  index,
+  now,
   favorite,
   onToggle,
   onPress,
   t,
 }: {
   mosque: Mosque;
-  index: number;
+  now: Date;
   favorite: boolean;
   onToggle: () => void;
   onPress: () => void;
@@ -31,7 +27,7 @@ export function MosqueCard({
     () => createStyles(colors, mode === 'dark'),
     [colors, mode],
   );
-  const jamaat = PREVIEW_JAMAAT_TIMES[index % PREVIEW_JAMAAT_TIMES.length];
+  const jamaat = nextJamaat(mosque, now);
 
   return (
     <Pressable onPress={onPress} style={s.card}>
@@ -51,15 +47,18 @@ export function MosqueCard({
               fill={favorite ? colors.primary : 'transparent'}
             />
           </Pressable>
-          <Text style={s.jamaatTime}>{jamaat.time}</Text>
-          <Text style={[s.jamaatStatus, jamaat.upcoming && s.upcomingStatus]}>
-            {jamaat.upcoming ? 'Upcoming' : 'Passed'}
-          </Text>
+          <Text style={s.jamaatTime}>{jamaat?.time ?? '—'}</Text>
+          {jamaat && (
+            <Text style={[s.jamaatStatus, s.upcomingStatus]}>
+              {jamaat.prayer}
+              {jamaat.tomorrow ? ` · ${t('jamaatTomorrow')}` : ''}
+            </Text>
+          )}
         </View>
       </View>
       <View style={s.bottom}>
         <Text style={s.distance}>{mosque.distanceKm.toFixed(2)} km away</Text>
-        {mosque.timingAvailable ? (
+        {jamaat ? (
           <Pill
             label={mosque.isVerified ? t('verified') : t('unverified')}
             verified={mosque.isVerified}

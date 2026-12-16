@@ -631,8 +631,8 @@ export function MosqueDetailsScreen({ route }: Props) {
                       {t('jamaat')}
                     </Text>
                   </View>
-                  {mosque.prayerTimings.map(p => (
-                    <View key={p.prayer} style={shareStyles.row}>
+                  {mosque.prayerTimings.map((p, index) => (
+                    <View key={`${p.prayer}-${index}`} style={shareStyles.row}>
                       <Text style={shareStyles.prayer}>{p.prayer}</Text>
                       <Text style={shareStyles.time}>
                         {p.azaan?.trim() || '—'}

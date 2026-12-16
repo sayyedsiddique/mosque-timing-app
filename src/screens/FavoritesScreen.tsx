@@ -1,3 +1,4 @@
+import { useJamaatClock } from '../hooks/useJamaatClock';
 import React from 'react';
 import { ScrollView } from 'react-native';
 import { Screen, SectionTitle, Empty } from '../components/ui';
@@ -6,6 +7,7 @@ import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 export function FavoritesScreen({ navigation }: any) {
   const { mosques, favorites, toggleFavorite, settings } = useApp();
+  const now = useJamaatClock();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const list = mosques.filter(m => favorites.includes(m.placeId));
   return (
@@ -18,11 +20,11 @@ export function FavoritesScreen({ navigation }: any) {
             description="Tap the heart on a mosque card to save it here."
           />
         ) : (
-          list.map((m, index) => (
+          list.map(m => (
             <MosqueCard
               key={m.placeId}
               mosque={m}
-              index={index}
+              now={now}
               favorite
               onToggle={() => toggleFavorite(m.placeId)}
               onPress={() =>

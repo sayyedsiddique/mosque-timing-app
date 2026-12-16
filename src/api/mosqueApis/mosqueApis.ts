@@ -1,5 +1,4 @@
-// import apiInstance from './apiInstance';
-// import { API_ENDPOINTS } from './apiEndpoints';
+import { scheduleRows, type PrayerSchedule } from '../../utils/nextJamaat';
 import { Asset } from 'react-native-image-picker';
 import {
   Mosque,
@@ -15,7 +14,9 @@ export const getNearbyMosques = async (
   signal?: AbortSignal,
 ) => {
   type NearbyMosque = Omit<Mosque, 'isVerified' | 'prayerTimings'> &
-    Partial<Pick<Mosque, 'isVerified' | 'prayerTimings'>>;
+    Partial<Pick<Mosque, 'isVerified' | 'prayerTimings'>> & {
+      prayerSchedule?: PrayerSchedule | null;
+    };
 
   const { data } = await apiInstance.get<{ data: NearbyMosque[] }>(
     API_ENDPOINTS.MOSQUE.NEAR_BY_MOSQUES,
@@ -24,11 +25,20 @@ export const getNearbyMosques = async (
   if (!Array.isArray(data?.data)) {
     throw new Error('Invalid nearby-mosque response.');
   }
-  return data.data.map(mosque => ({
-    ...mosque,
-    isVerified: mosque.isVerified ?? false,
-    prayerTimings: mosque.prayerTimings ?? [],
-  }));
+  return data.data.map(({ prayerSchedule, ...mosque }) => {
+    const prayerTimings = prayerSchedule
+      ? scheduleRows(prayerSchedule)
+      : mosque.prayerTimings ?? [];
+    return {
+      ...mosque,
+      timezone: prayerSchedule?.timezone ?? mosque.timezone,
+      effectiveFrom: prayerSchedule?.effectiveFrom,
+      effectiveUntil: prayerSchedule?.effectiveUntil,
+      isVerified: mosque.isVerified ?? false,
+      timingAvailable: prayerTimings.length > 0,
+      prayerTimings,
+    };
+  });
 };
 
 export const uploadMosqueImage = async (image: Asset, placeId: string) => {

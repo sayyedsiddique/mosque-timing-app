@@ -1,3 +1,5 @@
+import { nextJamaat } from '../utils/nextJamaat';
+import { useJamaatClock } from '../hooks/useJamaatClock';
 import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
@@ -44,14 +46,9 @@ export function HomeScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
-  const {
-    setMosques,
-    favorites,
-    settings,
-    toggleFavorite,
-    notificationMosque,
-    coordinates,
-  } = useApp();
+  const { setMosques, favorites, settings, toggleFavorite, coordinates } =
+    useApp();
+  const now = useJamaatClock();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const { latitude, longitude } = coordinates ?? {};
   const { language, radiusKm } = settings;
@@ -91,18 +88,16 @@ export function HomeScreen({ navigation }: Props) {
     enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
     placeholderData: keepPreviousData,
   });
-  const [mosquesFilterList, setMosquesFilterList] = useState<any[]>([]);
-
+  const nearby = React.useMemo(
+    () =>
+      [...(nearbyMosques ?? [])].sort((a, b) => a.distanceKm - b.distanceKm),
+    [nearbyMosques],
+  );
   useEffect(() => {
-    if (nearbyMosques && !isPlaceholderData) {
-      const mosquesFilteredList = nearbyMosques.filter(m =>
-        m.name.toLowerCase().includes('masjid'),
-      );
-      console.log('mosquesFilteredList ', mosquesFilteredList);
-      setMosquesFilterList(mosquesFilteredList);
-      setMosques(mosquesFilteredList);
-    }
-  }, [nearbyMosques, isPlaceholderData, setMosques]);
+    if (nearbyMosques && !isPlaceholderData) setMosques(nearby);
+  }, [nearby, nearbyMosques, isPlaceholderData, setMosques]);
+  const nearest = nearby[0];
+  const next = nearest && nextJamaat(nearest, now);
 
   const [tab, setTab] = useState<HomeTab>('nearby');
   const ramazanConfig = getRamazanConfig();
@@ -179,19 +174,17 @@ export function HomeScreen({ navigation }: Props) {
               <View style={s.nextTop}>
                 <View>
                   <Text style={s.eyebrow}>{t('nextJamaat')}</Text>
-                  <Text style={s.prayer}>Dhuhr</Text>
+                  <Text style={s.prayer}>
+                    {next?.prayer ?? t('unavailable')}
+                  </Text>
                 </View>
                 <Clock3 color={colors.onFilled} size={23} />
               </View>
-              <Text style={s.time}>01:15 PM</Text>
-              <Text style={s.mosque}>
-                {notificationMosque?.name ?? t('noSource')}
-              </Text>
-              <View style={s.line} />
-              <Text style={s.foot}>
-                Demo preview. Actual Jamaat time must come from verified mosque
-                data.
-              </Text>
+              <Text style={s.time}>{next?.time ?? '—'}</Text>
+              <Text style={s.mosque}>{nearest?.name ?? t('noSource')}</Text>
+              {next?.tomorrow && (
+                <Text style={s.foot}>{t('jamaatTomorrow')}</Text>
+              )}
             </Card>
             <SectionTitle
               title={`${t('nearby')} · ${t('within')} ${settings.radiusKm} KM`}
@@ -217,11 +210,11 @@ export function HomeScreen({ navigation }: Props) {
                 description="Increase the search radius in Profile."
               />
             ) : (
-              mosquesFilterList?.map((m, index) => (
+              nearby.map(m => (
                 <MosqueCard
                   key={m.placeId}
                   mosque={m}
-                  index={index}
+                  now={now}
                   favorite={favorites.includes(m.placeId)}
                   onToggle={() => toggleFavorite(m.placeId)}
                   onPress={() =>
@@ -317,10 +310,5 @@ const createStyles = (colors: Palette) =>
       marginTop: 14,
     },
     mosque: { fontSize: 12, color: colors.onFilledMuted, marginTop: 3 },
-    line: {
-      height: 1,
-      backgroundColor: 'rgba(255,255,255,.25)',
-      marginVertical: 13,
-    },
     foot: { fontSize: 10, color: colors.onFilledMuted },
   });

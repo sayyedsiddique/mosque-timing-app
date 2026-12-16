@@ -16,6 +16,8 @@ export type PrayerTiming = {
 export type Mosque = {
   mosqueId?: string | null;
   timezone?: string;
+  effectiveFrom?: string;
+  effectiveUntil?: string | null;
   placeId: string;
   name: string;
   address: string;
