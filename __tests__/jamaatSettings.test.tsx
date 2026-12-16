@@ -1,3 +1,4 @@
+import { queryClient } from '../src/config/queryClient';
 import React from 'react';
 import { AppState, Linking, Switch, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
@@ -6,9 +7,11 @@ import { ProfileScreen } from '../src/screens/ProfileScreen';
 import { loadSettings, saveSettings } from '../src/services/storageService';
 import { AppProvider } from '../src/store/AppContext';
 
-jest.mock('../src/services/mosqueService', () => ({
+jest.mock('../src/api/mosqueApis/mosqueApis', () => ({
   getNearbyMosques: jest.fn(async () => []),
 }));
+
+afterEach(() => queryClient.clear());
 
 test('asks for permission with an empty mosque list and shows the saved toggle state', async () => {
   AppState.currentState = 'active';

@@ -6,56 +6,62 @@ import notifee, {
 } from '@notifee/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
+import { localTime, prayersOnDate, prayerMinutes } from '../utils/nextJamaat';
 import type { Mosque } from '../types';
 
 const PREFIX = 'jamaat:';
 const CHANNEL = 'jamaat-reminders';
 const SCHEDULE_KEY = '@jamaat/schedule';
 const ANDROID_PERMISSION_KEY = '@jamaat/notification-permission-requested';
-const SCHEDULE_DAYS = 9; // At most 45 triggers, below Android's limit of 50.
+const SCHEDULE_DAYS = 9;
 const PRAYERS = {
   Fajr: 'Fajr',
   Dhuhr: 'Zuhr',
   Asr: 'Asr',
   Maghrib: 'Maghrib',
   Isha: 'Isha',
+  Jummah: 'Jummah',
 } as const;
 
 type Reminder = { id: string; timestamp: number; prayer: string };
 
-function getReminders(mosque: Mosque, now: Date): Reminder[] {
-  const reminders: Reminder[] = [];
-  for (const key of Object.keys(PRAYERS) as (keyof typeof PRAYERS)[]) {
-    const time = mosque.prayerTimings.find(row => row.prayer === key)?.jamaat;
-    const match = time
-      ?.trim()
-      .match(/^(\d{1,2})([:.])([0-5]\d)(?:\s*(AM|PM))?$/i);
-    if (!match) continue;
-    const [, hour, separator, minute, period] = match;
-    let hours = Number(hour);
-    if (period) {
-      if (separator !== ':' || hours < 1 || hours > 12) continue;
-      hours = (hours % 12) + (period.toUpperCase() === 'PM' ? 12 : 0);
-    } else if (hours > 23) {
-      continue;
-    }
-
-    for (let offset = 0; offset < SCHEDULE_DAYS; offset++) {
-      const date = new Date(now);
-      date.setDate(date.getDate() + offset);
-      date.setHours(hours, Number(minute), 0, 0);
-      const timestamp = date.getTime() - 5 * 60_000;
-      if (timestamp <= now.getTime()) continue;
-      reminders.push({
-        id: `${PREFIX}${encodeURIComponent(
-          mosque.placeId,
-        )}:${key}:${timestamp}`,
-        timestamp,
-        prayer: PRAYERS[key],
-      });
-    }
+// Resolve each wall-clock time separately so a DST change does not shift later reminders.
+function prayerTimestamp(day: Date, minutes: number, zone?: string) {
+  const target = day.getTime() + minutes * 60000;
+  let time = target;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const local = localTime(new Date(time), zone);
+    const delta = target - (local.date.getTime() + local.minutes * 60000);
+    if (!delta) return time;
+    time += delta;
   }
-  return reminders.sort((a, b) => a.timestamp - b.timestamp);
+  return null;
+}
+
+function getReminders(mosque: Mosque, now: Date): Reminder[] {
+  const reminders = new Map<string, Reminder>();
+  let day: Date;
+  try {
+    day = localTime(now, mosque.timezone).date;
+  } catch {
+    return [];
+  }
+  for (let offset = 0; offset < SCHEDULE_DAYS; offset++) {
+    for (const row of prayersOnDate(mosque, day)) {
+      const minutes = prayerMinutes(row.jamaat);
+      if (minutes === null) continue;
+      const start = prayerTimestamp(day, minutes, mosque.timezone);
+      if (start === null) continue;
+      const timestamp = start - 5 * 60000;
+      if (timestamp <= now.getTime()) continue;
+      const id = `${PREFIX}${encodeURIComponent(mosque.placeId)}:${
+        row.prayer
+      }:${timestamp}`;
+      reminders.set(id, { id, timestamp, prayer: PRAYERS[row.prayer] });
+    }
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return [...reminders.values()].sort((a, b) => a.timestamp - b.timestamp);
 }
 
 export type JamaatPermission =

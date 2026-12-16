@@ -1,3 +1,4 @@
+import { queryClient } from '../src/config/queryClient';
 import React from 'react';
 import { Alert, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
@@ -24,11 +25,8 @@ jest.mock('../src/api/apiInstance', () => ({
   post: jest.fn(),
 }));
 
-jest.mock('../src/services/mosqueService', () => ({
-  getNearbyMosques: jest.fn(async () => []),
-}));
-
 jest.mock('../src/api/mosqueApis/mosqueApis', () => ({
+  getNearbyMosques: jest.fn(async () => []),
   uploadMosqueImage: jest.fn(async () => ({ status: 201 })),
   updateMosquePrayerTimingsApi: jest.fn(),
 }));
@@ -144,6 +142,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => renderer?.unmount());
+  queryClient.clear();
   jest.restoreAllMocks();
 });
 

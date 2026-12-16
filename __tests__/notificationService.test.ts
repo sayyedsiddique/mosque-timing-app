@@ -151,7 +151,9 @@ test('replaces edited timings, skipping invalid, missing and past occurrences', 
   });
 
   expect(triggers.size).toBe(17);
-  expect(native.createTriggerNotification).toHaveBeenCalledTimes(8);
+  // Eight updated Fajr reminders plus Friday Dhuhr replacing the removed Jummah.
+  expect(native.createTriggerNotification).toHaveBeenCalledTimes(9);
+  expect([...triggers].some(id => id.includes(':Jummah:'))).toBe(false);
   expect([...triggers]).not.toContain(
     `jamaat:mosque-a:Fajr:${new Date(2026, 11, 1, 5, 25).getTime()}`,
   );

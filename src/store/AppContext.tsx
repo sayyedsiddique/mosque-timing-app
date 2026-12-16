@@ -5,7 +5,6 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { Linking, Platform } from 'react-native';
@@ -19,7 +18,8 @@ import {
   saveFavorites,
   saveSettings,
 } from '../services/storageService';
-import { getNearbyMosques } from '../services/mosqueService';
+import { useNearbyMosques } from '../hooks/useNearbyMosques';
+import { queryClient } from '../config/queryClient';
 import { useJamaatPermission } from '../hooks/useJamaatPermission';
 import { useJamaatNotifications } from '../hooks/useJamaatNotifications';
 import { initializeDatabase } from '../database/database';
@@ -40,7 +40,6 @@ type GateState =
 type Ctx = {
   registration: ReturnType<typeof useRegistration>;
   mosques: Mosque[];
-  setMosques: React.Dispatch<React.SetStateAction<Mosque[]>>;
   favorites: string[];
   settings: AppSettings;
   settingsLoaded: boolean;
@@ -77,21 +76,23 @@ export function AppProvider({
   launchComplete?: boolean;
 }) {
   const registration = useRegistration();
-  const [mosques, setMosques] = useState<Mosque[]>([]),
-    [favorites, setFavorites] = useState<string[]>([]),
+  const [favorites, setFavorites] = useState<string[]>([]),
     [settings, setSettings] = useState(DEFAULT),
-    [loading, setLoading] = useState(true),
     [gateState, setGateState] = useState<GateState>('checking'),
     [locationError, setLocationError] = useState(''),
     [locationPermissionEnabled, setLocationPermissionEnabled] = useState(false),
     [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [notificationSource, setNotificationSource] = useState<{
-    coordinates: Coordinates;
-    radiusKm: number;
-    mosque: Mosque | null;
-  }>();
-  const notificationRefresh = useRef(0);
+  const { data, refetch, isLoading } = useNearbyMosques(
+    gateState === 'ready' && settingsLoaded ? coordinates : null,
+    settings.radiusKm,
+    queryClient,
+  );
+  const mosques = useMemo(() => data ?? [], [data]);
+  const loading = gateState === 'checking' || isLoading;
+  const refresh = useCallback(async () => {
+    if (gateState === 'ready' && coordinates) await refetch();
+  }, [gateState, coordinates, refetch]);
   const locate = useCallback(async (keepAppVisible = false) => {
     if (!keepAppVisible) setGateState('checking');
     setLocationError('');
@@ -120,34 +121,6 @@ export function AppProvider({
       return false;
     }
   }, []);
-  const refresh = useCallback(async () => {
-    const request = ++notificationRefresh.current;
-    if (gateState !== 'ready') {
-      setMosques([]);
-      return;
-    }
-    setLoading(true);
-    let nearby: Mosque[] = [];
-    try {
-      nearby = await getNearbyMosques(
-        settings.radiusKm,
-        coordinates ?? undefined,
-      );
-      setMosques(nearby);
-    } catch (error) {
-      console.error('[MosqueCache] Could not load nearby mosque data.', error);
-    } finally {
-      if (coordinates && request === notificationRefresh.current) {
-        // The repository already orders nearby mosques by distance.
-        setNotificationSource({
-          coordinates,
-          radiusKm: settings.radiusKm,
-          mosque: nearby[0] ?? null,
-        });
-      }
-      setLoading(false);
-    }
-  }, [settings.radiusKm, gateState, coordinates]);
   const allowLocation = useCallback(async () => {
     setGateState('checking');
     setLocationError('');
@@ -208,7 +181,6 @@ export function AppProvider({
             'The local mosque cache could not be opened. Please retry.',
           );
           setGateState('unavailable');
-          setLoading(false);
         }
         return;
       }
@@ -223,14 +195,12 @@ export function AppProvider({
       else {
         setLocationPermissionEnabled(false);
         setGateState('permission');
-        setLoading(false);
       }
     })().catch(error => {
       console.error('[App] Initial location setup failed.', error);
       if (alive) {
         setLocationError('We could not initialize location. Please retry.');
         setGateState('unavailable');
-        setLoading(false);
       }
     });
     return () => {
@@ -247,7 +217,6 @@ export function AppProvider({
   const onPermissionMissing = useCallback(() => {
     setLocationPermissionEnabled(false);
     setCoordinates(null);
-    setMosques([]);
     setGateState('permission');
     setLocationError('Location access is required to use ChatMosqueFinder.');
   }, []);
@@ -286,9 +255,6 @@ export function AppProvider({
     })();
   }, []);
   useEffect(() => {
-    refresh();
-  }, [refresh]);
-  useEffect(() => {
     saveFavorites(favorites).catch(() => {});
   }, [favorites]);
   useEffect(() => {
@@ -318,12 +284,10 @@ export function AppProvider({
       setSettings(s => ({ ...s, notificationsEnabled: enabled })),
     [],
   );
-  const currentSource =
-    gateState === 'ready' &&
-    notificationSource?.coordinates === coordinates &&
-    notificationSource?.radiusKm === settings.radiusKm
-      ? notificationSource
-      : undefined;
+  const currentSource = useMemo(
+    () => (data ? { mosque: data[0] ?? null } : undefined),
+    [data],
+  );
   const notificationMosque = currentSource?.mosque ?? null;
   const remindersUnavailable =
     !settings.notificationsEnabled ||
@@ -345,7 +309,6 @@ export function AppProvider({
     () => ({
       registration,
       mosques,
-      setMosques,
       favorites,
       settings,
       settingsLoaded,
@@ -369,7 +332,6 @@ export function AppProvider({
     [
       registration,
       mosques,
-      setMosques,
       favorites,
       settings,
       settingsLoaded,

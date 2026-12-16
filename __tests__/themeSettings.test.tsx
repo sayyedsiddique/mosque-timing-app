@@ -1,3 +1,4 @@
+import { queryClient } from '../src/config/queryClient';
 import React from 'react';
 import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
@@ -6,7 +7,7 @@ import { loadSettings, saveSettings } from '../src/services/storageService';
 import { AppProvider } from '../src/store/AppContext';
 import { useAppTheme } from '../src/theme';
 
-jest.mock('../src/services/mosqueService', () => ({
+jest.mock('../src/api/mosqueApis/mosqueApis', () => ({
   getNearbyMosques: jest.fn(async () => []),
 }));
 
@@ -14,6 +15,8 @@ function ThemeLabel() {
   const { mode } = useAppTheme();
   return <Text testID="active-theme">{mode}</Text>;
 }
+
+afterEach(() => queryClient.clear());
 
 test('defaults older settings to dark and restores a light selection', async () => {
   const oldSettings = {

@@ -219,7 +219,7 @@ function JamaatReminderSettings() {
         <Text accessibilityLiveRegion="polite" style={s.sub}>
           {t(`reminderPermission-${notificationPermission}`)}
         </Text>
-        {/* {actionLabel && (
+        {actionLabel && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={actionLabel}
@@ -228,7 +228,7 @@ function JamaatReminderSettings() {
           >
             <Text style={[s.setting, s.selectedText]}>{actionLabel}</Text>
           </Pressable>
-        )} */}
+        )}
       </View>
     </>
   );

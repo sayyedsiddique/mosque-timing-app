@@ -28,9 +28,8 @@ import { MosqueCard } from '../components/MosqueCard';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
-import { ReactQueryKeys } from '../utils/constantData';
+import { useNearbyMosques } from '../hooks/useNearbyMosques';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getNearbyMosques } from '../api/mosqueApis/mosqueApis';
 import { getLocationDetails } from '../services/reverseGeocoding';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -46,8 +45,7 @@ export function HomeScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
-  const { setMosques, favorites, settings, toggleFavorite, coordinates } =
-    useApp();
+  const { favorites, settings, toggleFavorite, coordinates } = useApp();
   const now = useJamaatClock();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const { latitude, longitude } = coordinates ?? {};
@@ -68,34 +66,12 @@ export function HomeScreen({ navigation }: Props) {
     retry: false,
   });
   const {
-    data: nearbyMosques,
+    data: nearby = [],
     isLoading,
     isRefetching,
     refetch,
     isError,
-    isPlaceholderData,
-  } = useQuery({
-    queryKey: [ReactQueryKeys.getNearbyMosques, latitude, longitude, radiusKm],
-    queryFn: ({ signal }) => {
-      if (latitude === undefined || longitude === undefined) {
-        throw new Error('Current location is unavailable.');
-      }
-      return getNearbyMosques(
-        { lat: latitude, lng: longitude, radiusKm, discover: true },
-        signal,
-      );
-    },
-    enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
-    placeholderData: keepPreviousData,
-  });
-  const nearby = React.useMemo(
-    () =>
-      [...(nearbyMosques ?? [])].sort((a, b) => a.distanceKm - b.distanceKm),
-    [nearbyMosques],
-  );
-  useEffect(() => {
-    if (nearbyMosques && !isPlaceholderData) setMosques(nearby);
-  }, [nearby, nearbyMosques, isPlaceholderData, setMosques]);
+  } = useNearbyMosques(coordinates, radiusKm);
   const nearest = nearby[0];
   const next = nearest && nextJamaat(nearest, now);
 
@@ -204,7 +180,7 @@ export function HomeScreen({ navigation }: Props) {
                   }}
                 />
               </>
-            ) : !nearbyMosques?.length ? (
+            ) : !nearby.length ? (
               <Empty
                 title={t('noNearby')}
                 description="Increase the search radius in Profile."
@@ -232,7 +208,7 @@ export function HomeScreen({ navigation }: Props) {
               config={ramazanConfig}
               coordinates={coordinates ?? undefined}
               city={location?.city}
-              mosques={nearbyMosques ?? []}
+              mosques={nearby}
               onMosque={mosque =>
                 navigation.navigate('MosqueDetails', { mosqueDetails: mosque })
               }

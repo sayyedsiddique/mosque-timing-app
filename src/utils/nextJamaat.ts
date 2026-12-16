@@ -29,7 +29,7 @@ export function scheduleRows(schedule: PrayerSchedule): PrayerTiming[] {
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
-function localTime(now: Date, zone?: string) {
+export function localTime(now: Date, zone?: string) {
   const key = zone || '';
   let formatter = formatters.get(key);
   if (!formatter) {
@@ -53,6 +53,38 @@ function localTime(now: Date, zone?: string) {
   };
 }
 
+export function prayerMinutes(value: string) {
+  const match = value
+    ?.trim()
+    .match(/^(\d{1,2})([:.])([0-5]\d)(?:\s*(AM|PM))?$/i);
+  if (!match) return null;
+  const [, hour, separator, minute, period] = match;
+  let hours = Number(hour);
+  if (period) {
+    if (separator !== ':' || hours < 1 || hours > 12) return null;
+    hours = (hours % 12) + (period.toUpperCase() === 'PM' ? 12 : 0);
+  } else if (hours > 23) return null;
+  return hours * 60 + Number(minute);
+}
+
+// The UTC fields represent a calendar date in the mosque's timezone.
+export function prayersOnDate(mosque: Mosque, date: Date) {
+  const day = date.toISOString().slice(0, 10);
+  if (
+    (mosque.effectiveFrom && day < mosque.effectiveFrom) ||
+    (mosque.effectiveUntil && day > mosque.effectiveUntil)
+  )
+    return [];
+  const hasJummah =
+    date.getUTCDay() === 5 &&
+    mosque.prayerTimings.some(
+      row => row.prayer === 'Jummah' && prayerMinutes(row.jamaat) !== null,
+    );
+  return mosque.prayerTimings.filter(
+    row => row.prayer !== (hasJummah ? 'Dhuhr' : 'Jummah'),
+  );
+}
+
 export function nextJamaat(mosque: Mosque, now: Date) {
   if (!mosque.prayerTimings.length) return null;
   let local;
@@ -62,35 +94,24 @@ export function nextJamaat(mosque: Mosque, now: Date) {
     return null;
   }
   for (const tomorrow of [false, true]) {
-    const date = local.date.toISOString().slice(0, 10);
-    const friday =
-      local.date.getUTCDay() === 5 &&
-      mosque.prayerTimings.some(
-        row => row.prayer === 'Jummah' && clock.test(row.jamaat),
-      );
     let next: PrayerTiming | undefined;
     let earliest = Infinity;
-    if (
-      (!mosque.effectiveFrom || date >= mosque.effectiveFrom) &&
-      (!mosque.effectiveUntil || date <= mosque.effectiveUntil)
-    ) {
-      for (const row of mosque.prayerTimings) {
-        if (row.prayer === (friday ? 'Dhuhr' : 'Jummah')) continue;
-        const match = clock.exec(row.jamaat);
-        if (!match) continue;
-        const minutes = +match[1] * 60 + +match[2];
-        if ((tomorrow || minutes > local.minutes) && minutes < earliest) {
-          next = row;
-          earliest = minutes;
-        }
+    for (const row of prayersOnDate(mosque, local.date)) {
+      const minutes = prayerMinutes(row.jamaat);
+      if (
+        minutes !== null &&
+        (tomorrow || minutes > local.minutes) &&
+        minutes < earliest
+      ) {
+        next = row;
+        earliest = minutes;
       }
     }
     if (next) {
       const hour = Math.floor(earliest / 60);
-      const time = `${String(hour % 12 || 12).padStart(
-        2,
-        '0',
-      )}:${next.jamaat.slice(-2)} ${hour >= 12 ? 'PM' : 'AM'}`;
+      const time = `${String(hour % 12 || 12).padStart(2, '0')}:${String(
+        earliest % 60,
+      ).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
       return { prayer: next.prayer, time, tomorrow };
     }
     local.date.setUTCDate(local.date.getUTCDate() + 1);
