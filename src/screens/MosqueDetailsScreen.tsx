@@ -1,4 +1,3 @@
-import { isAxiosError } from 'axios';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
@@ -59,7 +58,6 @@ import {
 import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
-const previewRegistrationWithIncompleteTimings = __DEV__;
 export function MosqueDetailsScreen({ route }: Props) {
   const { colors, mode } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
@@ -87,9 +85,8 @@ export function MosqueDetailsScreen({ route }: Props) {
   >([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
-  const [pendingTimings, setPendingTimings] = useState<
-    UpdateMosquePrayerTimingsPayload | 'preview' | null
-  >(null);
+  const [pendingTimings, setPendingTimings] =
+    useState<UpdateMosquePrayerTimingsPayload | null>(null);
   const saveInProgress = useRef(false);
   const prayerCard = useRef<React.ComponentRef<typeof View>>(null);
   const shareInProgress = useRef(false);
@@ -274,7 +271,7 @@ export function MosqueDetailsScreen({ route }: Props) {
     saveInProgress.current = true;
     setIsSaving(true);
     try {
-      await updateMosquePrayerTimingsApi(payload, session.accessToken);
+      await updateMosquePrayerTimingsApi(payload);
       const { fajr, dhuhr, asr, maghrib, isha } = payload.prayerTimes;
       const times = [fajr, dhuhr, asr, maghrib, isha, payload.jummaTimes[0]];
       setMosque(current =>
@@ -312,13 +309,8 @@ export function MosqueDetailsScreen({ route }: Props) {
           : 'Timings were saved, but this update could not be added to History on this device.',
       );
       await latestRefresh.current().catch(() => {});
-    } catch (error) {
-      if (isAxiosError(error) && error.response?.status === 401) {
-        await registration.invalidate(session);
-        Alert.alert(t('timingsSaveError'), t('profileSessionExpired'));
-      } else {
-        Alert.alert(t('timingsSaveError'), t('timingsSaveRetry'));
-      }
+    } catch {
+      Alert.alert(t('timingsSaveError'), t('timingsSaveRetry'));
     } finally {
       saveInProgress.current = false;
       setIsSaving(false);
@@ -335,15 +327,7 @@ export function MosqueDetailsScreen({ route }: Props) {
     )
       return;
     const timings = buildPrayerTimingPayload(mosque, extractedTimings);
-    console.log('****Timings**** ', timings);
     if (!timings) {
-      if (
-        previewRegistrationWithIncompleteTimings &&
-        !registration.getSession()
-      ) {
-        setPendingTimings('preview');
-        return;
-      }
       Alert.alert(t('timingsIncompleteTitle'), t('timingsIncompleteBody'));
       return;
     }
@@ -362,7 +346,7 @@ export function MosqueDetailsScreen({ route }: Props) {
   };
 
   const registerAndSave = async (input: RegistrationInput) => {
-    if (!pendingTimings || pendingTimings === 'preview') return;
+    if (!pendingTimings) return;
     const session = await registration.register(input);
     setPendingTimings(null);
     await submitTimings(pendingTimings, session);
@@ -685,7 +669,6 @@ export function MosqueDetailsScreen({ route }: Props) {
           language={settings.language}
           onCancel={() => setPendingTimings(null)}
           onSubmit={registerAndSave}
-          previewOnly={pendingTimings === 'preview'}
         />
       )}
     </Screen>

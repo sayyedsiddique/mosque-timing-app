@@ -6,6 +6,7 @@ export const API_ENDPOINTS = {
   },
 
   USER: {
+    USERS: '/users',
     PROFILE: '/user/profile',
     UPDATE_PROFILE: '/user/update-profile',
     DELETE_ACCOUNT: '/user/delete-account',

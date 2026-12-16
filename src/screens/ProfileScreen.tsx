@@ -18,6 +18,7 @@ export function ProfileScreen() {
 
   const {
     settings,
+    registration,
     updateTheme,
     updateLanguage,
     updateRadius,
@@ -26,6 +27,7 @@ export function ProfileScreen() {
     openLocationSettings,
   } = useApp();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
+  const { user, status } = registration;
   const langs = [
     { id: 'en', label: 'English' },
     { id: 'hi', label: 'हिन्दी' },
@@ -37,11 +39,26 @@ export function ProfileScreen() {
         <SectionTitle title={t('profile')} />
         <Card style={s.profile}>
           <View style={s.avatar}>
-            <Text style={s.avatarText}>M</Text>
+            <Text style={s.avatarText}>
+              {user?.username.charAt(0).toUpperCase() || 'M'}
+            </Text>
           </View>
-          <View>
-            <Text style={s.user}>Guest User</Text>
-            <Text style={s.sub}>MosqueFinderNJamatTiming</Text>
+          <View style={s.permissionText}>
+            {status === 'checking' ? (
+              <Text style={s.sub}>{t('profileChecking')}</Text>
+            ) : status === 'error' ? (
+              <Pressable accessibilityRole="button" onPress={registration.load}>
+                <Text style={s.sub}>{t('profileReadError')}</Text>
+                <Text style={s.user}>{t('reminderRetry')}</Text>
+              </Pressable>
+            ) : (
+              <>
+                <Text style={s.user}>
+                  {user?.username ?? t('profileGuest')}
+                </Text>
+                {user && <Text style={s.sub}>{user.mobileNumber}</Text>}
+              </>
+            )}
           </View>
         </Card>
         <Text style={s.heading}>{t('settings')}</Text>

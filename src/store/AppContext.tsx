@@ -1,5 +1,4 @@
 import { useRegistration } from '../hooks/useRegistration';
-import type { CreateUser } from '../api/userApis/registration';
 import React, {
   createContext,
   useCallback,
@@ -73,13 +72,11 @@ const Context = createContext<Ctx | undefined>(undefined);
 export function AppProvider({
   children,
   launchComplete = true,
-  createUser,
 }: {
   children: React.ReactNode;
   launchComplete?: boolean;
-  createUser?: CreateUser;
 }) {
-  const registration = useRegistration(createUser);
+  const registration = useRegistration();
   const [mosques, setMosques] = useState<Mosque[]>([]),
     [favorites, setFavorites] = useState<string[]>([]),
     [settings, setSettings] = useState(DEFAULT),

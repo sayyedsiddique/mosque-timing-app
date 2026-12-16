@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import type { RegistrationInput } from '../api/userApis/registration';
-import { RegistrationUnavailableError } from '../api/userApis/registration';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme } from '../theme';
 import type { Language } from '../types';
@@ -22,19 +21,13 @@ import { Button, Card } from './ui';
 
 type Props = {
   language: Language;
-  previewOnly?: boolean;
   onCancel: () => void;
   onSubmit: (input: RegistrationInput) => Promise<void>;
 };
 
 type PhoneNumberHint = { selectNumber(): Promise<string | null> };
 
-export function UserRegistrationModal({
-  language,
-  previewOnly = false,
-  onCancel,
-  onSubmit,
-}: Props) {
+export function UserRegistrationModal({ language, onCancel, onSubmit }: Props) {
   const { colors } = useAppTheme();
   const t = STRINGS[language];
   const [username, setUsername] = useState('');
@@ -70,7 +63,7 @@ export function UserRegistrationModal({
   };
 
   const submit = async () => {
-    if (previewOnly || busy.current) return;
+    if (busy.current) return;
     const name = username.trim();
     const number = parsePhoneNumberFromString(mobile.trim(), {
       extract: false,
@@ -91,12 +84,8 @@ export function UserRegistrationModal({
     Keyboard.dismiss();
     try {
       await onSubmit({ username: name, mobileNumber: number.number });
-    } catch (failure) {
-      setError(
-        failure instanceof RegistrationUnavailableError
-          ? t.profileUnavailable
-          : t.profileCreateError,
-      );
+    } catch {
+      setError(t.profileCreateError);
     } finally {
       busy.current = false;
       setSubmitting(false);
@@ -193,7 +182,7 @@ export function UserRegistrationModal({
             )}
             <Button
               title={t.profileSubmit}
-              disabled={previewOnly || submitting}
+              disabled={submitting}
               onPress={submit}
             />
             <Button

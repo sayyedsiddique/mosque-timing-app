@@ -10,6 +10,9 @@ const apiInstance = axios.create({
   // },
 });
 
+const logPath = (url?: string) =>
+  url?.split('?')[0].replace(/^\/users\/[^/]+$/, '/users/:deviceId');
+
 // Request Interceptor
 apiInstance.interceptors.request.use(
   config => {
@@ -22,7 +25,7 @@ apiInstance.interceptors.request.use(
     if (__DEV__) {
       console.log('API Request:', {
         method: config.method?.toUpperCase(),
-        url: config.url?.split('?')[0],
+        url: logPath(config.url),
         hasToken: Boolean(config.headers.Authorization),
       });
     }
@@ -40,7 +43,7 @@ apiInstance.interceptors.response.use(
     if (__DEV__) {
       console.log('API Success:', {
         status: response.status,
-        url: response.config.url?.split('?')[0],
+        url: logPath(response.config.url),
       });
     }
 
@@ -50,7 +53,7 @@ apiInstance.interceptors.response.use(
     if (axios.isAxiosError(error)) {
       if (__DEV__) {
         console.log('API Error:', {
-          url: error.config?.url?.split('?')[0],
+          url: logPath(error.config?.url),
           status: error.response?.status,
           message: error.message,
           code: error.code,

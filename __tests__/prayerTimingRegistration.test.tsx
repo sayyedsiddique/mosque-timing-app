@@ -1,24 +1,27 @@
 import React from 'react';
 import { Alert, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import * as Keychain from 'react-native-keychain';
+import apiInstance from '../src/api/apiInstance';
 import { launchImageLibrary } from 'react-native-image-picker';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
 import {
   uploadMosqueImage,
   updateMosquePrayerTimingsApi,
 } from '../src/api/mosqueApis/mosqueApis';
-import type { CreateUser } from '../src/api/userApis/registration';
+import { ProfileScreen } from '../src/screens/ProfileScreen';
 import { Button } from '../src/components/ui';
 import { UserRegistrationModal } from '../src/components/UserRegistrationModal';
 import { MosqueDetailsScreen } from '../src/screens/MosqueDetailsScreen';
 import { AppProvider } from '../src/store/AppContext';
 import { PRAYERS } from '../src/utils/prayerConfig';
 
-jest.mock('react-native-keychain', () => ({
-  getGenericPassword: jest.fn(),
-  setGenericPassword: jest.fn(),
-  resetGenericPassword: jest.fn(),
+jest.mock('../src/services/installationId', () => ({
+  getInstallationId: async () => 'installation-test',
+}));
+
+jest.mock('../src/api/apiInstance', () => ({
+  get: jest.fn(),
+  post: jest.fn(),
 }));
 
 jest.mock('../src/services/mosqueService', () => ({
@@ -43,22 +46,18 @@ const mosque = {
   prayerTimings: [],
 };
 
-const session = {
-  user: {
-    id: 'contributor-1',
-    username: 'Example',
-    mobileNumber: '+919876543210',
-  },
-  accessToken: 'contributor-access-token',
+const profile = {
+  userId: 'contributor-1',
+  deviceId: 'installation-test',
+  username: 'Example',
+  phoneNumber: '+919876543210',
 };
-
-const createUser = jest.fn<ReturnType<CreateUser>, Parameters<CreateUser>>(
-  async () => session,
-);
+const createUser = jest.mocked(apiInstance.post);
+const lookup = jest.mocked(apiInstance.get);
 const save = jest.mocked(updateMosquePrayerTimingsApi);
 let renderer: ReactTestRenderer;
 
-async function mount(withRegistrationApi = true) {
+async function mount() {
   const props: React.ComponentProps<typeof MosqueDetailsScreen> = {
     navigation: {} as React.ComponentProps<
       typeof MosqueDetailsScreen
@@ -71,10 +70,8 @@ async function mount(withRegistrationApi = true) {
   };
   await act(async () => {
     renderer = create(
-      <AppProvider
-        createUser={withRegistrationApi ? createUser : undefined}
-        launchComplete={false}
-      >
+      <AppProvider launchComplete={false}>
+        <ProfileScreen />
         <MosqueDetailsScreen {...props} />
       </AppProvider>,
     );
@@ -129,10 +126,8 @@ async function fillProfile() {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  jest.mocked(Keychain.getGenericPassword).mockResolvedValue(false);
-  jest
-    .mocked(Keychain.setGenericPassword)
-    .mockResolvedValue({ service: 'test', storage: 'keychain' } as never);
+  lookup.mockRejectedValue({ isAxiosError: true, response: { status: 404 } });
+  createUser.mockResolvedValue({ data: { data: profile } });
   jest
     .mocked(launchImageLibrary)
     .mockResolvedValue({ assets: [{ uri: 'file:///timings.jpg' }] });
@@ -220,11 +215,14 @@ test('keeps OCR edits on cancellation and requires a successful profile before s
     await Promise.all([submit(), submit()]);
   });
   expect(createUser).toHaveBeenCalledTimes(2);
-  expect(createUser.mock.lastCall?.[0]).toEqual({
+  expect(createUser).toHaveBeenLastCalledWith('/users', {
     username: 'Example',
-    mobileNumber: '+919876543210',
+    phoneNumber: '+919876543210',
+    deviceId: 'installation-test',
   });
-  expect(Keychain.setGenericPassword).toHaveBeenCalledTimes(1);
+  expect(
+    renderer.root.findAllByProps({ children: profile.phoneNumber }).length,
+  ).toBeGreaterThan(0);
   expect(modal()).toHaveLength(0);
   expect(save).toHaveBeenCalledTimes(1);
   expect(save).toHaveBeenLastCalledWith(
@@ -236,7 +234,6 @@ test('keeps OCR edits on cancellation and requires a successful profile before s
       }),
       jummaTimes: [expect.objectContaining({ sequence: 1 })],
     }),
-    session.accessToken,
   );
 
   await press('Save timings');
@@ -248,14 +245,13 @@ test('keeps OCR edits on cancellation and requires a successful profile before s
   );
 });
 
-test('uses the saved session after restarting and validates timings before submission', async () => {
-  jest.mocked(Keychain.getGenericPassword).mockResolvedValue({
-    username: session.user.id,
-    password: JSON.stringify(session),
-    service: 'test',
-    storage: 'keychain',
-  } as never);
+test('looks up the device on launch and skips registration for an existing user', async () => {
+  lookup.mockResolvedValueOnce({ data: { data: profile } });
   await mount();
+  expect(lookup).toHaveBeenCalledWith('/users/installation-test');
+  expect(
+    renderer.root.findAllByProps({ children: profile.username }).length,
+  ).toBeGreaterThan(0);
   await uploadAndEdit();
   const firstTime = renderer.root.findAllByType(TextInput)[0];
   await act(async () => firstTime.props.onChangeText(''));
@@ -266,11 +262,11 @@ test('uses the saved session after restarting and validates timings before submi
   await press('Save timings');
   expect(modal()).toHaveLength(0);
   expect(createUser).not.toHaveBeenCalled();
-  expect(save).toHaveBeenCalledWith(expect.anything(), session.accessToken);
+  expect(save).toHaveBeenCalledWith(expect.anything());
 });
 
-test('validates a country-coded number and blocks saving without a backend adapter', async () => {
-  await mount(false);
+test('validates a country-coded number before creating a profile', async () => {
+  await mount();
   await uploadAndEdit();
   await press('Save timings');
   await act(async () => {
@@ -286,29 +282,32 @@ test('validates a country-coded number and blocks saving without a backend adapt
     ).length,
   ).toBeGreaterThan(0);
 
-  await fillProfile();
-  await press('Create profile');
-  expect(
-    renderer.root.findAll(
-      node =>
-        node.props.children ===
-        'Profile registration is currently unavailable.',
-    ).length,
-  ).toBeGreaterThan(0);
-  expect(modal()).toHaveLength(1);
-  expect(save).not.toHaveBeenCalled();
-  expect(Keychain.setGenericPassword).not.toHaveBeenCalled();
-});
-
-test('previews the registration modal with incomplete timings in development', async () => {
-  await mount();
-  await uploadAndEdit();
-  await act(async () =>
-    renderer.root.findAllByType(TextInput)[0].props.onChangeText(''),
-  );
-  await press('Save timings');
-  expect(modal()).toHaveLength(1);
-  expect(button('Create profile').props.disabled).toBe(true);
   expect(createUser).not.toHaveBeenCalled();
   expect(save).not.toHaveBeenCalled();
+});
+
+test('retries a failed lookup without prompting an existing user to register', async () => {
+  lookup
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce({ data: { data: profile } });
+  await mount();
+  await uploadAndEdit();
+  await press('Save timings');
+  expect(lookup).toHaveBeenCalledTimes(2);
+  expect(modal()).toHaveLength(0);
+  await press('Save timings');
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(createUser).not.toHaveBeenCalled();
+});
+
+test('confirms a create acknowledgement using the same device ID', async () => {
+  await mount();
+  await uploadAndEdit();
+  await press('Save timings');
+  await fillProfile();
+  createUser.mockResolvedValueOnce({ data: { success: true } });
+  lookup.mockResolvedValueOnce({ data: { data: profile } });
+  await press('Create profile');
+  expect(lookup).toHaveBeenLastCalledWith('/users/installation-test');
+  expect(save).toHaveBeenCalledTimes(1);
 });
