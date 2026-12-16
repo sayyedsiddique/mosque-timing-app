@@ -14,7 +14,7 @@ export const API_ENDPOINTS = {
   MOSQUE: {
     NEAR_BY_MOSQUES: '/mosques/nearby',
     DRIVING_ROUTE: '/mosques/route',
-    UPLOAD_IMAGE: '/images',
+    UPLOAD_IMAGE: '/gemini-carbon/upload',
     MOSQUE_PRAYER_TIMINGS: '/mosques/prayer-times',
   },
 } as const;

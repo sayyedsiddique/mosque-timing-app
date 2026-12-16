@@ -4,7 +4,10 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import * as Keychain from 'react-native-keychain';
 import { launchImageLibrary } from 'react-native-image-picker';
 import TextRecognition from '@react-native-ml-kit/text-recognition';
-import { updateMosquePrayerTimingsApi } from '../src/api/mosqueApis/mosqueApis';
+import {
+  uploadMosqueImage,
+  updateMosquePrayerTimingsApi,
+} from '../src/api/mosqueApis/mosqueApis';
 import type { CreateUser } from '../src/api/userApis/registration';
 import { Button } from '../src/components/ui';
 import { UserRegistrationModal } from '../src/components/UserRegistrationModal';
@@ -89,7 +92,7 @@ const press = async (title: string) => {
   await act(async () => button(title).props.onPress());
 };
 
-async function uploadAndEdit() {
+async function selectPhoto() {
   const gallery = renderer.root
     .findAll(
       node =>
@@ -99,6 +102,10 @@ async function uploadAndEdit() {
     )
     .at(-1)!;
   await act(async () => gallery.props.onPress());
+}
+
+async function uploadAndEdit() {
+  await selectPhoto();
   const fields = renderer.root.findAllByType(TextInput);
   expect(fields).toHaveLength(12);
   await act(async () => {
@@ -129,10 +136,14 @@ beforeEach(() => {
   jest
     .mocked(launchImageLibrary)
     .mockResolvedValue({ assets: [{ uri: 'file:///timings.jpg' }] });
-  jest.mocked(TextRecognition.recognize).mockResolvedValue({
-    text: PRAYERS.map(({ label }) => `${label} 05:00 05:15`).join('\n'),
-    blocks: [],
-  });
+  jest.mocked(uploadMosqueImage).mockResolvedValue({
+    status: 201,
+    data: {
+      ocr: {
+        text: PRAYERS.map(({ label }) => `${label} 05:00 05:15`).join('\n'),
+      },
+    },
+  } as Awaited<ReturnType<typeof uploadMosqueImage>>);
   save.mockResolvedValue({});
 });
 
@@ -141,9 +152,53 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
+test('shows the six jamaat times from a partial Gemini upload', async () => {
+  await mount();
+  jest.mocked(uploadMosqueImage).mockResolvedValueOnce({
+    status: 201,
+    data: {
+      url: 'https://example.test/timetable.jpg',
+      ocr: {
+        status: 'partial',
+        detectedTimes: {
+          fajr: { azaan: null, jamaat: '05:25' },
+          dhuhr: { azaan: null, jamaat: '12:35' },
+          asr: { azaan: null, jamaat: '16:45' },
+          maghrib: { azaan: null, jamaat: '18:19' },
+          isha: { azaan: null, jamaat: '19:35' },
+          jumma: [{ azaan: null, jamaat: '13:10' }],
+        },
+      },
+    },
+  } as Awaited<ReturnType<typeof uploadMosqueImage>>);
+  await selectPhoto();
+  const fields = renderer.root.findAllByType(TextInput);
+  expect(
+    fields.filter((_, i) => i % 2).map(field => field.props.value),
+  ).toEqual(['05:25', '12:35', '16:45', '18:19', '19:35', '13:10']);
+});
+
+test('does not run local OCR when the upload returns no text', async () => {
+  await mount();
+  jest.mocked(uploadMosqueImage).mockResolvedValueOnce({
+    status: 201,
+    data: {},
+  } as Awaited<ReturnType<typeof uploadMosqueImage>>);
+  await selectPhoto();
+  expect(uploadMosqueImage).toHaveBeenCalledTimes(1);
+  expect(TextRecognition.recognize).not.toHaveBeenCalled();
+  expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
+});
+
 test('keeps OCR edits on cancellation and requires a successful profile before saving', async () => {
   await mount();
   await uploadAndEdit();
+  expect(uploadMosqueImage).toHaveBeenCalledTimes(1);
+  expect(uploadMosqueImage).toHaveBeenCalledWith(
+    { uri: 'file:///timings.jpg' },
+    mosque.placeId,
+  );
+  expect(TextRecognition.recognize).not.toHaveBeenCalled();
   expect(modal()).toHaveLength(0);
   await press('Save timings');
   await press('Cancel');

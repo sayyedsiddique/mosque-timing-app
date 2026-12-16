@@ -31,7 +31,7 @@ export const getNearbyMosques = async (
   }));
 };
 
-export const uploadMosqueImage = async (image: Asset) => {
+export const uploadMosqueImage = async (image: Asset, placeId: string) => {
   if (!image?.uri) {
     throw new Error('Invalid image');
   }
@@ -44,18 +44,16 @@ export const uploadMosqueImage = async (image: Asset) => {
     name: image.fileName || 'mosque-image.jpg',
   } as any);
 
-  const response = await apiInstance.post(
-    API_ENDPOINTS.MOSQUE.UPLOAD_IMAGE,
-    formData,
-    {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+  return apiInstance.post(API_ENDPOINTS.MOSQUE.UPLOAD_IMAGE, formData, {
+    // Preserve native URI file parts when Axios does not recognize RN FormData.
+    transformRequest: body => body,
+    params: {
+      placeId,
     },
-  );
-  console.log('image response ', response);
-
-  return response;
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
 };
 
 export const updateMosquePrayerTimingsApi = async (

@@ -14,12 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {
-  Asset,
-  launchCamera,
-  launchImageLibrary,
-} from 'react-native-image-picker';
-import TextRecognition from '@react-native-ml-kit/text-recognition';
+import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import Share from 'react-native-share';
 import { captureRef } from 'react-native-view-shot';
 import {
@@ -63,10 +58,6 @@ import {
 } from '../api/mosqueApis/mosqueApis';
 import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
-import { extractPrayerTimes } from '../services/geminiService';
-import { extractPrayerTimesWithOpenAI } from '../services/openAIService';
-import { recognizeImageWithOpenRouter } from '../services/openRouterService';
-
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 const previewRegistrationWithIncompleteTimings = __DEV__;
 export function MosqueDetailsScreen({ route }: Props) {
@@ -91,7 +82,6 @@ export function MosqueDetailsScreen({ route }: Props) {
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string>();
   const [isOcrLoading, setIsOcrLoading] = useState(false);
   const [ocrError, setOcrError] = useState<string>();
-  const [ocrText, setOcrText] = useState<string>();
   const [extractedTimings, setExtractedTimings] = useState<
     ExtractedPrayerTiming[]
   >([]);
@@ -107,6 +97,7 @@ export function MosqueDetailsScreen({ route }: Props) {
   const latestRefresh = useRef(refresh);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
 
+  console.log('SELECTED mosque ', mosque);
   useEffect(() => {
     latestRefresh.current = refresh;
   }, [refresh]);
@@ -114,56 +105,11 @@ export function MosqueDetailsScreen({ route }: Props) {
     setMosque(mosqueDetails);
   }, [mosqueDetails]);
 
-  const recognizeImage = async (uri: string) => {
-    setIsOcrLoading(true);
-    setOcrError(undefined);
-    setOcrText(undefined);
-    try {
-      const result = await TextRecognition.recognize(uri);
-      console.log('Extracted Text result: ', result);
-      const lines = getOcrLines(result);
-      const extractedText =
-        result.text?.trim() ?? lines.map(line => line.text).join('\n');
-      setOcrText(extractedText);
-      setExtractedTimings(applyAzaanDefaults(parsePrayerTimings(lines)));
-    } catch (error) {
-      console.error('OCR processing failed:', error);
-      setOcrError(
-        'Text recognition failed. Please try again or choose another image.',
-      );
-    } finally {
-      setIsOcrLoading(false);
-    }
-  };
-
-  const imageUploadAndGetURL = async (image: Asset) => {
-    console.log('imageUploadAndGetURL image ', image);
-    setIsOcrLoading(true);
-    try {
-      const response = await uploadMosqueImage(image);
-
-      console.log('Image upload response:', response);
-      if ([200, 201].includes(response.status)) {
-        const detectedTimes = response?.data?.ocr?.detectedTimes;
-        console.log('detectedTimes ', detectedTimes);
-      }
-
-      return response;
-    } catch (error) {
-      console.error('Image upload failed:', error);
-      throw error;
-    } finally {
-      setIsOcrLoading(false);
-    }
-  };
-
   const chooseImage = async (source: 'gallery' | 'camera') => {
     if (operationInProgress.current) return;
 
     operationInProgress.current = true;
-    setOcrError(undefined);
-    setOcrText(undefined);
-    setExtractedTimings([]);
+    let isUploading = false;
 
     try {
       const response =
@@ -171,13 +117,11 @@ export function MosqueDetailsScreen({ route }: Props) {
           ? await launchImageLibrary({
               mediaType: 'photo',
               selectionLimit: 1,
-              includeBase64: true,
               quality: 0.8,
             })
           : await launchCamera({
               mediaType: 'photo',
               saveToPhotos: false,
-              includeBase64: true,
               quality: 0.8,
             });
 
@@ -201,53 +145,75 @@ export function MosqueDetailsScreen({ route }: Props) {
       const image = response.assets?.[0];
       const uri = image?.uri;
 
-      console.log('uri ', uri);
-      if (!uri) {
+      if (!image || !uri) {
         Alert.alert(
           'Image unavailable',
           'No image URI was returned. Please try again.',
         );
         return;
       }
+      setOcrError(undefined);
+      setExtractedTimings([]);
       setImageUri(uri);
 
-      if (!image?.base64) {
-        throw new Error('Image data not available');
-      }
-
-      // const result = await extractPrayerTimes(
-      //   image.base64,
-      //   image.type || 'image/jpeg',
-      // );
-
-      // console.log('Extracted Prayer Times:', result);
-
-      const result: any = await recognizeImageWithOpenRouter(
-        image.base64,
-        image.type || 'image/jpeg',
-      );
-
-      console.log('OpenRouter Full Response:', JSON.stringify(result, null, 2));
-
-      console.log('HTTP Status:', response?.status);
-      console.log('Model:', result?.model);
-      console.log('Provider:', result?.provider);
-      console.log('Choices:', result?.choices);
-      console.log('Usage:', result?.usage);
-      console.log('Finish Reason:', result?.choices?.[0]?.finish_reason);
-      console.log('Message:', result?.choices?.[0]?.message);
-
-      setOcrText(result.text);
-
       setUploadedImageUrl(undefined);
-      const upload = await imageUploadAndGetURL(image);
+      if (!mosque?.placeId) {
+        setOcrError('Cannot upload this photo without a mosque place ID.');
+        return;
+      }
+      setIsOcrLoading(true);
+      isUploading = true;
+      const upload = await uploadMosqueImage(image, mosque.placeId);
       const url = upload.data?.imageUrl ?? upload.data?.url;
       if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
         setUploadedImageUrl(url);
       }
-      await recognizeImage(uri);
+      const ocr = upload.data?.ocr;
+      if (__DEV__) {
+        console.log('Timetable upload result', {
+          status: upload.status,
+          hasImageId: Boolean(upload.data?.imageId),
+          hasImageUrl: Boolean(url),
+          ocrStatus: ocr?.status,
+        });
+      }
+      const detected = ocr?.detectedTimes ?? ocr?.draft?.prayerTimes;
+      const rows = PRAYERS.map(({ name: prayer }) => {
+        const entry =
+          prayer === 'Jummah'
+            ? detected?.jumma?.[0]
+            : detected?.[prayer.toLowerCase()];
+        return {
+          prayer,
+          azaan: typeof entry?.azaan === 'string' ? entry.azaan.trim() : '',
+          jamaat: typeof entry?.jamaat === 'string' ? entry.jamaat.trim() : '',
+        };
+      });
+      if (rows.some(row => row.azaan || row.jamaat)) {
+        // A labeled azaan must stay in its own field even if jamaat is missing.
+        setExtractedTimings(
+          rows.map(row => (row.azaan ? row : applyAzaanDefaults([row])[0])),
+        );
+        return;
+      }
+      const text = [ocr?.text, detected].find(
+        value => typeof value === 'string' && value.trim(),
+      );
+      const timings = text ? parsePrayerTimings(getOcrLines({ text })) : [];
+      if (!timings.length) {
+        setOcrError(
+          'Photo uploaded, but no prayer times were detected. Try a clearer photo.',
+        );
+        return;
+      }
+      setExtractedTimings(applyAzaanDefaults(timings));
     } catch (error) {
-      console.error(`Image ${source} failed:`, error);
+      if (isUploading) {
+        setOcrError(
+          'Image upload failed. Please select the photo again to retry.',
+        );
+        return;
+      }
       const errorMessage =
         error instanceof Error ? error.message : String(error);
       const pickerNotLinked =
@@ -264,12 +230,13 @@ export function MosqueDetailsScreen({ route }: Props) {
           : 'Please try again.',
       );
     } finally {
+      setIsOcrLoading(false);
       operationInProgress.current = false;
     }
   };
 
   const showImageOptions = () =>
-    Alert.alert('Recognize text from image', 'Choose an image source', [
+    Alert.alert('Upload timetable image', 'Choose an image source', [
       { text: 'Choose from Gallery', onPress: () => chooseImage('gallery') },
       { text: 'Take Photo', onPress: () => chooseImage('camera') },
       { text: 'Cancel', style: 'cancel' },
@@ -279,7 +246,6 @@ export function MosqueDetailsScreen({ route }: Props) {
     setImageUri(undefined);
     setUploadedImageUrl(undefined);
     setOcrError(undefined);
-    setOcrText(undefined);
     setExtractedTimings([]);
   };
 
@@ -369,6 +335,7 @@ export function MosqueDetailsScreen({ route }: Props) {
     )
       return;
     const timings = buildPrayerTimingPayload(mosque, extractedTimings);
+    console.log('****Timings**** ', timings);
     if (!timings) {
       if (
         previewRegistrationWithIncompleteTimings &&
@@ -569,11 +536,19 @@ export function MosqueDetailsScreen({ route }: Props) {
               style={s.previewImage}
               resizeMode="contain"
             />
-            <Pressable style={s.removeBtn} onPress={removeImage}>
+            <Pressable
+              disabled={isOcrLoading}
+              style={s.removeBtn}
+              onPress={removeImage}
+            >
               <X size={16} color={colors.warning} />
               <Text style={s.removeBtnText}>Remove image</Text>
             </Pressable>
-            <Pressable style={s.changeBtn} onPress={showImageOptions}>
+            <Pressable
+              disabled={isOcrLoading}
+              style={s.changeBtn}
+              onPress={showImageOptions}
+            >
               <Upload size={14} color={colors.primary} />
               <Text style={s.changeBtnText}>Change image</Text>
             </Pressable>
@@ -582,24 +557,10 @@ export function MosqueDetailsScreen({ route }: Props) {
         {isOcrLoading ? (
           <View style={s.ocrStatus}>
             <ActivityIndicator color={colors.primary} />
-            <Text style={s.ocrDescription}>Recognizing text…</Text>
+            <Text style={s.ocrDescription}>Uploading timetable…</Text>
           </View>
         ) : null}
         {ocrError ? <Text style={s.ocrError}>{ocrError}</Text> : null}
-        {ocrText !== undefined &&
-        !isOcrLoading &&
-        extractedTimings.length === 0 ? (
-          <Text style={s.ocrDescription}>
-            No prayer names were detected. Try a clearer image or run OCR again.
-          </Text>
-        ) : null}
-        {ocrError && imageUri ? (
-          <Button
-            title="Retry OCR"
-            outline
-            onPress={() => recognizeImage(imageUri)}
-          />
-        ) : null}
         {extractedTimings.length > 0 && !isOcrLoading ? (
           <>
             <Text style={s.heading}>Review extracted timings</Text>

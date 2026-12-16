@@ -14,3 +14,12 @@ export async function loadLastProcessedLocation():Promise<Coordinates|null>{try{
 export async function saveLastProcessedLocation(location:Coordinates):Promise<void>{await AsyncStorage.setItem(LAST_PROCESSED_LOCATION,JSON.stringify(location));}
 export async function loadMosqueTimings():Promise<Record<string,{prayerTimings:PrayerTiming[];lastUpdated:string}>>{try{return JSON.parse((await AsyncStorage.getItem(TIMINGS))||'{}');}catch{return {};}}
 export async function saveMosqueTimings(placeId:string,prayerTimings:PrayerTiming[]):Promise<void>{const all=await loadMosqueTimings();all[placeId]={prayerTimings,lastUpdated:new Date().toISOString()};await AsyncStorage.setItem(TIMINGS,JSON.stringify(all));}
+
+export async function loadRozaDays(seasonId: string): Promise<unknown> {
+  const value = await AsyncStorage.getItem(`@mosque/roza/${seasonId}`);
+  return value ? JSON.parse(value) : [];
+}
+
+export async function saveRozaDays(seasonId: string, days: number[]) {
+  await AsyncStorage.setItem(`@mosque/roza/${seasonId}`, JSON.stringify(days));
+}

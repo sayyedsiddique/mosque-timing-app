@@ -16,6 +16,12 @@ import {
   Loader,
   Button,
 } from '../components/ui';
+import {
+  HomeTabSelector,
+  type HomeTab,
+} from '../components/home/HomeTabSelector';
+import { getRamazanConfig } from '../services/ramazanService';
+import { RamazanScreen } from './ramazan/RamazanScreen';
 import { MosqueCard } from '../components/MosqueCard';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
@@ -23,7 +29,7 @@ import { useAppTheme, type Palette } from '../theme';
 import { ReactQueryKeys } from '../utils/constantData';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { getNearbyMosques } from '../api/mosqueApis/mosqueApis';
-import { getLocationAddress } from '../services/reverseGeocoding';
+import { getLocationDetails } from '../services/reverseGeocoding';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -50,16 +56,17 @@ export function HomeScreen({ navigation }: Props) {
   const { latitude, longitude } = coordinates ?? {};
   const { language, radiusKm } = settings;
   const {
-    data: address,
+    data: location,
     isFetching: isFindingAddress,
     refetch: refetchAddress,
   } = useQuery({
     queryKey: ['locationAddress', latitude, longitude, language],
     queryFn: () => {
       if (latitude === undefined || longitude === undefined) return null;
-      return getLocationAddress(latitude, longitude, language);
+      return getLocationDetails(latitude, longitude, language);
     },
     enabled: Number.isFinite(latitude) && Number.isFinite(longitude),
+    placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
@@ -97,101 +104,165 @@ export function HomeScreen({ navigation }: Props) {
     }
   }, [nearbyMosques, isPlaceholderData, setMosques]);
 
+  const [tab, setTab] = useState<HomeTab>('nearby');
+  const ramazanConfig = getRamazanConfig();
+  const showRamazan = ramazanConfig.isEnabled && tab === 'ramazan';
+  useEffect(() => {
+    if (!ramazanConfig.isEnabled) setTab('nearby');
+  }, [ramazanConfig.isEnabled]);
+
+  const header = (
+    <View style={s.header}>
+      <View style={s.headerText}>
+        <Text style={s.greeting}>{t('greeting')} 👋</Text>
+        <View style={s.location}>
+          <MapPin size={13} color={colors.primary} />
+          <Text style={s.locText}>
+            {location?.address ??
+              t(isFindingAddress ? 'findingAddress' : 'addressUnavailable')}
+          </Text>
+        </View>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('notifications')}
+        onPress={() => navigation.navigate('Notifications')}
+        style={({ pressed }) => [s.alertsButton, pressed && s.pressed]}
+      >
+        <Bell size={22} color={colors.primary} />
+      </Pressable>
+    </View>
+  );
+
   return (
     <Screen>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={() => {
-              refetch();
-              if (coordinates) refetchAddress();
+      {ramazanConfig.isEnabled && (
+        <>
+          {header}
+          <HomeTabSelector
+            value={tab}
+            onChange={setTab}
+            labels={{
+              nearby: t('ramazanNearby'),
+              ramazan: t('ramazanSpecial'),
             }}
-            tintColor={colors.primary}
           />
-        }
-      >
-        <View style={s.header}>
-          <View style={s.headerText}>
-            <Text style={s.greeting}>{t('greeting')} 👋</Text>
-            <View style={s.location}>
-              <MapPin size={13} color={colors.primary} />
-              <Text style={s.locText}>
-                {address ??
-                  t(isFindingAddress ? 'findingAddress' : 'addressUnavailable')}
-              </Text>
-            </View>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('notifications')}
-            onPress={() => navigation.navigate('Notifications')}
-            style={({ pressed }) => [s.alertsButton, pressed && s.pressed]}
+        </>
+      )}
+      <View style={s.panel}>
+        <View
+          style={s.panel}
+          pointerEvents={showRamazan ? 'none' : 'auto'}
+          accessibilityElementsHidden={showRamazan}
+          importantForAccessibility={
+            showRamazan ? 'no-hide-descendants' : 'auto'
+          }
+        >
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefetching}
+                onRefresh={() => {
+                  refetch();
+                  if (coordinates) refetchAddress();
+                }}
+                tintColor={colors.primary}
+              />
+            }
           >
-            <Bell size={22} color={colors.primary} />
-          </Pressable>
-        </View>
-        <View style={s.demo}>
-          <Text style={s.demoText}>ⓘ {t('demo')}</Text>
-        </View>
-        <Card style={s.next}>
-          <View style={s.nextTop}>
-            <View>
-              <Text style={s.eyebrow}>{t('nextJamaat')}</Text>
-              <Text style={s.prayer}>Dhuhr</Text>
-            </View>
-            <Clock3 color={colors.onFilled} size={23} />
-          </View>
-          <Text style={s.time}>01:15 PM</Text>
-          <Text style={s.mosque}>
-            {notificationMosque?.name ?? t('noSource')}
-          </Text>
-          <View style={s.line} />
-          <Text style={s.foot}>
-            Demo preview. Actual Jamaat time must come from verified mosque
-            data.
-          </Text>
-        </Card>
-        <SectionTitle
-          title={`${t('nearby')} · ${t('within')} ${settings.radiusKm} KM`}
-        />
-        {isLoading ? (
-          <Loader />
-        ) : isError ? (
-          <>
-            <Empty
-              title="Could not load nearby mosques"
-              description="Check your connection and try again."
+            {!ramazanConfig.isEnabled && header}
+            {/* <View style={s.demo}>
+              <Text style={s.demoText}>ⓘ {t('demo')}</Text>
+            </View> */}
+            <Card style={s.next}>
+              <View style={s.nextTop}>
+                <View>
+                  <Text style={s.eyebrow}>{t('nextJamaat')}</Text>
+                  <Text style={s.prayer}>Dhuhr</Text>
+                </View>
+                <Clock3 color={colors.onFilled} size={23} />
+              </View>
+              <Text style={s.time}>01:15 PM</Text>
+              <Text style={s.mosque}>
+                {notificationMosque?.name ?? t('noSource')}
+              </Text>
+              <View style={s.line} />
+              <Text style={s.foot}>
+                Demo preview. Actual Jamaat time must come from verified mosque
+                data.
+              </Text>
+            </Card>
+            <SectionTitle
+              title={`${t('nearby')} · ${t('within')} ${settings.radiusKm} KM`}
             />
-            <Button title="Retry" onPress={() => void refetch()} />
-          </>
-        ) : !nearbyMosques?.length ? (
-          <Empty
-            title={t('noNearby')}
-            description="Increase the search radius in Profile."
-          />
-        ) : (
-          mosquesFilterList?.map((m, index) => (
-            <MosqueCard
-              key={m.placeId}
-              mosque={m}
-              index={index}
-              favorite={favorites.includes(m.placeId)}
-              onToggle={() => toggleFavorite(m.placeId)}
-              onPress={() =>
-                navigation.navigate('MosqueDetails', { mosqueDetails: m })
+            {isLoading ? (
+              <Loader />
+            ) : isError ? (
+              <>
+                <Empty
+                  title="Could not load nearby mosques"
+                  description="Check your connection and try again."
+                />
+                <Button
+                  title="Retry"
+                  onPress={() => {
+                    refetch();
+                  }}
+                />
+              </>
+            ) : !nearbyMosques?.length ? (
+              <Empty
+                title={t('noNearby')}
+                description="Increase the search radius in Profile."
+              />
+            ) : (
+              mosquesFilterList?.map((m, index) => (
+                <MosqueCard
+                  key={m.placeId}
+                  mosque={m}
+                  index={index}
+                  favorite={favorites.includes(m.placeId)}
+                  onToggle={() => toggleFavorite(m.placeId)}
+                  onPress={() =>
+                    navigation.navigate('MosqueDetails', { mosqueDetails: m })
+                  }
+                  t={t}
+                />
+              ))
+            )}
+          </ScrollView>
+        </View>
+        {showRamazan && (
+          <View style={s.ramazanPanel}>
+            <RamazanScreen
+              config={ramazanConfig}
+              coordinates={coordinates ?? undefined}
+              city={location?.city}
+              mosques={nearbyMosques ?? []}
+              onMosque={mosque =>
+                navigation.navigate('MosqueDetails', { mosqueDetails: mosque })
               }
-              t={t}
+              onDirections={destination =>
+                navigation.navigate('MosqueNavigation', {
+                  destination,
+                  origin: coordinates ?? null,
+                })
+              }
             />
-          ))
+          </View>
         )}
-      </ScrollView>
+      </View>
     </Screen>
   );
 }
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
+    panel: { flex: 1 },
+    ramazanPanel: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.background,
+    },
     header: {
       paddingTop: 22,
       paddingBottom: 16,

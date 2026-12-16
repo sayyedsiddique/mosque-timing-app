@@ -15,6 +15,25 @@ RCT_EXPORT_METHOD(lookup:(double)latitude
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 {
+  [self geocode:latitude longitude:longitude language:language details:NO resolve:resolve reject:reject];
+}
+
+RCT_EXPORT_METHOD(lookupDetails:(double)latitude
+                  longitude:(double)longitude
+                  language:(NSString *)language
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+{
+  [self geocode:latitude longitude:longitude language:language details:YES resolve:resolve reject:reject];
+}
+
+- (void)geocode:(double)latitude
+      longitude:(double)longitude
+      language:(NSString *)language
+       details:(BOOL)details
+       resolve:(RCTPromiseResolveBlock)resolve
+        reject:(RCTPromiseRejectBlock)reject
+{
   dispatch_async(dispatch_get_main_queue(), ^{
     CLGeocoder *geocoder = [CLGeocoder new];
     CLLocation *location = [[CLLocation alloc] initWithLatitude:latitude longitude:longitude];
@@ -43,7 +62,11 @@ RCT_EXPORT_METHOD(lookup:(double)latitude
         }
         address = [parts.array componentsJoinedByString:@", "];
       }
-      resolve(address);
+      if (details) {
+        resolve(@{@"address": address ?: [NSNull null], @"city": placemark.locality ?: [NSNull null]});
+      } else {
+        resolve(address);
+      }
     }];
   });
 }

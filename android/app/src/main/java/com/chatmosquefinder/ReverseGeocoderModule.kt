@@ -3,6 +3,7 @@ package com.chatmosquefinder
 import android.location.Address
 import android.location.Geocoder
 import android.os.Build
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -16,6 +17,15 @@ class ReverseGeocoderModule(private val context: ReactApplicationContext) :
 
   @ReactMethod
   fun lookup(latitude: Double, longitude: Double, language: String, promise: Promise) {
+    geocode(latitude, longitude, language, false, promise)
+  }
+
+  @ReactMethod
+  fun lookupDetails(latitude: Double, longitude: Double, language: String, promise: Promise) {
+    geocode(latitude, longitude, language, true, promise)
+  }
+
+  private fun geocode(latitude: Double, longitude: Double, language: String, details: Boolean, promise: Promise) {
     try {
       if (!Geocoder.isPresent()) {
         promise.resolve(null)
@@ -26,7 +36,7 @@ class ReverseGeocoderModule(private val context: ReactApplicationContext) :
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {
           override fun onGeocode(addresses: MutableList<Address>) {
-            promise.resolve(formatAddress(addresses.firstOrNull()))
+            resolveAddress(addresses.firstOrNull(), details, promise)
           }
 
           override fun onError(errorMessage: String?) {
@@ -37,10 +47,22 @@ class ReverseGeocoderModule(private val context: ReactApplicationContext) :
         // React Native invokes bridge methods off the UI thread.
         @Suppress("DEPRECATION")
         val address = geocoder.getFromLocation(latitude, longitude, 1)?.firstOrNull()
-        promise.resolve(formatAddress(address))
+        resolveAddress(address, details, promise)
       }
     } catch (error: Exception) {
       promise.reject("REVERSE_GEOCODING_FAILED", error)
+    }
+  }
+
+  private fun resolveAddress(address: Address?, details: Boolean, promise: Promise) {
+    val formatted = formatAddress(address)
+    if (details) {
+      promise.resolve(Arguments.createMap().apply {
+        putString("address", formatted)
+        putString("city", address?.locality)
+      })
+    } else {
+      promise.resolve(formatted)
     }
   }
 
