@@ -1,5 +1,4 @@
-const OPENAI_API_KEY =
-  '';
+const OPENAI_API_KEY = '';
 const OPENAI_MODEL = 'gpt-6.1-terra';
 
 const EXTRACTION_PROMPT = `
