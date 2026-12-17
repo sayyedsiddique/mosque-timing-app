@@ -45,8 +45,14 @@ export function HomeScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
-  const { favorites, settings, toggleFavorite, coordinates, travelling } =
-    useApp();
+  const {
+    favorites,
+    settings,
+    toggleFavorite,
+    coordinates,
+    travelling,
+    arrival,
+  } = useApp();
   const now = useJamaatClock();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const { latitude, longitude } = coordinates ?? {};
@@ -133,8 +139,9 @@ export function HomeScreen({ navigation }: Props) {
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
-                refreshing={isRefetching}
+                refreshing={isRefetching || !!arrival?.checking}
                 onRefresh={() => {
+                  if (travelling) arrival.check();
                   if (coordinates) refetch();
                   if (coordinates) refetchAddress();
                 }}
@@ -167,9 +174,20 @@ export function HomeScreen({ navigation }: Props) {
             <SectionTitle
               title={`${t('nearby')} · ${t('within')} ${settings.radiusKm} KM`}
             />
-            {travelling && !coordinates ? (
-              <Empty title={t('travelling')} description={t('journeyInfo')} />
-            ) : isLoading ? (
+            {travelling && (
+              <Card style={s.arrival}>
+                <Text style={s.arrivalTitle}>{t('travelling')}</Text>
+                <Text style={s.arrivalInfo}>
+                  {t(arrival.failed ? 'arrivalFailed' : 'arrivalHelp')}
+                </Text>
+                <Button
+                  disabled={arrival.checking}
+                  title={t(arrival.checking ? 'arrivalChecking' : 'arrived')}
+                  onPress={() => arrival.check(true)}
+                />
+              </Card>
+            )}
+            {travelling && !coordinates ? null : isLoading ? (
               <Loader />
             ) : isError ? (
               <>
@@ -231,6 +249,9 @@ export function HomeScreen({ navigation }: Props) {
 }
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
+    arrival: { gap: 10, marginBottom: 12 },
+    arrivalTitle: { color: colors.text, fontWeight: '700', fontSize: 15 },
+    arrivalInfo: { color: colors.muted, fontSize: 13 },
     panel: { flex: 1 },
     ramazanPanel: {
       ...StyleSheet.absoluteFill,

@@ -4,7 +4,8 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import notifee from '@notifee/react-native';
 import apiInstance from '../src/api/apiInstance';
 import { queryClient } from '../src/config/queryClient';
-import { AppProvider } from '../src/store/AppContext';
+import * as locationService from '../src/services/locationService';
+import { AppProvider, useApp } from '../src/store/AppContext';
 import { saveSettings } from '../src/services/storageService';
 import { createJourneyTracker, journeyMode } from '../src/utils/journey';
 
@@ -25,6 +26,7 @@ test('a GPS outage, inaccurate fix or short stop cannot confirm arrival', () => 
 });
 
 test('background travel cancels alarms and only fetches after five stable minutes', async () => {
+  const changes = jest.spyOn(AppState, 'addEventListener');
   const previous = AppState.currentState;
   AppState.currentState = 'active';
   const native = {
@@ -61,6 +63,11 @@ test('background travel cancels alarms and only fetches after five stable minute
     .spyOn(apiInstance, 'get')
     .mockResolvedValue(response('origin'));
   let renderer!: ReactTestRenderer;
+  let app!: ReturnType<typeof useApp>;
+  function Probe() {
+    app = useApp();
+    return null;
+  }
   const fix = async (speed: number, latitude: number) => {
     await act(async () => {
       await jest.advanceTimersByTimeAsync(60000);
@@ -78,7 +85,11 @@ test('background travel cancels alarms and only fetches after five stable minute
   };
   try {
     await act(async () => {
-      renderer = create(<AppProvider>{null}</AppProvider>);
+      renderer = create(
+        <AppProvider>
+          <Probe />
+        </AppProvider>,
+      );
     });
     await act(async () => {
       await jest.advanceTimersByTimeAsync(10);
@@ -119,6 +130,53 @@ test('background travel cancels alarms and only fetches after five stable minute
         timestamp: Date.parse('2026-12-17T13:25:00+05:30'),
       }),
     );
+
+    AppState.currentState = 'active';
+    await fix(14, 17.5);
+    const fresh = jest
+      .spyOn(locationService, 'getJourneyFix')
+      .mockImplementation(async () => ({
+        latitude: 17.6,
+        longitude: 78.4,
+        speed: 0,
+        accuracy: 130,
+        timestamp: Date.now(),
+      }));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(600000);
+    });
+    expect(fresh).toHaveBeenCalledTimes(1);
+    expect(app.travelling).toBe(true);
+    await act(async () => {
+      for (const [event, listener] of changes.mock.calls) {
+        if (event === 'change') listener('active');
+      }
+    });
+    expect(fresh).toHaveBeenCalledTimes(2);
+    expect(app.travelling).toBe(true);
+    fresh.mockRejectedValueOnce(new Error('GPS timeout'));
+    await act(async () => {
+      await app.arrival.check(true);
+    });
+    expect(app.arrival.failed).toBe(true);
+    expect(app.travelling).toBe(true);
+    get.mockClear().mockResolvedValue(response('home'));
+    notices.mockClear();
+    await act(async () => {
+      await app.arrival.check(true);
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(20);
+    });
+    expect(app.travelling).toBe(false);
+    expect(app.coordinates?.latitude).toBe(17.6);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(notices).toHaveBeenCalledWith(
+      expect.objectContaining({ id: expect.stringContaining('jamaat:home:') }),
+      expect.anything(),
+    );
+    await fix(12, 17.7);
+    expect(app.travelling).toBe(true);
   } finally {
     await act(async () => renderer?.unmount());
     delete NativeModules.JourneyLocation;
@@ -178,4 +236,42 @@ test('re-centres each fence on exit, limits local lookups and suppresses high-sp
   expect(register).toHaveBeenLastCalledWith(
     expect.objectContaining({ checkingStop: false, radiusMeters: 500 }),
   );
+});
+
+test.each([
+  [90, 45],
+  [150, 90],
+  [15, 135],
+])(
+  'indoor arrival with %im accuracy and %is updates needs ten stable minutes',
+  (accuracy, interval) => {
+    const track = createJourneyTracker();
+    const sample = (seconds: number, speed: number, precision = accuracy) => {
+      const timestamp = seconds * 1000;
+      return track(
+        { latitude: 17, longitude: 78, speed, accuracy: precision, timestamp },
+        timestamp,
+      );
+    };
+    expect(sample(0, 12, 10)).toBe('pause');
+    for (let time = 60; time < 660; time += interval)
+      expect(sample(time, 0)).not.toBe('publish');
+    expect(sample(660, 0)).toBe('publish');
+  },
+);
+
+test('no arrival on a long outage, resumed motion or a changing location', () => {
+  const track = createJourneyTracker();
+  const sample = (seconds: number, latitude: number, speed = 0) => {
+    const timestamp = seconds * 1000;
+    return track(
+      { latitude, longitude: 78, speed, accuracy: 90, timestamp },
+      timestamp,
+    );
+  };
+  expect(sample(0, 17, 12)).toBe('pause');
+  sample(60, 17);
+  expect(sample(720, 17)).not.toBe('publish');
+  for (let t = 780; t <= 1800; t += 60)
+    expect(sample(t, 17 + t / 100000, t === 1200 ? 12 : 0)).not.toBe('publish');
 });

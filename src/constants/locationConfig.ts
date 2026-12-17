@@ -18,5 +18,6 @@ export const JOURNEY_CONFIG = {
     intervalSeconds: 45,
     maxGapSeconds: 120,
   },
+  recovery: { minutes: 10, maxAccuracyMeters: 200, maxGapSeconds: 180 },
   maxAccuracyMeters: 100,
 } as const;

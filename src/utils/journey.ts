@@ -29,17 +29,43 @@ export function createJourneyTracker(setFence?: (fence: Fence) => void) {
   let stop: Fix | undefined;
   let fence: Fence | undefined;
   let travelling = false;
-  return (fix: Fix, now = Date.now()) => {
+  let indoorAnchor: Fix | undefined;
+  let lastSample = -Infinity;
+  return (fix: Fix, now = Date.now(), manual = false) => {
     const accuracy = fix.accuracy ?? 0;
     if (
       ![fix.latitude, fix.longitude, fix.timestamp, accuracy].every(
         Number.isFinite,
       ) ||
       accuracy < 0 ||
-      accuracy > config.maxAccuracyMeters ||
+      Math.abs(fix.latitude) > 90 ||
+      Math.abs(fix.longitude) > 180 ||
       Math.abs(now - fix.timestamp) > 60000 ||
-      (previous && previous.timestamp >= fix.timestamp)
+      (manual ? fix.timestamp < lastSample : fix.timestamp <= lastSample)
     )
+      return 'wait';
+
+    // Indoor fixes can corroborate a stop without changing normal fence accuracy.
+    const moving = fix.speed != null && fix.speed * 3.6 > config.walking.maxKmh;
+    if (moving) {
+      indoorAnchor = undefined;
+      stop = undefined;
+    }
+    if ((manual && moving) || accuracy > config.recovery.maxAccuracyMeters)
+      return 'wait';
+    if (travelling && !moving) {
+      if (
+        !indoorAnchor ||
+        fix.timestamp - lastSample > config.recovery.maxGapSeconds * 1000 ||
+        metres(indoorAnchor, fix) > config.stop.radiusMeters
+      )
+        indoorAnchor = fix;
+    }
+    lastSample = fix.timestamp;
+    const recovered =
+      indoorAnchor &&
+      fix.timestamp - indoorAnchor.timestamp >= config.recovery.minutes * 60000;
+    if (!manual && !recovered && accuracy > config.maxAccuracyMeters)
       return 'wait';
 
     const elapsed = previous ? fix.timestamp - previous.timestamp : Infinity;
@@ -48,15 +74,18 @@ export function createJourneyTracker(setFence?: (fence: Fence) => void) {
       elapsed >= 5000 && distance > accuracy + (previous?.accuracy ?? 0)
         ? (distance * 3600) / elapsed
         : 0;
-    const mode = journeyMode(
-      fix.speed != null && fix.speed >= 0 ? fix.speed * 3.6 : inferred,
-    );
+    const mode = manual
+      ? 'walking'
+      : journeyMode(
+          fix.speed != null && fix.speed >= 0 ? fix.speed * 3.6 : inferred,
+        );
     previous = fix;
 
     const exit = fence && metres(fence, fix) >= fence.radiusMeters;
     const changed = !fence || fence.mode !== mode;
     const wasTravelling = travelling;
     if (mode !== 'walking') {
+      indoorAnchor = undefined;
       travelling = true;
       stop = undefined;
     } else if (travelling) {
@@ -69,9 +98,11 @@ export function createJourneyTracker(setFence?: (fence: Fence) => void) {
       )
         stop = fix;
       if (
-        stop &&
-        fix.timestamp - stop.timestamp >= config.stop.minutes * 60000
+        manual ||
+        recovered ||
+        (stop && fix.timestamp - stop.timestamp >= config.stop.minutes * 60000)
       ) {
+        indoorAnchor = undefined;
         travelling = false;
         stop = undefined;
       }

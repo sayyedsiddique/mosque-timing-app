@@ -1,6 +1,10 @@
 import {Language} from '../types';
 export const STRINGS:Record<Language,Record<string,string>>={
 en:{
+    arrived: 'I’ve arrived',
+    arrivalChecking: 'Checking location…',
+    arrivalHelp: 'Already stopped? Confirm your arrival to refresh nearby mosques and resume reminders.',
+    arrivalFailed: 'Couldn’t confirm your location. Stand still near a window and try again.',
     nativeLanguage: 'English',
     radiusUnit: '{n} KM',
     locationAccess: 'Location permission',
@@ -65,6 +69,10 @@ en:{
     ramazanKm: "{distance} km",
 profileSubtitle:'Manage your account and app settings',notificationHeading:'Notifications',appearance:'Appearance',journey:'Travel detection',journeyInfo:'Use precise location in the background to pause reminders during travel. Share location for nearby searches at walking and local travel boundaries. Resume reminders after 5 minutes in one place. May use more battery.',travelling:'Reminders paused during travel',dark:'Dark',light:'Light','reminderOn':'On in app','reminderOff':'Off in app','reminderPhoneStatus':'Phone notification settings','reminderPermission-checking':'Checking…','reminderPermission-allowed':'Allowed','reminderPermission-requestable':'Permission required','reminderPermission-blocked':'Notifications blocked','reminderPermission-exact-alarm':'Exact alarm access required','reminderPermission-channel-blocked':'Jamaat reminder channel is off','reminderPermission-unavailable':'Could not check notification settings','reminderAllow':'Allow notifications','reminderOpenSettings':'Open notification settings','reminderOpenAlarms':'Open Alarms & reminders','reminderRetry':'Check again',home:'Home',favorites:'Favorites',notifications:'Alerts',profile:'Profile',greeting:'Assalamu Alaikum',findingAddress:'Finding your address…',addressUnavailable:'Address unavailable',nearby:'Nearby mosques',within:'Within',nextJamaat:'Next Jamaat',viewTimings:'View timings',verified:'Verified timings',unverified:'Pending verification',unavailable:'Timings unavailable',details:'Masjid Overview',azaan:'Azaan',jamaat:'Jamaat',noFavorites:'No favorite mosques yet',noNearby:'No mosques found in this radius',settings:'Preferences',language:'Language',radius:'Search radius',reminders:'Jamaat reminders',demo:'Demo data · Not live mosque information',updated:'Last updated',source:'Notification mosque',noSource:'No nearby mosque available for reminders',favorite:'Add to favorites',removeFavorite:'Remove favorite'},
 hi:{
+    arrived: 'मैं पहुँच गया हूँ',
+    arrivalChecking: 'लोकेशन जाँची जा रही है…',
+    arrivalHelp: 'रुक गए हैं? नज़दीकी मस्जिदें और रिमाइंडर अपडेट करने के लिए पुष्टि करें।',
+    arrivalFailed: 'लोकेशन की पुष्टि नहीं हुई। खिड़की के पास रुककर फिर कोशिश करें।',
     nativeLanguage: 'हिन्दी',
     radiusUnit: '{n} किमी',
     locationAccess: 'लोकेशन की अनुमति',
@@ -129,6 +137,10 @@ hi:{
     ramazanKm: "{distance} किमी",
 profileSubtitle:'अपना खाता और ऐप सेटिंग्स संभालें',notificationHeading:'नोटिफ़िकेशन',appearance:'दिखावट',journey:'सफ़र की पहचान',journeyInfo:'सफ़र में रिमाइंडर रोकने के लिए बैकग्राउंड में सटीक लोकेशन इस्तेमाल करें। पैदल और स्थानीय सफ़र में सीमा पार करने पर मस्जिदें खोजने के लिए लोकेशन भेजें। 5 मिनट रुकने पर रिमाइंडर फिर चालू होंगे। बैटरी ज़्यादा लग सकती है।',travelling:'सफ़र में रिमाइंडर रुके हैं',dark:'डार्क',light:'लाइट','reminderOn':'ऐप में चालू','reminderOff':'ऐप में बंद','reminderPhoneStatus':'फ़ोन की नोटिफ़िकेशन सेटिंग','reminderPermission-checking':'जाँच जारी है…','reminderPermission-allowed':'अनुमति है','reminderPermission-requestable':'अनुमति चाहिए','reminderPermission-blocked':'नोटिफ़िकेशन बंद हैं','reminderPermission-exact-alarm':'सटीक अलार्म की अनुमति चाहिए','reminderPermission-channel-blocked':'जमात रिमाइंडर चैनल बंद है','reminderPermission-unavailable':'नोटिफ़िकेशन सेटिंग की जाँच नहीं हो सकी','reminderAllow':'नोटिफ़िकेशन की अनुमति दें','reminderOpenSettings':'नोटिफ़िकेशन सेटिंग खोलें','reminderOpenAlarms':'अलार्म और रिमाइंडर खोलें','reminderRetry':'फिर से जाँचें',home:'होम',favorites:'पसंदीदा',notifications:'अलर्ट',profile:'प्रोफ़ाइल',greeting:'अस्सलामु अलैकुम',findingAddress:'आपका पता खोज रहे हैं…',addressUnavailable:'पता उपलब्ध नहीं है',nearby:'नज़दीकी मस्जिदें',within:'दायरा',nextJamaat:'अगली जमात',viewTimings:'नमाज़ का समय देखें',verified:'सत्यापित समय',unverified:'जांच बाकी',unavailable:'समय उपलब्ध नहीं',details:'मस्जिद की जानकारी',azaan:'अज़ान',jamaat:'जमात',noFavorites:'अभी कोई पसंदीदा मस्जिद नहीं',noNearby:'इस दायरे में मस्जिद नहीं मिली',settings:'सेटिंग्स',language:'भाषा',radius:'सर्च का दायरा',reminders:'जमात रिमाइंडर',demo:'डेमो डेटा · असली मस्जिद की जानकारी नहीं',updated:'आखिरी अपडेट',source:'रिमाइंडर वाली मस्जिद',noSource:'रिमाइंडर के लिए कोई नज़दीकी मस्जिद उपलब्ध नहीं',favorite:'पसंदीदा में जोड़ें',removeFavorite:'पसंदीदा से हटाएं'},
 ur:{
+    arrived: 'میں پہنچ گیا ہوں',
+    arrivalChecking: 'مقام چیک ہو رہا ہے…',
+    arrivalHelp: 'رک گئے ہیں؟ قریبی مساجد اور یاد دہانیاں اپ ڈیٹ کرنے کے لیے تصدیق کریں۔',
+    arrivalFailed: 'مقام کی تصدیق نہیں ہوئی۔ کھڑکی کے پاس رک کر دوبارہ کوشش کریں۔',
     nativeLanguage: 'اردو',
     radiusUnit: '{n} کلومیٹر',
     locationAccess: 'مقام کی اجازت',

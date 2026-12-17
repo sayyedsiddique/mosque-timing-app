@@ -58,6 +58,27 @@ export async function requestLocationPermission(): Promise<boolean> {
   );
 }
 
+export function getJourneyFix(): Promise<import('../utils/journey').Fix> {
+  return new Promise((resolve, reject) => {
+    Geolocation.getCurrentPosition(
+      ({ coords, timestamp }) => {
+        const { latitude, longitude, speed, accuracy } = coords;
+        if (
+          !Number.isFinite(accuracy) ||
+          !Number.isFinite(timestamp) ||
+          Math.abs(Date.now() - timestamp) > 60000
+        ) {
+          reject(new Error('No fresh location'));
+          return;
+        }
+        resolve({ latitude, longitude, speed, accuracy, timestamp });
+      },
+      reject,
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
+    );
+  });
+}
+
 export function getCurrentLocation(): Promise<Coordinates> {
   return new Promise((resolve, reject) => {
     Geolocation.getCurrentPosition(

@@ -9,7 +9,10 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { useJourneyLocation } from '../hooks/useJourneyLocation';
+import {
+  useJourneyLocation,
+  useArrivalRecovery,
+} from '../hooks/useJourneyLocation';
 import { createJourneyTracker, type Fix } from '../utils/journey';
 import {
   Alert,
@@ -62,6 +65,7 @@ type Ctx = {
   toggleNotifications: (enabled: boolean) => void;
   toggleJourneyMonitoring: (enabled: boolean) => void;
   travelling: boolean;
+  arrival: ReturnType<typeof useArrivalRecovery>;
   notificationPermission: ReturnType<typeof useJamaatPermission>['permission'];
   manageNotificationPermission: () => Promise<void>;
   notificationMosque: Mosque | null;
@@ -158,8 +162,9 @@ export function AppProvider({
     [monitor],
   );
   const onFix = useCallback(
-    (fix: Fix) => {
-      switch (track(fix)) {
+    (fix: Fix, manual = false) => {
+      const action = track(fix, Date.now(), manual);
+      switch (action) {
         case 'local':
           setLocalLookup({ latitude: fix.latitude, longitude: fix.longitude });
           break;
@@ -177,11 +182,13 @@ export function AppProvider({
           setTravelling(false);
           break;
       }
+      return action;
     },
     [track],
   );
   useJourneyLocation(monitor, onFix, failed);
   const paused = monitor && travelling === true;
+  const arrival = useArrivalRecovery(paused, onFix);
   const waitingForFix = monitor && travelling === null;
   useEffect(() => {
     if (!monitor) {
@@ -448,6 +455,7 @@ export function AppProvider({
       locationPermissionEnabled,
       coordinates: nearbyLocation,
       travelling: paused,
+      arrival,
       allowLocation,
       openLocationSettings,
     }),
@@ -473,6 +481,7 @@ export function AppProvider({
       locationError,
       locationPermissionEnabled,
       nearbyLocation,
+      arrival,
       paused,
       allowLocation,
       openLocationSettings,
