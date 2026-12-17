@@ -34,6 +34,8 @@ export type AppSettings = {
   language: Language;
   radiusKm: number;
   notificationsEnabled: boolean;
+  jamaatEnabled?: boolean;
+  journeyMonitoring?: boolean;
 };
 export interface NearbyMosqueParams {
   lat: number;

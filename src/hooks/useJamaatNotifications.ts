@@ -7,6 +7,7 @@ import type { Mosque } from '../types';
 export function useJamaatNotifications(
   source: { mosque: Mosque | null } | undefined,
   permissionAllowed: boolean,
+  masterOff = false,
 ): void {
   useEffect(() => {
     if (!source) return;
@@ -15,7 +16,7 @@ export function useJamaatNotifications(
     let rollover: ReturnType<typeof setTimeout> | undefined;
     const reconcile = () => {
       clearTimeout(rollover);
-      updateMosqueNotifications(mosque).catch(error => {
+      updateMosqueNotifications(mosque, masterOff).catch(error => {
         console.warn('[Jamaat] Could not reconcile reminders.', error);
       });
       if (
@@ -38,5 +39,5 @@ export function useJamaatNotifications(
       clearTimeout(rollover);
       subscription.remove();
     };
-  }, [source, permissionAllowed]);
+  }, [source, permissionAllowed, masterOff]);
 }

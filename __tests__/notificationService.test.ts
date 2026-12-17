@@ -229,3 +229,12 @@ test('handles a reminder on the previous calendar day', async () => {
     timestamp: new Date(2026, 10, 30, 23, 57).getTime(),
   });
 });
+
+test('only the master switch clears other scheduled app notifications', async () => {
+  triggers.add('another-feature');
+  await updateMosqueNotifications(mosque);
+  await updateMosqueNotifications(null);
+  expect([...triggers]).toEqual(['another-feature']);
+  await updateMosqueNotifications(null, true);
+  expect(triggers.size).toBe(0);
+});

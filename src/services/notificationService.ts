@@ -131,12 +131,18 @@ let revision = 0;
 
 export function updateMosqueNotifications(
   mosque: Mosque | null,
+  masterOff = false,
 ): Promise<void> {
   const request = ++revision;
   const next = pending.then(async () => {
     if (request !== revision) return;
 
     const pendingIds = await notifee.getTriggerNotificationIds();
+    if (masterOff) {
+      if (pendingIds.length) await notifee.cancelTriggerNotifications(pendingIds);
+      await AsyncStorage.removeItem(SCHEDULE_KEY);
+      return;
+    }
     const existing = pendingIds.filter(id => id.startsWith(PREFIX));
     // Leave room for other features' triggers under the conservative app-wide limit.
     const available = Math.max(0, 50 - (pendingIds.length - existing.length));

@@ -1,6 +1,6 @@
 import { queryClient } from '../src/config/queryClient';
 import React from 'react';
-import { AppState, Linking, Switch, Text } from 'react-native';
+import { AppState, Switch, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import notifee, { AuthorizationStatus } from '@notifee/react-native';
 import { ProfileScreen } from '../src/screens/ProfileScreen';
@@ -46,23 +46,42 @@ test('asks for permission with an empty mosque list and shows the saved toggle s
 
   expect(native.requestPermission).toHaveBeenCalledTimes(1);
   expect(native.createTriggerNotification).not.toHaveBeenCalled();
-  expect(labels()).toEqual(expect.arrayContaining(['On in app', 'Allowed']));
-
-  await act(async () => {
-    renderer.root.findByType(Switch).props.onValueChange(false);
+  const control = (label: string) =>
+    renderer.root
+      .findAllByType(Switch)
+      .find(node => node.props.accessibilityLabel === label)!.props;
+  const change = async (label: string, enabled: boolean) => {
+    await act(async () => {
+      control(label).onValueChange(enabled);
+    });
+  };
+  expect(control('Notifications').value).toBe(true);
+  expect(control('Jamaat reminders').value).toBe(true);
+  expect(labels()).not.toContain('Open notification settings');
+  await change('Jamaat reminders', false);
+  expect(await loadSettings()).toMatchObject({
+    notificationsEnabled: true,
+    jamaatEnabled: false,
   });
-  expect(labels()).toEqual(expect.arrayContaining(['Off in app', 'Allowed']));
-  expect(await loadSettings()).toMatchObject({ notificationsEnabled: false });
-  const [settingsButton] = renderer.root.findAll(
-    node =>
-      node.props.accessibilityLabel === 'Open notification settings' &&
-      typeof node.props.onPress === 'function',
+  await change('Notifications', false);
+  expect(control('Jamaat reminders').disabled).toBe(true);
+  expect(control('Travel detection').disabled).toBe(true);
+  expect(await loadSettings()).toMatchObject({
+    notificationsEnabled: false,
+    jamaatEnabled: false,
+  });
+  await change('Notifications', true);
+  expect(control('Jamaat reminders').disabled).toBe(false);
+  expect(control('Jamaat reminders').value).toBe(false);
+  await change('Jamaat reminders', true);
+  expect(native.createTriggerNotification).not.toHaveBeenCalled();
+  await change('Notifications', false);
+  native.getNotificationSettings.mockResolvedValue(
+    status(AuthorizationStatus.DENIED),
   );
-  const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
-  await act(async () => {
-    await settingsButton!.props.onPress();
-  });
-  expect(openSettings).toHaveBeenCalledTimes(1);
-  openSettings.mockRestore();
+  await change('Notifications', true);
+  expect(labels()).toContain('Notifications blocked');
+  expect(control('Notifications').value).toBe(false);
+  expect(control('Travel detection').disabled).toBe(true);
   await act(async () => renderer.unmount());
 });

@@ -45,7 +45,8 @@ export function HomeScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
-  const { favorites, settings, toggleFavorite, coordinates } = useApp();
+  const { favorites, settings, toggleFavorite, coordinates, travelling } =
+    useApp();
   const now = useJamaatClock();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const { latitude, longitude } = coordinates ?? {};
@@ -134,7 +135,7 @@ export function HomeScreen({ navigation }: Props) {
               <RefreshControl
                 refreshing={isRefetching}
                 onRefresh={() => {
-                  refetch();
+                  if (coordinates) refetch();
                   if (coordinates) refetchAddress();
                 }}
                 tintColor={colors.primary}
@@ -166,7 +167,9 @@ export function HomeScreen({ navigation }: Props) {
             <SectionTitle
               title={`${t('nearby')} · ${t('within')} ${settings.radiusKm} KM`}
             />
-            {isLoading ? (
+            {travelling && !coordinates ? (
+              <Empty title={t('travelling')} description={t('journeyInfo')} />
+            ) : isLoading ? (
               <Loader />
             ) : isError ? (
               <>

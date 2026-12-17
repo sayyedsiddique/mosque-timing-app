@@ -1,6 +1,16 @@
 import {Language} from '../types';
 export const STRINGS:Record<Language,Record<string,string>>={
 en:{
+    nativeLanguage: 'English',
+    radiusUnit: '{n} KM',
+    locationAccess: 'Location permission',
+    accessOn: 'Enabled',
+    accessOff: 'Not enabled',
+    notificationInfo: 'Enable or disable app notifications.',
+    jamaatInfo: 'Notify 5 minutes before Jamaat time.',
+    travelSummary: 'Pauses reminders during travel and updates them when you settle in a new area.',
+    travelContinue: 'Continue',
+    travelCancel: 'Cancel',
     ramazanNearby: "Nearby Mosques",
     ramazanSpecial: "Ramazan Special",
     ramazanMubarak: "Ramazan Mubarak",
@@ -53,8 +63,18 @@ en:{
     ramazanTrackerError: "Could not load or save your tracker.",
     ramazanTrackerPrivate: "Kept on this device",
     ramazanKm: "{distance} km",
-appearance:'Appearance',dark:'Dark',light:'Light','reminderOn':'On in app','reminderOff':'Off in app','reminderPhoneStatus':'Phone notification settings','reminderPermission-checking':'Checking…','reminderPermission-allowed':'Allowed','reminderPermission-requestable':'Permission required','reminderPermission-blocked':'Notifications blocked','reminderPermission-exact-alarm':'Exact alarm access required','reminderPermission-channel-blocked':'Jamaat reminder channel is off','reminderPermission-unavailable':'Could not check notification settings','reminderAllow':'Allow notifications','reminderOpenSettings':'Open notification settings','reminderOpenAlarms':'Open Alarms & reminders','reminderRetry':'Check again',home:'Home',favorites:'Favorites',notifications:'Alerts',profile:'Profile',greeting:'Assalamu Alaikum',findingAddress:'Finding your address…',addressUnavailable:'Address unavailable',nearby:'Nearby mosques',within:'Within',nextJamaat:'Next Jamaat',viewTimings:'View timings',verified:'Verified timings',unverified:'Pending verification',unavailable:'Timings unavailable',details:'Masjid Overview',azaan:'Azaan',jamaat:'Jamaat',noFavorites:'No favorite mosques yet',noNearby:'No mosques found in this radius',settings:'Preferences',language:'Language',radius:'Search radius',reminders:'Jamaat reminders',demo:'Demo data · Not live mosque information',updated:'Last updated',source:'Notification mosque',noSource:'No nearby mosque available for reminders',favorite:'Add to favorites',removeFavorite:'Remove favorite'},
+profileSubtitle:'Manage your account and app settings',notificationHeading:'Notifications',appearance:'Appearance',journey:'Travel detection',journeyInfo:'Use precise location in the background to pause reminders during travel. Share location for nearby searches at walking and local travel boundaries. Resume reminders after 5 minutes in one place. May use more battery.',travelling:'Reminders paused during travel',dark:'Dark',light:'Light','reminderOn':'On in app','reminderOff':'Off in app','reminderPhoneStatus':'Phone notification settings','reminderPermission-checking':'Checking…','reminderPermission-allowed':'Allowed','reminderPermission-requestable':'Permission required','reminderPermission-blocked':'Notifications blocked','reminderPermission-exact-alarm':'Exact alarm access required','reminderPermission-channel-blocked':'Jamaat reminder channel is off','reminderPermission-unavailable':'Could not check notification settings','reminderAllow':'Allow notifications','reminderOpenSettings':'Open notification settings','reminderOpenAlarms':'Open Alarms & reminders','reminderRetry':'Check again',home:'Home',favorites:'Favorites',notifications:'Alerts',profile:'Profile',greeting:'Assalamu Alaikum',findingAddress:'Finding your address…',addressUnavailable:'Address unavailable',nearby:'Nearby mosques',within:'Within',nextJamaat:'Next Jamaat',viewTimings:'View timings',verified:'Verified timings',unverified:'Pending verification',unavailable:'Timings unavailable',details:'Masjid Overview',azaan:'Azaan',jamaat:'Jamaat',noFavorites:'No favorite mosques yet',noNearby:'No mosques found in this radius',settings:'Preferences',language:'Language',radius:'Search radius',reminders:'Jamaat reminders',demo:'Demo data · Not live mosque information',updated:'Last updated',source:'Notification mosque',noSource:'No nearby mosque available for reminders',favorite:'Add to favorites',removeFavorite:'Remove favorite'},
 hi:{
+    nativeLanguage: 'हिन्दी',
+    radiusUnit: '{n} किमी',
+    locationAccess: 'लोकेशन की अनुमति',
+    accessOn: 'अनुमति है',
+    accessOff: 'अनुमति नहीं है',
+    notificationInfo: 'ऐप के नोटिफ़िकेशन चालू या बंद करें।',
+    jamaatInfo: 'जमात से 5 मिनट पहले याद दिलाएँ।',
+    travelSummary: 'सफ़र में रिमाइंडर रुकते हैं और नई जगह पर ठहरने पर अपडेट होते हैं।',
+    travelContinue: 'जारी रखें',
+    travelCancel: 'रद्द करें',
     ramazanNearby: "आस-पास की मस्जिदें",
     ramazanSpecial: "रमज़ान विशेष",
     ramazanMubarak: "रमज़ान मुबारक",
@@ -107,8 +127,18 @@ hi:{
     ramazanTrackerError: "रोज़ा ट्रैकर लोड या सेव नहीं हो सका।",
     ramazanTrackerPrivate: "इस डिवाइस पर सहेजा जाता है",
     ramazanKm: "{distance} किमी",
-appearance:'दिखावट',dark:'डार्क',light:'लाइट','reminderOn':'ऐप में चालू','reminderOff':'ऐप में बंद','reminderPhoneStatus':'फ़ोन की नोटिफ़िकेशन सेटिंग','reminderPermission-checking':'जाँच जारी है…','reminderPermission-allowed':'अनुमति है','reminderPermission-requestable':'अनुमति चाहिए','reminderPermission-blocked':'नोटिफ़िकेशन बंद हैं','reminderPermission-exact-alarm':'सटीक अलार्म की अनुमति चाहिए','reminderPermission-channel-blocked':'जमात रिमाइंडर चैनल बंद है','reminderPermission-unavailable':'नोटिफ़िकेशन सेटिंग की जाँच नहीं हो सकी','reminderAllow':'नोटिफ़िकेशन की अनुमति दें','reminderOpenSettings':'नोटिफ़िकेशन सेटिंग खोलें','reminderOpenAlarms':'अलार्म और रिमाइंडर खोलें','reminderRetry':'फिर से जाँचें',home:'होम',favorites:'पसंदीदा',notifications:'अलर्ट',profile:'प्रोफ़ाइल',greeting:'अस्सलामु अलैकुम',findingAddress:'आपका पता खोज रहे हैं…',addressUnavailable:'पता उपलब्ध नहीं है',nearby:'नज़दीकी मस्जिदें',within:'दायरा',nextJamaat:'अगली जमात',viewTimings:'नमाज़ का समय देखें',verified:'सत्यापित समय',unverified:'जांच बाकी',unavailable:'समय उपलब्ध नहीं',details:'मस्जिद की जानकारी',azaan:'अज़ान',jamaat:'जमात',noFavorites:'अभी कोई पसंदीदा मस्जिद नहीं',noNearby:'इस दायरे में मस्जिद नहीं मिली',settings:'सेटिंग्स',language:'भाषा',radius:'सर्च का दायरा',reminders:'जमात रिमाइंडर',demo:'डेमो डेटा · असली मस्जिद की जानकारी नहीं',updated:'आखिरी अपडेट',source:'रिमाइंडर वाली मस्जिद',noSource:'रिमाइंडर के लिए कोई नज़दीकी मस्जिद उपलब्ध नहीं',favorite:'पसंदीदा में जोड़ें',removeFavorite:'पसंदीदा से हटाएं'},
+profileSubtitle:'अपना खाता और ऐप सेटिंग्स संभालें',notificationHeading:'नोटिफ़िकेशन',appearance:'दिखावट',journey:'सफ़र की पहचान',journeyInfo:'सफ़र में रिमाइंडर रोकने के लिए बैकग्राउंड में सटीक लोकेशन इस्तेमाल करें। पैदल और स्थानीय सफ़र में सीमा पार करने पर मस्जिदें खोजने के लिए लोकेशन भेजें। 5 मिनट रुकने पर रिमाइंडर फिर चालू होंगे। बैटरी ज़्यादा लग सकती है।',travelling:'सफ़र में रिमाइंडर रुके हैं',dark:'डार्क',light:'लाइट','reminderOn':'ऐप में चालू','reminderOff':'ऐप में बंद','reminderPhoneStatus':'फ़ोन की नोटिफ़िकेशन सेटिंग','reminderPermission-checking':'जाँच जारी है…','reminderPermission-allowed':'अनुमति है','reminderPermission-requestable':'अनुमति चाहिए','reminderPermission-blocked':'नोटिफ़िकेशन बंद हैं','reminderPermission-exact-alarm':'सटीक अलार्म की अनुमति चाहिए','reminderPermission-channel-blocked':'जमात रिमाइंडर चैनल बंद है','reminderPermission-unavailable':'नोटिफ़िकेशन सेटिंग की जाँच नहीं हो सकी','reminderAllow':'नोटिफ़िकेशन की अनुमति दें','reminderOpenSettings':'नोटिफ़िकेशन सेटिंग खोलें','reminderOpenAlarms':'अलार्म और रिमाइंडर खोलें','reminderRetry':'फिर से जाँचें',home:'होम',favorites:'पसंदीदा',notifications:'अलर्ट',profile:'प्रोफ़ाइल',greeting:'अस्सलामु अलैकुम',findingAddress:'आपका पता खोज रहे हैं…',addressUnavailable:'पता उपलब्ध नहीं है',nearby:'नज़दीकी मस्जिदें',within:'दायरा',nextJamaat:'अगली जमात',viewTimings:'नमाज़ का समय देखें',verified:'सत्यापित समय',unverified:'जांच बाकी',unavailable:'समय उपलब्ध नहीं',details:'मस्जिद की जानकारी',azaan:'अज़ान',jamaat:'जमात',noFavorites:'अभी कोई पसंदीदा मस्जिद नहीं',noNearby:'इस दायरे में मस्जिद नहीं मिली',settings:'सेटिंग्स',language:'भाषा',radius:'सर्च का दायरा',reminders:'जमात रिमाइंडर',demo:'डेमो डेटा · असली मस्जिद की जानकारी नहीं',updated:'आखिरी अपडेट',source:'रिमाइंडर वाली मस्जिद',noSource:'रिमाइंडर के लिए कोई नज़दीकी मस्जिद उपलब्ध नहीं',favorite:'पसंदीदा में जोड़ें',removeFavorite:'पसंदीदा से हटाएं'},
 ur:{
+    nativeLanguage: 'اردو',
+    radiusUnit: '{n} کلومیٹر',
+    locationAccess: 'مقام کی اجازت',
+    accessOn: 'اجازت ہے',
+    accessOff: 'اجازت نہیں ہے',
+    notificationInfo: 'ایپ کی اطلاعات آن یا آف کریں۔',
+    jamaatInfo: 'جماعت سے 5 منٹ پہلے یاد دلائیں۔',
+    travelSummary: 'سفر میں یاد دہانیاں رک جاتی ہیں اور نئی جگہ ٹھہرنے پر اپ ڈیٹ ہوتی ہیں۔',
+    travelContinue: 'جاری رکھیں',
+    travelCancel: 'منسوخ کریں',
     ramazanNearby: "قریبی مساجد",
     ramazanSpecial: "رمضان خصوصی",
     ramazanMubarak: "رمضان مبارک",
@@ -161,7 +191,7 @@ ur:{
     ramazanTrackerError: "روزہ ٹریکر لوڈ یا محفوظ نہیں ہو سکا۔",
     ramazanTrackerPrivate: "اس ڈیوائس پر محفوظ",
     ramazanKm: "{distance} کلومیٹر",
-appearance:'ظاہری شکل',dark:'ڈارک',light:'لائٹ','reminderOn':'ایپ میں آن','reminderOff':'ایپ میں آف','reminderPhoneStatus':'فون کی نوٹیفکیشن سیٹنگز','reminderPermission-checking':'جانچ جاری ہے…','reminderPermission-allowed':'اجازت ہے','reminderPermission-requestable':'اجازت درکار ہے','reminderPermission-blocked':'نوٹیفکیشن بند ہیں','reminderPermission-exact-alarm':'درست وقت کے الارم کی اجازت درکار ہے','reminderPermission-channel-blocked':'جماعت یاددہانی چینل بند ہے','reminderPermission-unavailable':'نوٹیفکیشن سیٹنگز کی جانچ نہیں ہو سکی','reminderAllow':'نوٹیفکیشن کی اجازت دیں','reminderOpenSettings':'نوٹیفکیشن سیٹنگز کھولیں','reminderOpenAlarms':'الارم اور یاددہانیاں کھولیں','reminderRetry':'دوبارہ جانچیں',home:'ہوم',favorites:'پسندیدہ',notifications:'الرٹس',profile:'پروفائل',greeting:'السلام علیکم',findingAddress:'آپ کا پتہ تلاش ہو رہا ہے…',addressUnavailable:'پتہ دستیاب نہیں ہے',nearby:'قریبی مساجد',within:'حد',nextJamaat:'اگلی جماعت',viewTimings:'اوقات دیکھیں',verified:'تصدیق شدہ اوقات',unverified:'تصدیق باقی ہے',unavailable:'اوقات دستیاب نہیں',details:'مسجد کی تفصیل',azaan:'اذان',jamaat:'جماعت',noFavorites:'ابھی کوئی پسندیدہ مسجد نہیں',noNearby:'اس حد میں مسجد نہیں ملی',settings:'ترتیبات',language:'زبان',radius:'تلاش کا دائرہ',reminders:'جماعت یاددہانی',demo:'ڈیمو ڈیٹا · حقیقی مسجد کی معلومات نہیں',updated:'آخری اپ ڈیٹ',source:'یاددہانی والی مسجد',noSource:'یاددہانی کے لیے کوئی قریبی مسجد دستیاب نہیں',favorite:'پسندیدہ میں شامل کریں',removeFavorite:'پسندیدہ سے ہٹائیں'}
+profileSubtitle:'اپنے اکاؤنٹ اور ایپ کی ترتیبات بدلیں',notificationHeading:'اطلاعات',appearance:'ظاہری شکل',journey:'سفر کی شناخت',journeyInfo:'سفر میں یاد دہانی روکنے کے لیے پس منظر میں درست مقام استعمال کریں۔ پیدل اور مقامی سفر میں حد پار کرنے پر مساجد تلاش کرنے کے لیے مقام بھیجیں۔ 5 منٹ رکنے پر یاد دہانی بحال ہوگی۔ بیٹری زیادہ لگ سکتی ہے۔',travelling:'سفر میں یاد دہانی رکی ہوئی ہے',dark:'ڈارک',light:'لائٹ','reminderOn':'ایپ میں آن','reminderOff':'ایپ میں آف','reminderPhoneStatus':'فون کی نوٹیفکیشن سیٹنگز','reminderPermission-checking':'جانچ جاری ہے…','reminderPermission-allowed':'اجازت ہے','reminderPermission-requestable':'اجازت درکار ہے','reminderPermission-blocked':'نوٹیفکیشن بند ہیں','reminderPermission-exact-alarm':'درست وقت کے الارم کی اجازت درکار ہے','reminderPermission-channel-blocked':'جماعت یاددہانی چینل بند ہے','reminderPermission-unavailable':'نوٹیفکیشن سیٹنگز کی جانچ نہیں ہو سکی','reminderAllow':'نوٹیفکیشن کی اجازت دیں','reminderOpenSettings':'نوٹیفکیشن سیٹنگز کھولیں','reminderOpenAlarms':'الارم اور یاددہانیاں کھولیں','reminderRetry':'دوبارہ جانچیں',home:'ہوم',favorites:'پسندیدہ',notifications:'الرٹس',profile:'پروفائل',greeting:'السلام علیکم',findingAddress:'آپ کا پتہ تلاش ہو رہا ہے…',addressUnavailable:'پتہ دستیاب نہیں ہے',nearby:'قریبی مساجد',within:'حد',nextJamaat:'اگلی جماعت',viewTimings:'اوقات دیکھیں',verified:'تصدیق شدہ اوقات',unverified:'تصدیق باقی ہے',unavailable:'اوقات دستیاب نہیں',details:'مسجد کی تفصیل',azaan:'اذان',jamaat:'جماعت',noFavorites:'ابھی کوئی پسندیدہ مسجد نہیں',noNearby:'اس حد میں مسجد نہیں ملی',settings:'ترتیبات',language:'زبان',radius:'تلاش کا دائرہ',reminders:'جماعت یاددہانی',demo:'ڈیمو ڈیٹا · حقیقی مسجد کی معلومات نہیں',updated:'آخری اپ ڈیٹ',source:'یاددہانی والی مسجد',noSource:'یاددہانی کے لیے کوئی قریبی مسجد دستیاب نہیں',favorite:'پسندیدہ میں شامل کریں',removeFavorite:'پسندیدہ سے ہٹائیں'}
 };
 
 Object.assign(STRINGS.en, {

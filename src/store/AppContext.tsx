@@ -9,7 +9,15 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { Linking, Platform } from 'react-native';
+import { useJourneyLocation } from '../hooks/useJourneyLocation';
+import { createJourneyTracker, type Fix } from '../utils/journey';
+import {
+  Alert,
+  Linking,
+  NativeModules,
+  PermissionsAndroid,
+  Platform,
+} from 'react-native';
 import { ThemeContext, type ThemeMode } from '../theme';
 import { AppSettings, Language, Mosque } from '../types';
 import {
@@ -50,7 +58,10 @@ type Ctx = {
   updateTheme: (mode: ThemeMode) => void;
   updateLanguage: (l: Language) => void;
   updateRadius: (r: number) => void;
+  toggleJamaat: (enabled: boolean) => void;
   toggleNotifications: (enabled: boolean) => void;
+  toggleJourneyMonitoring: (enabled: boolean) => void;
+  travelling: boolean;
   notificationPermission: ReturnType<typeof useJamaatPermission>['permission'];
   manageNotificationPermission: () => Promise<void>;
   notificationMosque: Mosque | null;
@@ -85,16 +96,115 @@ export function AppProvider({
     [locationPermissionEnabled, setLocationPermissionEnabled] = useState(false),
     [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [travelling, setTravelling] = useState<boolean | null>(null);
+  const {
+    permission: notificationPermission,
+    managePermission: manageNotificationPermission,
+  } = useJamaatPermission(
+    launchComplete && settingsLoaded && settings.notificationsEnabled,
+  );
+  const monitor =
+    settingsLoaded &&
+    !!settings.journeyMonitoring &&
+    settings.notificationsEnabled &&
+    notificationPermission === 'allowed' &&
+    gateState === 'ready';
+  const toggleJourneyMonitoring = useCallback((enabled: boolean) => {
+    setSettings(s => ({ ...s, journeyMonitoring: enabled }));
+    if (
+      enabled &&
+      Platform.OS === 'android' &&
+      Number(Platform.Version) >= 29
+    ) {
+      const permission =
+        PermissionsAndroid.PERMISSIONS.ACCESS_BACKGROUND_LOCATION;
+      PermissionsAndroid.check(permission)
+        .then(granted => {
+          if (granted) return;
+          Alert.alert(
+            'Background geofences',
+            'Choose “Allow all the time” in Location permissions to detect area changes in the background. Without it, travel detection uses periodic location checks while the service runs.',
+            [
+              { text: 'Skip', style: 'cancel' },
+              {
+                text: 'Continue',
+                onPress: () => {
+                  if (Number(Platform.Version) === 29)
+                    PermissionsAndroid.request(permission).catch(() => {});
+                  else Linking.openSettings().catch(() => {});
+                },
+              },
+            ],
+          );
+        })
+        .catch(() => {});
+    }
+  }, []);
+  const failed = useCallback(() => {
+    toggleJourneyMonitoring(false);
+    Alert.alert(
+      'Travel detection unavailable',
+      'Check precise location access and try again.',
+    );
+  }, [toggleJourneyMonitoring]);
+  const [localLookup, setLocalLookup] = useState<Coordinates | null>(null);
+  const track = useMemo(
+    () =>
+      createJourneyTracker(
+        monitor
+          ? fence => NativeModules.JourneyLocation.setFence(fence)
+          : undefined,
+      ),
+    [monitor],
+  );
+  const onFix = useCallback(
+    (fix: Fix) => {
+      switch (track(fix)) {
+        case 'local':
+          setLocalLookup({ latitude: fix.latitude, longitude: fix.longitude });
+          break;
+        case 'pause':
+          setLocalLookup(null);
+          setTravelling(true);
+          break;
+        case 'publish':
+          setLocalLookup(null);
+          setCoordinates({
+            latitude: fix.latitude,
+            longitude: fix.longitude,
+            accuracy: fix.accuracy,
+          });
+          setTravelling(false);
+          break;
+      }
+    },
+    [track],
+  );
+  useJourneyLocation(monitor, onFix, failed);
+  const paused = monitor && travelling === true;
+  const waitingForFix = monitor && travelling === null;
+  useEffect(() => {
+    if (!monitor) {
+      setTravelling(null);
+      setLocalLookup(null);
+    }
+  }, [monitor]);
+  const nearbyLocation =
+    !settingsLoaded || waitingForFix
+      ? null
+      : paused
+      ? localLookup
+      : coordinates;
   const { data, refetch, isLoading } = useNearbyMosques(
-    gateState === 'ready' && settingsLoaded ? coordinates : null,
+    gateState === 'ready' && settingsLoaded ? nearbyLocation : null,
     settings.radiusKm,
     queryClient,
   );
   const mosques = useMemo(() => data ?? [], [data]);
   const loading = gateState === 'checking' || isLoading;
   const refresh = useCallback(async () => {
-    if (gateState === 'ready' && coordinates) await refetch();
-  }, [gateState, coordinates, refetch]);
+    if (!paused && gateState === 'ready' && nearbyLocation) await refetch();
+  }, [gateState, nearbyLocation, refetch, paused]);
   const locate = useCallback(async (keepAppVisible = false) => {
     if (!keepAppVisible) setGateState('checking');
     setLocationError('');
@@ -234,7 +344,7 @@ export function AppProvider({
     [onPermissionMissing],
   );
   useLocationTracking({
-    enabled: gateState === 'ready',
+    enabled: gateState === 'ready' && !monitor,
     onLocation: onTrackedLocation,
     onPermissionMissing,
     onError: onTrackingError,
@@ -281,6 +391,10 @@ export function AppProvider({
     (radiusKm: number) => setSettings(s => ({ ...s, radiusKm })),
     [],
   );
+  const toggleJamaat = useCallback(
+    (enabled: boolean) => setSettings(s => ({ ...s, jamaatEnabled: enabled })),
+    [],
+  );
   const toggleNotifications = useCallback(
     (enabled: boolean) =>
       setSettings(s => ({ ...s, notificationsEnabled: enabled })),
@@ -296,22 +410,19 @@ export function AppProvider({
     () => (selected === undefined ? undefined : { mosque: selected }),
     [selected],
   );
-  const notificationMosque = selected ?? null;
+  const notificationMosque = paused ? null : selected ?? null;
   const remindersUnavailable =
+    paused ||
+    settings.jamaatEnabled === false ||
     !settings.notificationsEnabled ||
     (gateState !== 'checking' && gateState !== 'ready');
   const reminderSource = remindersUnavailable
     ? NO_NOTIFICATION_SOURCE
     : currentSource;
-  const {
-    permission: notificationPermission,
-    managePermission: manageNotificationPermission,
-  } = useJamaatPermission(
-    launchComplete && settingsLoaded && settings.notificationsEnabled,
-  );
   useJamaatNotifications(
     settingsLoaded ? reminderSource : undefined,
     notificationPermission === 'allowed',
+    !settings.notificationsEnabled,
   );
   const value = useMemo(
     () => ({
@@ -325,7 +436,9 @@ export function AppProvider({
       updateTheme,
       updateLanguage,
       updateRadius,
+      toggleJamaat,
       toggleNotifications,
+      toggleJourneyMonitoring,
       notificationPermission,
       manageNotificationPermission,
       notificationMosque,
@@ -333,7 +446,8 @@ export function AppProvider({
       gateState,
       locationError,
       locationPermissionEnabled,
-      coordinates,
+      coordinates: nearbyLocation,
+      travelling: paused,
       allowLocation,
       openLocationSettings,
     }),
@@ -348,7 +462,9 @@ export function AppProvider({
       updateTheme,
       updateLanguage,
       updateRadius,
+      toggleJamaat,
       toggleNotifications,
+      toggleJourneyMonitoring,
       notificationPermission,
       manageNotificationPermission,
       notificationMosque,
@@ -356,7 +472,8 @@ export function AppProvider({
       gateState,
       locationError,
       locationPermissionEnabled,
-      coordinates,
+      nearbyLocation,
+      paused,
       allowLocation,
       openLocationSettings,
     ],

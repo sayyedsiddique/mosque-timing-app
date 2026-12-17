@@ -38,8 +38,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array><string>location</string></array>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Detect area changes in the background to pause Jamaat reminders during travel and find nearby mosques after arrival.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>We use your location to show nearby Masjids, accurate Jamat timings, and relevant prayer notifications.</string>
+	<string>We use your location to show nearby Masjids, accurate Jamat timings, and pause reminders during travel with optional background location.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo to recognize text on the Mosque Details screen.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
