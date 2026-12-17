@@ -49,9 +49,9 @@ test('shares the published prayer card as a PNG', async () => {
   const button = renderer.root.findByType(Button);
 
   expect(button.props.title).toBe('Share on WhatsApp');
-  expect(renderer.root.findAllByProps({ children: '05:15' })).not.toHaveLength(
-    0,
-  );
+  expect(
+    renderer.root.findAllByProps({ children: '5:15 AM' }),
+  ).not.toHaveLength(0);
 
   await act(async () => button.props.onPress());
 
@@ -68,5 +68,21 @@ test('shares the published prayer card as a PNG', async () => {
 test('hides sharing when the mosque has no timings', async () => {
   const renderer = await renderDetails({ ...mosque, prayerTimings: [] });
   expect(renderer.root.findAllByType(Button)).toHaveLength(0);
+  await act(async () => renderer.unmount());
+});
+
+test('shows Azaan and Jamaat in 12-hour time on the daily card', async () => {
+  const renderer = await renderDetails({
+    ...mosque,
+    prayerTimings: [
+      { prayer: 'Dhuhr', azaan: '12:00', jamaat: '13:05' },
+      { prayer: 'Isha', azaan: '19:20', jamaat: '8:00 PM' },
+    ],
+  });
+  for (const time of ['12:00 PM', '1:05 PM', '7:20 PM', '8:00 PM']) {
+    expect(renderer.root.findAllByProps({ children: time })).not.toHaveLength(
+      0,
+    );
+  }
   await act(async () => renderer.unmount());
 });

@@ -20,7 +20,6 @@ import {
   Heart,
   MapPin,
   Navigation,
-  ShieldCheck,
   Upload,
   Camera,
   ImagePlus,
@@ -44,6 +43,7 @@ import { Mosque, UpdateMosquePrayerTimingsPayload } from '../types';
 import { useAppTheme, type Palette } from '../theme';
 import { RootStackParamList } from '../navigation/types';
 import { STRINGS } from '../i18n/translations';
+import { prayerMinutes } from '../utils/nextJamaat';
 import { PRAYERS } from '../utils/prayerConfig';
 import {
   ExtractedPrayerTiming,
@@ -57,6 +57,17 @@ import {
 } from '../api/mosqueApis/mosqueApis';
 import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
+
+function formatPrayerTime(value?: string | null) {
+  const time = value?.trim();
+  if (!time) return '—';
+  const minutes = prayerMinutes(time);
+  if (minutes === null) return time;
+  const hour = Math.floor(minutes / 60);
+  const minute = String(minutes % 60).padStart(2, '0');
+  return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route }: Props) {
   const { colors, mode } = useAppTheme();
@@ -635,10 +646,10 @@ export function MosqueDetailsScreen({ route }: Props) {
                     <View key={`${p.prayer}-${index}`} style={shareStyles.row}>
                       <Text style={shareStyles.prayer}>{p.prayer}</Text>
                       <Text style={shareStyles.time}>
-                        {p.azaan?.trim() || '—'}
+                        {formatPrayerTime(p.azaan)}
                       </Text>
                       <Text style={shareStyles.time}>
-                        {p.jamaat?.trim() || '—'}
+                        {formatPrayerTime(p.jamaat)}
                       </Text>
                     </View>
                   ))}
@@ -925,7 +936,7 @@ const shareStyles = StyleSheet.create({
   },
   prayer: { flex: 1.5, color: '#FFFFFF', fontSize: 14 },
   time: {
-    flex: 1,
+    flex: 1.35,
     color: '#FFFFFF',
     fontSize: 14,
     textAlign: 'center',
