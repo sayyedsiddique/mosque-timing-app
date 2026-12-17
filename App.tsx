@@ -6,9 +6,11 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './src/config/queryClient';
 import { LaunchArtwork } from './src/components/LaunchArtwork';
+import { startInbox } from './src/services/notificationInbox';
 import { useAppTheme } from './src/theme';
 
 export default function App() {
+  useEffect(startInbox, []);
   const [appReady, setAppReady] = useState(false);
   const [showLaunch, setShowLaunch] = useState(true);
   const markAppReady = useCallback(() => setAppReady(true), []);

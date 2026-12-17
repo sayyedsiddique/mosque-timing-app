@@ -74,6 +74,11 @@ jest.mock('@react-native-ml-kit/text-recognition', () => ({
 jest.mock('@notifee/react-native', () => ({
   __esModule: true,
   default: {
+    getDisplayedNotifications: jest.fn(async () => []),
+    cancelDisplayedNotification: jest.fn(),
+    getInitialNotification: jest.fn(async () => null),
+    onForegroundEvent: jest.fn(() => () => {}),
+    onBackgroundEvent: jest.fn(),
     getTriggerNotificationIds: jest.fn(async () => []),
     cancelTriggerNotifications: jest.fn(),
     getNotificationSettings: jest.fn(async () => ({
@@ -90,6 +95,7 @@ jest.mock('@notifee/react-native', () => ({
   AndroidImportance: { HIGH: 4 },
   AndroidNotificationSetting: { DISABLED: 0, ENABLED: 1 },
   AuthorizationStatus: { NOT_DETERMINED: -1, DENIED: 0, AUTHORIZED: 1 },
+  EventType: { PRESS: 1, ACTION_PRESS: 2, DELIVERED: 3, DISMISSED: 0 },
   TriggerType: { TIMESTAMP: 0 },
 }));
 

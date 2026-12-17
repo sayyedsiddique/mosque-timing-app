@@ -35,13 +35,6 @@ export type AppSettings = {
   radiusKm: number;
   notificationsEnabled: boolean;
 };
-export type DemoNotification = {
-  id: string;
-  title: string;
-  message: string;
-  time: string;
-};
-
 export interface NearbyMosqueParams {
   lat: number;
   lng: number;

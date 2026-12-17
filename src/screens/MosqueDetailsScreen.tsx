@@ -655,13 +655,13 @@ export function MosqueDetailsScreen({ route }: Props) {
             </View>
           </>
         )}
-        <View style={s.disclaimer}>
+        {/* <View style={s.disclaimer}>
           <ShieldCheck color={colors.warning} size={16} />
           <Text style={s.disclaimerText}>
             Demo timings only. This sample does not verify any real mosque
             schedule.
           </Text>
-        </View>
+        </View> */}
         <View style={{ height: 25 }} />
       </ScrollView>
       {pendingTimings && (

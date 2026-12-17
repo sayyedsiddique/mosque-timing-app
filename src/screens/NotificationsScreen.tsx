@@ -1,8 +1,13 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Bell, Clock3 } from 'lucide-react-native';
 import { Screen, Card } from '../components/ui';
-import { DUMMY_NOTIFICATIONS } from '../data/dummyNotifications';
+import {
+  getUnread,
+  markRead,
+  subscribeInbox,
+  syncInbox,
+} from '../services/notificationInbox';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
@@ -10,6 +15,10 @@ export function NotificationsScreen() {
   const { colors } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
   const { settings, notificationMosque } = useApp();
+  const unread = React.useSyncExternalStore(subscribeInbox, getUnread);
+  React.useEffect(() => {
+    void syncInbox();
+  }, []);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   return (
     <Screen>
@@ -23,20 +32,37 @@ export function NotificationsScreen() {
             Reminders are scheduled five minutes before available Jamaat times.
           </Text>
         </Card>
-        {DUMMY_NOTIFICATIONS.map(n => (
-          <Card key={n.id} style={s.item}>
-            <View style={s.icon}>
-              <Bell size={17} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.title}>{n.title}</Text>
-              <Text style={s.message}>{n.message}</Text>
-              <View style={s.time}>
-                <Clock3 size={11} color={colors.muted} />
-                <Text style={s.note}>{n.time}</Text>
+        {unread?.length === 0 && (
+          <Text style={s.empty}>{t('noUnreadAlerts')}</Text>
+        )}
+        {unread?.map(n => (
+          <Pressable
+            key={n.id}
+            accessibilityRole="button"
+            accessibilityHint={t('markAlertRead')}
+            onPress={() => markRead(n.id)}
+          >
+            <Card style={s.item}>
+              <View style={s.icon}>
+                <Bell size={17} color={colors.primary} />
               </View>
-            </View>
-          </Card>
+              <View style={{ flex: 1 }}>
+                <Text style={s.title}>{n.title}</Text>
+                <Text style={s.message}>{n.message}</Text>
+                <View style={s.time}>
+                  <Clock3 size={11} color={colors.muted} />
+                  <Text style={s.note}>
+                    {new Date(n.timestamp).toLocaleString(settings.language, {
+                      month: 'short',
+                      day: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </Text>
+                </View>
+              </View>
+            </Card>
+          </Pressable>
         ))}
       </ScrollView>
     </Screen>
@@ -45,6 +71,7 @@ export function NotificationsScreen() {
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
     content: { paddingTop: 12, paddingBottom: 16 },
+    empty: { textAlign: 'center', color: colors.muted, marginTop: 24 },
     source: {
       backgroundColor: colors.softGreen,
       borderColor: colors.greenBorder,

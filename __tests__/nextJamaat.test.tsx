@@ -48,33 +48,43 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('Home repeats the nearest mosque time in the header even when a farther mosque prays sooner', async () => {
-  const client = new QueryClient({
-    defaultOptions: { queries: { staleTime: Infinity } },
-  });
-  client.setQueryData(['getNearbyMosques', 19, 73, 5], await nearby());
-  let renderer!: ReactTestRenderer;
-  try {
-    await act(async () => {
-      renderer = create(
-        <QueryClientProvider client={client}>
-          <HomeScreen
-            {...({ navigation: {} } as React.ComponentProps<typeof HomeScreen>)}
-          />
-        </QueryClientProvider>,
-      );
+test.each([
+  [true, 'Masjid 1', '04:45 PM'],
+  [false, 'Masjid 2', '04:40 PM'],
+] as const)(
+  'Home selects the nearest available jamaat when first mosque has timings: %s',
+  async (hasTimings, name, time) => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity } },
     });
-    const labels = renderer.root
-      .findAllByType(Text)
-      .map(node => node.props.children);
-    expect(labels.filter(label => label === '04:45 PM')).toHaveLength(2);
-    expect(labels.filter(label => label === 'Masjid 1')).toHaveLength(2);
-    expect(labels).toContain('04:40 PM');
-  } finally {
-    await act(async () => renderer?.unmount());
-    client.clear();
-  }
-});
+    const rows = await nearby();
+    if (!hasTimings) rows.find(row => row.distanceKm === 1)!.prayerTimings = [];
+    client.setQueryData(['getNearbyMosques', 19, 73, 5], rows);
+    let renderer!: ReactTestRenderer;
+    try {
+      await act(async () => {
+        renderer = create(
+          <QueryClientProvider client={client}>
+            <HomeScreen
+              {...({ navigation: {} } as React.ComponentProps<
+                typeof HomeScreen
+              >)}
+            />
+          </QueryClientProvider>,
+        );
+      });
+      const labels = renderer.root
+        .findAllByType(Text)
+        .map(node => node.props.children);
+      expect(labels.filter(label => label === time)).toHaveLength(2);
+      expect(labels.filter(label => label === name)).toHaveLength(2);
+      expect(labels).toContain('04:40 PM');
+    } finally {
+      await act(async () => renderer?.unmount());
+      client.clear();
+    }
+  },
+);
 
 test('uses mosque local time, multiple Friday services, midnight rollover and validity dates', async () => {
   const [mosque] = await nearby();

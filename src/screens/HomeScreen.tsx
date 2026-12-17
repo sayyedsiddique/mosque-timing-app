@@ -72,8 +72,13 @@ export function HomeScreen({ navigation }: Props) {
     refetch,
     isError,
   } = useNearbyMosques(coordinates, radiusKm);
-  const nearest = nearby[0];
-  const next = nearest && nextJamaat(nearest, now);
+  const next = React.useMemo(() => {
+    for (const mosque of nearby) {
+      const jamaat = nextJamaat(mosque, now);
+      if (jamaat) return { ...jamaat, mosqueName: mosque.name };
+    }
+    return null;
+  }, [nearby, now]);
 
   const [tab, setTab] = useState<HomeTab>('nearby');
   const ramazanConfig = getRamazanConfig();
@@ -157,7 +162,9 @@ export function HomeScreen({ navigation }: Props) {
                 <Clock3 color={colors.onFilled} size={23} />
               </View>
               <Text style={s.time}>{next?.time ?? '—'}</Text>
-              <Text style={s.mosque}>{nearest?.name ?? t('noSource')}</Text>
+              <Text style={s.mosque}>
+                {next?.mosqueName ?? nearby[0]?.name ?? t('noSource')}
+              </Text>
               {next?.tomorrow && (
                 <Text style={s.foot}>{t('jamaatTomorrow')}</Text>
               )}
