@@ -1,4 +1,4 @@
-import { nextJamaat } from '../utils/nextJamaat';
+import { nearestJamaat } from '../utils/nextJamaat';
 import { useJamaatClock } from '../hooks/useJamaatClock';
 import React, { useEffect, useState } from 'react';
 import {
@@ -72,13 +72,7 @@ export function HomeScreen({ navigation }: Props) {
     refetch,
     isError,
   } = useNearbyMosques(coordinates, radiusKm);
-  const next = React.useMemo(() => {
-    for (const mosque of nearby) {
-      const jamaat = nextJamaat(mosque, now);
-      if (jamaat) return { ...jamaat, mosqueName: mosque.name };
-    }
-    return null;
-  }, [nearby, now]);
+  const next = React.useMemo(() => nearestJamaat(nearby, now), [nearby, now]);
 
   const [tab, setTab] = useState<HomeTab>('nearby');
   const ramazanConfig = getRamazanConfig();
@@ -163,7 +157,7 @@ export function HomeScreen({ navigation }: Props) {
               </View>
               <Text style={s.time}>{next?.time ?? '—'}</Text>
               <Text style={s.mosque}>
-                {next?.mosqueName ?? nearby[0]?.name ?? t('noSource')}
+                {next?.mosque.name ?? nearby[0]?.name ?? t('noSource')}
               </Text>
               {next?.tomorrow && (
                 <Text style={s.foot}>{t('jamaatTomorrow')}</Text>

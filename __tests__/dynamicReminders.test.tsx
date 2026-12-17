@@ -1,3 +1,5 @@
+import { AppState } from 'react-native';
+import * as location from '../src/services/locationService';
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import notifee from '@notifee/react-native';
@@ -50,6 +52,70 @@ test('nearest API schedule triggers five minutes early in India, including Frida
     ).toBe(true);
   } finally {
     await act(async () => renderer?.unmount());
+    queryClient.clear();
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  }
+});
+
+test('moving to Sheikhpet replaces old alarms with the Zuhr shown on Home', async () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-17T12:00:00+05:30'));
+  const previous = AppState.currentState;
+  AppState.currentState = 'active';
+  const watch = jest.spyOn(location, 'watchForegroundLocation');
+  const mosque = (placeId: string, jamaat: string) => ({
+    placeId,
+    distanceKm: 0.3,
+    prayerSchedule: {
+      timezone: 'Asia/Kolkata',
+      effectiveUntil: '2026-12-17',
+      prayerTimes: { dhuhr: { jamaat } },
+    },
+  });
+  const get = jest.spyOn(apiInstance, 'get').mockResolvedValue({
+    data: { data: [mosque('telisari', '13:00')] },
+  });
+  const native = jest.mocked(notifee);
+  native.createTriggerNotification.mockClear();
+  let renderer!: ReactTestRenderer;
+  try {
+    await act(async () => {
+      renderer = create(<AppProvider>{null}</AppProvider>);
+    });
+    const flush = () =>
+      act(async () => {
+        await jest.advanceTimersByTimeAsync(10);
+      });
+    await flush();
+    const old = native.createTriggerNotification.mock.calls[0][0].id!;
+    expect(old).toContain('telisari');
+    native.getTriggerNotificationIds.mockResolvedValue([old]);
+    get.mockResolvedValue({
+      data: {
+        data: [
+          { placeId: 'unscheduled', distanceKm: 0.1 },
+          mosque('sheikhpet', '13:30'),
+        ],
+      },
+    });
+    await act(async () => {
+      watch.mock.calls[0][0]({ latitude: 17.4, longitude: 78.4 });
+    });
+    await flush();
+    expect(native.cancelTriggerNotifications).toHaveBeenCalledWith([old]);
+    expect(native.createTriggerNotification).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: 'Zuhr Jamaat Reminder',
+        id: expect.stringContaining('jamaat:sheikhpet:'),
+      }),
+      expect.objectContaining({
+        timestamp: Date.parse('2026-12-17T13:25:00+05:30'),
+      }),
+    );
+  } finally {
+    await act(async () => renderer?.unmount());
+    native.getTriggerNotificationIds.mockResolvedValue([]);
+    AppState.currentState = previous;
     queryClient.clear();
     jest.restoreAllMocks();
     jest.useRealTimers();

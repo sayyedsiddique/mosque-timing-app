@@ -1,3 +1,5 @@
+import { nearestJamaat } from '../utils/nextJamaat';
+import { useJamaatClock } from '../hooks/useJamaatClock';
 import { useRegistration } from '../hooks/useRegistration';
 import React, {
   createContext,
@@ -284,11 +286,17 @@ export function AppProvider({
       setSettings(s => ({ ...s, notificationsEnabled: enabled })),
     [],
   );
-  const currentSource = useMemo(
-    () => (data ? { mosque: data[0] ?? null } : undefined),
-    [data],
+  const now = useJamaatClock();
+  // Preserve longer-range scheduling when no Jamaat is shown for today or tomorrow.
+  const selected = useMemo(
+    () => data && (nearestJamaat(data, now)?.mosque ?? data[0] ?? null),
+    [data, now],
   );
-  const notificationMosque = currentSource?.mosque ?? null;
+  const currentSource = useMemo(
+    () => (selected === undefined ? undefined : { mosque: selected }),
+    [selected],
+  );
+  const notificationMosque = selected ?? null;
   const remindersUnavailable =
     !settings.notificationsEnabled ||
     (gateState !== 'checking' && gateState !== 'ready');

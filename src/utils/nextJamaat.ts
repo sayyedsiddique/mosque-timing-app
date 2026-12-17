@@ -118,3 +118,12 @@ export function nextJamaat(mosque: Mosque, now: Date) {
   }
   return null;
 }
+
+// Nearby results are already sorted by distance.
+export function nearestJamaat(mosques: Mosque[], now: Date) {
+  for (const mosque of mosques) {
+    const jamaat = nextJamaat(mosque, now);
+    if (jamaat) return { ...jamaat, mosque };
+  }
+  return null;
+}
