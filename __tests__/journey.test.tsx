@@ -49,6 +49,7 @@ test('background travel cancels alarms and only fetches after five stable minute
       data: [
         {
           placeId,
+          name: placeId + ' Masjid',
           distanceKm: 0.2,
           prayerSchedule: {
             timezone: 'Asia/Kolkata',

@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, Landmark } from 'lucide-react-native';
-import { useQuery } from '@tanstack/react-query';
+import { useIsFocused } from '@react-navigation/native';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -32,13 +33,30 @@ export function HistoryScreen({ navigation }: Props) {
   const { colors } = useAppTheme();
   const { registration, settings } = useApp();
   const userId = registration.user?.id;
-  const history = useQuery({
+  const focused = useIsFocused();
+  const history = useInfiniteQuery({
     queryKey: contributionHistoryKey(userId),
-    queryFn: () => (userId ? loadContributions(userId) : []),
-    enabled: Boolean(userId),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) => {
+      if (!userId) throw new Error('Missing user');
+      return loadContributions(userId, pageParam, signal);
+    },
+    enabled: focused && Boolean(userId) && registration.status === 'ready',
+    staleTime: 30000,
+    getNextPageParam: (page, _pages, _last, params) =>
+      page.nextCursor && !params.includes(page.nextCursor)
+        ? page.nextCursor
+        : undefined,
   });
-  const entries = history.data ?? [];
-  const mosqueCount = new Set(entries.map(entry => entry.placeId)).size;
+  const entries = React.useMemo(() => {
+    const records = history.data?.pages.flatMap(page => page.data) ?? [];
+    return Array.from(
+      new Map(records.map(entry => [entry.historyId, entry])).values(),
+    );
+  }, [history.data]);
+  const mosqueCount = new Set(
+    entries.map(entry => entry.mosque.placeId || entry.mosque.mosqueId),
+  ).size;
   const dateFormat = new Intl.DateTimeFormat(settings.language, {
     dateStyle: 'medium',
     timeStyle: 'short',
@@ -55,7 +73,33 @@ export function HistoryScreen({ navigation }: Props) {
       ) : (
         <FlatList
           data={entries}
-          keyExtractor={entry => entry.id}
+          keyExtractor={entry => entry.historyId}
+          refreshing={history.isRefetching && !history.isFetchingNextPage}
+          onRefresh={userId ? () => history.refetch() : undefined}
+          onEndReachedThreshold={0.3}
+          onEndReached={() => {
+            if (
+              focused &&
+              history.hasNextPage &&
+              !history.isFetching &&
+              !history.isError
+            )
+              history.fetchNextPage();
+          }}
+          ListFooterComponent={
+            history.isFetchingNextPage ? (
+              <Loader />
+            ) : entries.length > 0 && history.isError ? (
+              <Button
+                title="Retry"
+                onPress={() =>
+                  history.isFetchNextPageError
+                    ? history.fetchNextPage()
+                    : history.refetch()
+                }
+              />
+            ) : undefined
+          }
           contentContainerStyle={styles.content}
           ListHeaderComponent={
             <>
@@ -80,6 +124,7 @@ export function HistoryScreen({ navigation }: Props) {
                       >
                         <Text style={[styles.count, { color: colors.primary }]}>
                           {value.toLocaleString(settings.language)}
+                          {history.hasNextPage ? '+' : ''}
                         </Text>
                         <Text style={{ color: colors.muted }}>{label}</Text>
                       </View>
@@ -107,7 +152,7 @@ export function HistoryScreen({ navigation }: Props) {
             ) : (
               <Empty
                 title="No contributions yet"
-                description="Prayer timing updates you submit on this device appear here."
+                description="Your submitted prayer timing updates appear here."
               />
             )
           }
@@ -127,7 +172,7 @@ export function HistoryScreen({ navigation }: Props) {
                 </View>
                 <View style={styles.identity}>
                   <Text style={[styles.name, { color: colors.text }]}>
-                    {item.mosqueName}
+                    {item.mosque.name || item.prayerSchedule.mosqueName}
                   </Text>
                   <Text style={[styles.timestamp, { color: colors.muted }]}>
                     {dateFormat.format(new Date(item.updatedAt))}

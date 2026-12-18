@@ -11,7 +11,7 @@ const apiInstance = axios.create({
 });
 
 const logPath = (url?: string) =>
-  url?.split('?')[0].replace(/^\/users\/[^/]+$/, '/users/:deviceId');
+  url?.split('?')[0].replace(/^\/users\/[^/]+/, '/users/:id');
 
 // Request Interceptor
 apiInstance.interceptors.request.use(

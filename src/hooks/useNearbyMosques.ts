@@ -4,8 +4,11 @@ import type { Coordinates } from '../services/locationService';
 import { ReactQueryKeys } from '../utils/constantData';
 import type { Mosque } from '../types';
 
-const byDistance = (rows: Mosque[]) =>
-  [...rows].sort((a, b) => a.distanceKm - b.distanceKm);
+// Apply the name rule to cached results as well as fresh responses.
+const selectNearbyMosques = (rows: Mosque[]) =>
+  rows
+    .filter(({ name }) => /masjid|mosque/i.test(name))
+    .sort((a, b) => a.distanceKm - b.distanceKm);
 
 export function useNearbyMosques(
   location: Coordinates | null,
@@ -34,7 +37,7 @@ export function useNearbyMosques(
           signal,
         );
       },
-      select: byDistance,
+      select: selectNearbyMosques,
     },
     client,
   );

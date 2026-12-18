@@ -13,20 +13,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Landmark, Maximize, X } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Card, SectionTitle } from '../components/ui';
+import { formatPrayerTime } from '../utils/nextJamaat';
 import { STRINGS } from '../i18n/translations';
 import type { RootStackParamList } from '../navigation/types';
 import { useApp } from '../store/AppContext';
 import { PALETTES, RADIUS, useAppTheme } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HistoryDetails'>;
-const dailyPrayers = [
-  ['fajr', 'Fajr'],
-  ['dhuhr', 'Dhuhr'],
-  ['asr', 'Asr'],
-  ['maghrib', 'Maghrib'],
-  ['isha', 'Isha'],
-] as const;
-
 export function HistoryDetailsScreen({ route }: Props) {
   const { colors } = useAppTheme();
   const { settings } = useApp();
@@ -34,7 +27,8 @@ export function HistoryDetailsScreen({ route }: Props) {
   const { contribution } = route.params;
   const [previewOpen, setPreviewOpen] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
-  const imageUri = contribution.imageUrl ?? contribution.localImageUri;
+  const { mosque, prayerSchedule: schedule } = contribution;
+  const imageUri = schedule.imageUrl;
   const closePreview = () => setPreviewOpen(false);
   const imageError = () => {
     setImageFailed(true);
@@ -45,13 +39,16 @@ export function HistoryDetailsScreen({ route }: Props) {
     timeStyle: 'short',
   }).format(new Date(contribution.updatedAt));
   const rows = [
-    ...dailyPrayers.map(([key, label]) => ({
-      label,
-      ...contribution.prayerTimes[key],
+    ...schedule.prayerTimes.map(({ namazName, ...time }) => ({
+      label: namazName.charAt(0).toUpperCase() + namazName.slice(1),
+      ...time,
     })),
-    ...contribution.jummaTimes.map(({ sequence, ...timing }) => ({
-      label: contribution.jummaTimes.length > 1 ? `Jumma ${sequence}` : 'Jumma',
-      ...timing,
+    ...schedule.jummaTimes.map(({ sequence, ...time }, index) => ({
+      label:
+        schedule.jummaTimes.length > 1
+          ? `Jumma ${sequence ?? index + 1}`
+          : 'Jumma',
+      ...time,
     })),
   ];
 
@@ -70,17 +67,33 @@ export function HistoryDetailsScreen({ route }: Props) {
               accessibilityRole="header"
               style={[styles.name, { color: colors.text }]}
             >
-              {contribution.mosqueName}
+              {mosque.name || schedule.mosqueName}
             </Text>
-            {!!contribution.address && (
-              <Text style={{ color: colors.muted }}>
-                {contribution.address}
-              </Text>
+            {!!mosque.address && (
+              <Text style={{ color: colors.muted }}>{mosque.address}</Text>
             )}
             <Text style={{ color: colors.muted }}>
               {t.updated} · {date}
             </Text>
           </View>
+        </Card>
+        <SectionTitle title="Schedule details" />
+        <Card>
+          {schedule.mosqueName && schedule.mosqueName !== mosque.name && (
+            <Text style={{ color: colors.text }}>{schedule.mosqueName}</Text>
+          )}
+          <Text style={{ color: colors.text }}>
+            Effective from {schedule.effectiveFrom}
+            {schedule.effectiveUntil ? ` to ${schedule.effectiveUntil}` : ''}
+          </Text>
+          <Text style={{ color: colors.muted }}>
+            {schedule.timezone} · {schedule.source}
+          </Text>
+          {mosque.latitude != null && mosque.longitude != null && (
+            <Text selectable style={{ color: colors.muted }}>
+              {mosque.latitude}, {mosque.longitude}
+            </Text>
+          )}
         </Card>
         {!!imageUri && (
           <>
@@ -144,7 +157,9 @@ export function HistoryDetailsScreen({ route }: Props) {
                 {row.label}
               </Text>
               <View style={styles.cell}>
-                <Text style={{ color: colors.muted }}>{row.azaan}</Text>
+                <Text style={{ color: colors.muted }}>
+                  {formatPrayerTime(row.azaan)}
+                </Text>
                 {row.isAzaanEstimated && (
                   <Text style={[styles.note, { color: colors.muted }]}>
                     Estimated
@@ -154,18 +169,16 @@ export function HistoryDetailsScreen({ route }: Props) {
               <Text
                 style={[styles.cell, styles.bold, { color: colors.primary }]}
               >
-                {row.jamaat}
+                {formatPrayerTime(row.jamaat)}
               </Text>
             </View>
           ))}
         </Card>
-        {!!contribution.remarks?.trim() && (
+        {!!schedule.remarks?.trim() && (
           <>
             <SectionTitle title="Remarks" />
             <Card>
-              <Text style={{ color: colors.muted }}>
-                {contribution.remarks}
-              </Text>
+              <Text style={{ color: colors.muted }}>{schedule.remarks}</Text>
             </Card>
           </>
         )}

@@ -88,15 +88,19 @@ const press = async (title: string) => {
 };
 
 async function selectPhoto() {
-  const gallery = renderer.root
+  const update = renderer.root
     .findAll(
       node =>
         typeof node.props.onPress === 'function' &&
-        node.findAll(nodeChild => nodeChild.props.children === 'Gallery')
-          .length > 0,
+        node.findAllByProps({ children: 'Update Prayer Timings' }).length > 0,
     )
     .at(-1)!;
-  await act(async () => gallery.props.onPress());
+  await act(async () => update.props.onPress());
+  const gallery = jest
+    .mocked(Alert.alert)
+    .mock.calls.at(-1)![2]!
+    .find(option => option.text === 'Choose from Gallery')!;
+  await act(async () => gallery.onPress!());
 }
 
 async function uploadAndEdit() {

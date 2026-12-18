@@ -14,6 +14,8 @@ export type PrayerTiming = {
   jamaat: string;
 };
 export type Mosque = {
+  photoUrl?: string | null;
+  imageUrl?: string | null;
   mosqueId?: string | null;
   timezone?: string;
   effectiveFrom?: string;

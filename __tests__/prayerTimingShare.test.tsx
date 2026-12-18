@@ -2,7 +2,7 @@ import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import Share from 'react-native-share';
 import { captureRef } from 'react-native-view-shot';
-import { Button } from '../src/components/ui';
+import { Image } from 'react-native';
 import { MosqueDetailsScreen } from '../src/screens/MosqueDetailsScreen';
 import type { Mosque } from '../src/types';
 
@@ -46,9 +46,18 @@ test('shares the published prayer card as a PNG', async () => {
   jest.mocked(captureRef).mockResolvedValue(url);
   jest.mocked(Share.open).mockResolvedValue({ success: true, message: '' });
   const renderer = await renderDetails(mosque);
-  const button = renderer.root.findByType(Button);
+  const button = renderer.root
+    .findAllByProps({ accessibilityLabel: 'Share on WhatsApp' })
+    .find(node => typeof node.props.onPress === 'function')!;
 
-  expect(button.props.title).toBe('Share on WhatsApp');
+  const capture = renderer.root.findByProps({ testID: 'prayer-timings-image' });
+  expect(
+    capture.findAllByProps({ children: mosque.name }).length,
+  ).toBeGreaterThan(0);
+  expect(
+    capture.findAllByProps({ children: '5:15 AM' }).length,
+  ).toBeGreaterThan(0);
+  expect(renderer.root.findAllByProps({ children: 'Today' })).toHaveLength(0);
   expect(
     renderer.root.findAllByProps({ children: '5:15 AM' }),
   ).not.toHaveLength(0);
@@ -67,7 +76,9 @@ test('shares the published prayer card as a PNG', async () => {
 
 test('hides sharing when the mosque has no timings', async () => {
   const renderer = await renderDetails({ ...mosque, prayerTimings: [] });
-  expect(renderer.root.findAllByType(Button)).toHaveLength(0);
+  expect(
+    renderer.root.findAllByProps({ accessibilityLabel: 'Share on WhatsApp' }),
+  ).toHaveLength(0);
   await act(async () => renderer.unmount());
 });
 
@@ -84,5 +95,23 @@ test('shows Azaan and Jamaat in 12-hour time on the daily card', async () => {
       0,
     );
   }
+  await act(async () => renderer.unmount());
+});
+
+test('uses the supplied fallback when the mosque photo fails', async () => {
+  const photoUrl = 'https://example.com/mosque.jpg';
+  const renderer = await renderDetails({ ...mosque, photoUrl });
+  const photo = renderer.root.findByType(Image);
+  expect(photo.props.source).toEqual({ uri: photoUrl });
+  await act(async () => photo.props.onError());
+  expect(photo.props.style).toMatchObject({ width: '100%', height: '100%' });
+  expect(photo.parent?.props.style).toMatchObject({
+    width: '100%',
+    height: 182,
+  });
+  expect(photo.parent?.props.style.aspectRatio).toBeUndefined();
+  expect(photo.props.source).toEqual(
+    require('../src/assets/mosque-default.png'),
+  );
   await act(async () => renderer.unmount());
 });

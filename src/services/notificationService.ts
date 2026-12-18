@@ -6,7 +6,12 @@ import notifee, {
 } from '@notifee/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
-import { localTime, prayersOnDate, prayerMinutes } from '../utils/nextJamaat';
+import {
+  localTime,
+  prayerTimestamp,
+  prayersOnDate,
+  prayerMinutes,
+} from '../utils/nextJamaat';
 import type { Mosque } from '../types';
 
 const PREFIX = 'jamaat:';
@@ -24,19 +29,6 @@ const PRAYERS = {
 } as const;
 
 type Reminder = { id: string; timestamp: number; prayer: string };
-
-// Resolve each wall-clock time separately so a DST change does not shift later reminders.
-function prayerTimestamp(day: Date, minutes: number, zone?: string) {
-  const target = day.getTime() + minutes * 60000;
-  let time = target;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const local = localTime(new Date(time), zone);
-    const delta = target - (local.date.getTime() + local.minutes * 60000);
-    if (!delta) return time;
-    time += delta;
-  }
-  return null;
-}
 
 function getReminders(mosque: Mosque, now: Date): Reminder[] {
   const reminders = new Map<string, Reminder>();
@@ -139,7 +131,8 @@ export function updateMosqueNotifications(
 
     const pendingIds = await notifee.getTriggerNotificationIds();
     if (masterOff) {
-      if (pendingIds.length) await notifee.cancelTriggerNotifications(pendingIds);
+      if (pendingIds.length)
+        await notifee.cancelTriggerNotifications(pendingIds);
       await AsyncStorage.removeItem(SCHEDULE_KEY);
       return;
     }

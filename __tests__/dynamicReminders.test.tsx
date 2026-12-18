@@ -11,6 +11,7 @@ test('nearest API schedule triggers five minutes early in India, including Frida
   jest.useFakeTimers().setSystemTime(new Date('2026-12-17T16:34:00+05:30'));
   const schedule = (distanceKm: number, jamaat: string) => ({
     placeId: 'mosque-' + distanceKm,
+    name: 'Mosque ' + distanceKm,
     distanceKm,
     prayerSchedule: {
       timezone: 'Asia/Kolkata',
@@ -65,6 +66,7 @@ test('moving to Sheikhpet replaces old alarms with the Zuhr shown on Home', asyn
   const watch = jest.spyOn(location, 'watchForegroundLocation');
   const mosque = (placeId: string, jamaat: string) => ({
     placeId,
+    name: placeId + ' Masjid',
     distanceKm: 0.3,
     prayerSchedule: {
       timezone: 'Asia/Kolkata',
@@ -93,7 +95,7 @@ test('moving to Sheikhpet replaces old alarms with the Zuhr shown on Home', asyn
     get.mockResolvedValue({
       data: {
         data: [
-          { placeId: 'unscheduled', distanceKm: 0.1 },
+          { placeId: 'unscheduled', name: 'Local Masjid', distanceKm: 0.1 },
           mosque('sheikhpet', '13:30'),
         ],
       },

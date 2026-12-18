@@ -3,19 +3,32 @@ import {
   Animated,
   Easing,
   I18nManager,
+  Image,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { MapPin, MoonStar } from 'lucide-react-native';
-import { RADIUS, useAppTheme } from '../../theme';
 
 const tabs = [
   { id: 'nearby', Icon: MapPin },
   { id: 'ramazan', Icon: MoonStar },
 ] as const;
 export type HomeTab = (typeof tabs)[number]['id'];
+
+const TRACK_HEIGHT = 50;
+// Cropped inactive track cap ratio: 150 / 283
+const CAP_WIDTH = Math.round(TRACK_HEIGHT * (150 / 283));
+// Cropped active pill (973x402) has 20px H and 60px V glow padding around 933x282 solid pill
+const ACTIVE_GLOW_V = TRACK_HEIGHT * (60 / 282);
+const ACTIVE_GLOW_H = 4;
+
+const trackLeft = require('../../assets/tab-pill-track-left.png');
+const trackMid = require('../../assets/tab-pill-track-mid.png');
+const trackRight = require('../../assets/tab-pill-track-right.png');
+const activePill = require('../../assets/tab-pill-active.png');
 
 export function HomeTabSelector({
   value,
@@ -26,56 +39,75 @@ export function HomeTabSelector({
   onChange: (value: HomeTab) => void;
   labels: Record<HomeTab, string>;
 }) {
-  const { colors, mode } = useAppTheme();
   const [width, setWidth] = useState(0);
   const position = useRef(
     new Animated.Value(value === 'ramazan' ? 1 : 0),
   ).current;
+
   useEffect(() => {
     const animation = Animated.timing(position, {
       toValue: value === 'ramazan' ? 1 : 0,
-      duration: 250,
-      easing: Easing.out(Easing.cubic),
+      duration: 380,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     });
-    animation.start();
-    return () => animation.stop();
+    const frame = requestAnimationFrame(() => animation.start());
+    return () => {
+      cancelAnimationFrame(frame);
+      animation.stop();
+    };
   }, [position, value]);
-  const segmentWidth = Math.max(0, (width - 10) / 2);
+
+  const segmentWidth = width / 2;
+
   return (
     <View
       accessibilityRole="tablist"
       onLayout={event => setWidth(event.nativeEvent.layout.width)}
-      style={[
-        s.container,
-        { backgroundColor: colors.tab, borderColor: colors.tabBorder },
-      ]}
+      style={s.container}
     >
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          s.indicator,
-          {
-            width: segmentWidth,
-            backgroundColor: colors.primary,
-            transform: [
+      {/* 3-slice dark emerald track so semicircular ends never distort at any width */}
+      <View pointerEvents="none" style={s.track}>
+        <Image source={trackLeft} resizeMode="stretch" style={s.cap} />
+        <Image source={trackMid} resizeMode="stretch" style={s.mid} />
+        <Image source={trackRight} resizeMode="stretch" style={s.cap} />
+      </View>
+
+      {width > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            s.indicator,
+            {
+              width: segmentWidth,
+              transform: [
+                {
+                  translateX: Animated.multiply(
+                    position,
+                    I18nManager.isRTL ? -segmentWidth : segmentWidth,
+                  ),
+                },
+              ],
+            },
+          ]}
+        >
+          <Image
+            source={activePill}
+            resizeMode="stretch"
+            style={[
+              s.activeImage,
               {
-                translateX: Animated.multiply(
-                  position,
-                  I18nManager.isRTL ? -segmentWidth : segmentWidth,
-                ),
+                width: segmentWidth + ACTIVE_GLOW_H * 2,
+                height: TRACK_HEIGHT + ACTIVE_GLOW_V * 2,
               },
-            ],
-          },
-        ]}
-      />
+            ]}
+          />
+        </Animated.View>
+      )}
+
       {tabs.map(({ id, Icon }) => {
         const selected = id === value;
-        const color = selected
-          ? mode === 'dark'
-            ? colors.background
-            : colors.onFilled
-          : colors.muted;
+        const color = selected ? '#FFFFFF' : '#E2ECE6';
         return (
           <Pressable
             key={id}
@@ -84,8 +116,19 @@ export function HomeTabSelector({
             onPress={() => onChange(id)}
             style={s.tab}
           >
-            <Icon size={16} color={color} />
-            <Text style={[s.label, { color }]}>{labels[id]}</Text>
+            <Icon
+              size={17}
+              color={color}
+              strokeWidth={1.9}
+              fill={id === 'ramazan' ? color : 'transparent'}
+            />
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={[s.label, selected && s.labelActive, { color }]}
+            >
+              {labels[id]}
+            </Text>
           </Pressable>
         );
       })}
@@ -95,33 +138,58 @@ export function HomeTabSelector({
 
 const s = StyleSheet.create({
   container: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderRadius: RADIUS.pill,
-    padding: 4,
+    height: TRACK_HEIGHT,
     flexDirection: 'row',
-    marginBottom: 12,
+    alignItems: 'center',
+    position: 'relative',
+    overflow: 'visible',
+  },
+  track: {
+    ...StyleSheet.absoluteFill,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  cap: {
+    width: CAP_WIDTH,
+    height: TRACK_HEIGHT,
+    zIndex: 1,
+  },
+  mid: {
+    flex: 1,
+    height: TRACK_HEIGHT,
+    marginHorizontal: -1,
   },
   indicator: {
     position: 'absolute',
-    top: 4,
-    bottom: 4,
-    start: 4,
-    borderRadius: RADIUS.pill,
+    top: 0,
+    bottom: 0,
+    start: 0,
+    zIndex: 2,
+    overflow: 'visible',
+  },
+  activeImage: {
+    position: 'absolute',
+    top: -ACTIVE_GLOW_V,
+    left: -ACTIVE_GLOW_H,
   },
   tab: {
     flex: 1,
+    height: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 5,
-    paddingVertical: 5,
+    gap: 7,
+    paddingHorizontal: 10,
+    zIndex: 3,
   },
   label: {
     flexShrink: 1,
-    fontWeight: '700',
-    fontSize: 13,
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontWeight: '500',
+    fontSize: 13.5,
     textAlign: 'center',
+  },
+  labelActive: {
+    fontWeight: '700',
   },
 });

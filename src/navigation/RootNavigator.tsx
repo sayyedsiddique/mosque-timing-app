@@ -2,24 +2,22 @@ import React, { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
-  Animated,
   Easing,
   Pressable,
   StyleSheet,
   Text,
   View,
-  useAnimatedValue,
 } from 'react-native';
 import {
   DarkTheme,
-  useLocale,
   DefaultTheme,
   NavigationContainer,
+  getFocusedRouteNameFromRoute,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
-  BottomTabBar,
   createBottomTabNavigator,
+  type BottomTabBarProps,
   type BottomTabNavigationOptions,
 } from '@react-navigation/bottom-tabs';
 import {
@@ -40,8 +38,8 @@ import { HistoryDetailsScreen } from '../screens/HistoryDetailsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { MosqueNavigationScreen } from '../screens/MosqueNavigationScreen';
 import { MosqueDetailsScreen } from '../screens/MosqueDetailsScreen';
+import { MosqueTabBar } from '../components/navigation/MosqueTabBar';
 import { useAppTheme, type Palette } from '../theme';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 import { Screen, Button } from '../components/ui';
@@ -49,84 +47,10 @@ const Stack = createNativeStackNavigator<RootStackParamList>(),
   Tabs = createBottomTabNavigator<TabParamList>();
 const tabTransition = {
   animation: 'timing',
-  config: { duration: 220, easing: Easing.inOut(Easing.ease) },
+  config: { duration: 320, easing: Easing.out(Easing.cubic) },
 } satisfies BottomTabNavigationOptions['transitionSpec'];
 
-const TAB_BAR_PADDING = 6;
-const TAB_PILL_RADIUS = 19;
-
-function AnimatedTabPill({
-  index,
-  count,
-  reduceMotion,
-  color,
-}: {
-  index: number;
-  count: number;
-  reduceMotion: boolean;
-  color: string;
-}) {
-  const { direction } = useLocale();
-  const [width, setWidth] = useState(0);
-  const position = useAnimatedValue(index);
-  const tabWidth = width / count;
-
-  useEffect(() => {
-    if (reduceMotion) {
-      position.setValue(index);
-      return;
-    }
-
-    const animation = Animated.timing(position, {
-      ...tabTransition.config,
-      toValue: index,
-      useNativeDriver: true,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [index, position, reduceMotion]);
-
-  return (
-    <View
-      pointerEvents="none"
-      style={tabPill.track}
-      onLayout={event => setWidth(event.nativeEvent.layout.width)}
-    >
-      <Animated.View
-        style={[
-          tabPill.pill,
-          {
-            width: tabWidth,
-            backgroundColor: color,
-            transform: [
-              {
-                translateX: Animated.multiply(
-                  position,
-                  direction === 'rtl' ? -tabWidth : tabWidth,
-                ),
-              },
-            ],
-          },
-        ]}
-      />
-    </View>
-  );
-}
-
-const tabPill = StyleSheet.create({
-  track: { flex: 1, margin: TAB_BAR_PADDING },
-  pill: {
-    position: 'absolute',
-    start: 0,
-    top: 0,
-    bottom: 0,
-    borderRadius: TAB_PILL_RADIUS,
-  },
-});
-
 function TabNav() {
-  const { colors } = useAppTheme();
-  const { bottom, left, right } = useSafeAreaInsets();
   const { settings } = useApp();
   const [reduceMotion, setReduceMotion] = useState(true);
 
@@ -152,65 +76,24 @@ function TabNav() {
     };
   }, []);
 
+  const renderTabBar = React.useCallback(
+    (props: BottomTabBarProps) => (
+      <MosqueTabBar {...props} reduceMotion={reduceMotion} />
+    ),
+    [reduceMotion],
+  );
+
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   return (
     <Tabs.Navigator
       safeAreaInsets={{ bottom: 0, left: 0, right: 0 }}
-      tabBar={props => {
-        const { state, descriptors } = props;
-        const activeKey = state.routes[state.index].key;
-        const activeTab = descriptors[activeKey];
-        return (
-          <BottomTabBar
-            {...props}
-            descriptors={{
-              ...descriptors,
-              [activeKey]: {
-                ...activeTab,
-                options: {
-                  ...activeTab.options,
-                  tabBarBackground: () => (
-                    <AnimatedTabPill
-                      index={state.index}
-                      count={state.routes.length}
-                      reduceMotion={reduceMotion}
-                      color={colors.tabActive}
-                    />
-                  ),
-                },
-              },
-            }}
-          />
-        );
-      }}
+      tabBar={renderTabBar}
       screenOptions={({ route }) => ({
         headerShown: false,
         animation: reduceMotion ? 'none' : 'shift',
         transitionSpec: reduceMotion ? undefined : tabTransition,
-        tabBarActiveTintColor: colors.tabActiveText,
-        tabBarInactiveTintColor: colors.tabInactiveText,
-        tabBarLabelPosition: 'below-icon',
-        tabBarStyle: {
-          height: 64,
-          marginLeft: 12 + left,
-          marginRight: 12 + right,
-          marginBottom: Math.max(8, bottom),
-          paddingTop: TAB_BAR_PADDING,
-          paddingBottom: TAB_BAR_PADDING,
-          paddingHorizontal: TAB_BAR_PADDING,
-          borderRadius: 24,
-          borderWidth: 1,
-          borderTopWidth: 1,
-          borderColor: colors.tabBorder,
-          borderTopColor: colors.tabBorder,
-          backgroundColor: colors.tab,
-          elevation: 0,
-          shadowOpacity: 0,
-        },
-        tabBarItemStyle: { borderRadius: TAB_PILL_RADIUS, overflow: 'hidden' },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
-        tabBarIcon: ({ color }) => {
-          const p = { color, size: 22 };
+        tabBarIcon: ({ color, size }) => {
+          const p = { color, size: size ?? 21, strokeWidth: 1.8 };
           if (route.name === 'Home') return <Home {...p} />;
           if (route.name === 'Favorites') return <Heart {...p} />;
           if (route.name === 'History') return <History {...p} />;
@@ -334,6 +217,7 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
     >
       <Stack.Navigator
         screenOptions={({ navigation }) => ({
+          statusBarStyle: mode === 'dark' ? 'light' : 'dark',
           headerBackVisible: false,
           headerTitleAlign: 'center',
           headerTitleStyle: {
@@ -364,7 +248,14 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
         <Stack.Screen
           name="Tabs"
           component={TabNav}
-          options={{ headerShown: false }}
+          options={({ route }) => {
+            const activeTab = getFocusedRouteNameFromRoute(route) ?? 'Home';
+            return {
+              headerShown: false,
+              statusBarStyle:
+                activeTab === 'Home' || mode === 'dark' ? 'light' : 'dark',
+            };
+          }}
         />
         <Stack.Screen
           name="Notifications"

@@ -25,7 +25,7 @@ jest.mock('../src/services/reverseGeocoding', () => ({
 async function nearby() {
   const data = [2, 1].map(distanceKm => ({
     placeId: String(distanceKm),
-    name: 'Masjid ' + distanceKm,
+    name: distanceKm === 1 ? 'Masjid 1' : 'Central MOSQUE',
     distanceKm,
     prayerSchedule: {
       timezone: 'Asia/Kolkata',
@@ -50,7 +50,7 @@ afterEach(() => {
 
 test.each([
   [true, 'Masjid 1', '04:45 PM'],
-  [false, 'Masjid 2', '04:40 PM'],
+  [false, 'Central MOSQUE', '04:40 PM'],
 ] as const)(
   'Home selects the nearest available jamaat when first mosque has timings: %s',
   async (hasTimings, name, time) => {
@@ -59,6 +59,13 @@ test.each([
     });
     const rows = await nearby();
     if (!hasTimings) rows.find(row => row.distanceKm === 1)!.prayerTimings = [];
+    rows.push({
+      ...rows[0],
+      placeId: 'unrelated',
+      name: 'Rohaniilajistikhara',
+      address: 'Masjid Road',
+      distanceKm: 0.9,
+    });
     client.setQueryData(['getNearbyMosques', 19, 73, 5], rows);
     let renderer!: ReactTestRenderer;
     try {
@@ -76,9 +83,15 @@ test.each([
       const labels = renderer.root
         .findAllByType(Text)
         .map(node => node.props.children);
-      expect(labels.filter(label => label === time)).toHaveLength(2);
-      expect(labels.filter(label => label === name)).toHaveLength(2);
-      expect(labels).toContain('04:40 PM');
+      expect(labels).not.toContain('Rohaniilajistikhara');
+      expect(labels).toContain('Central MOSQUE');
+      expect(labels).toContain(time);
+      expect(labels).toContain(name);
+      expect(labels).toContain('Upcoming Prayer');
+      expect(labels).toContain('4:30 PM');
+      expect(labels).toContain(hasTimings ? '10' : '05');
+      expect(labels).toContain('Pending verification');
+      if (!hasTimings) expect(labels).toContain('Timings unavailable');
     } finally {
       await act(async () => renderer?.unmount());
       client.clear();

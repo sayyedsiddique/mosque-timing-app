@@ -85,7 +85,20 @@ export function prayersOnDate(mosque: Mosque, date: Date) {
   );
 }
 
-export function nextJamaat(mosque: Mosque, now: Date) {
+// Resolve each wall-clock time separately so a DST change does not shift later reminders.
+export function prayerTimestamp(day: Date, minutes: number, zone?: string) {
+  const target = day.getTime() + minutes * 60000;
+  let time = target;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const local = localTime(new Date(time), zone);
+    const delta = target - (local.date.getTime() + local.minutes * 60000);
+    if (!delta) return time;
+    time += delta;
+  }
+  return null;
+}
+
+function findNextJamaat(mosque: Mosque, now: Date) {
   if (!mosque.prayerTimings.length) return null;
   let local;
   try {
@@ -112,18 +125,42 @@ export function nextJamaat(mosque: Mosque, now: Date) {
       const time = `${String(hour % 12 || 12).padStart(2, '0')}:${String(
         earliest % 60,
       ).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
-      return { prayer: next.prayer, time, tomorrow };
+      return {
+        prayer: next.prayer,
+        time,
+        tomorrow,
+        azaan: next.azaan,
+        date: local.date,
+        minutes: earliest,
+      };
     }
     local.date.setUTCDate(local.date.getUTCDate() + 1);
   }
   return null;
 }
 
+export function nextJamaat(mosque: Mosque, now: Date) {
+  const result = findNextJamaat(mosque, now);
+  if (!result) return null;
+  const { prayer, time, tomorrow } = result;
+  return { prayer, time, tomorrow };
+}
+
 // Nearby results are already sorted by distance.
 export function nearestJamaat(mosques: Mosque[], now: Date) {
   for (const mosque of mosques) {
-    const jamaat = nextJamaat(mosque, now);
+    const jamaat = findNextJamaat(mosque, now);
     if (jamaat) return { ...jamaat, mosque };
   }
   return null;
+}
+
+export function formatPrayerTime(value?: string | null) {
+  const time = value?.trim();
+  if (!time) return '—';
+  const minutes = prayerMinutes(time);
+  if (minutes === null) return time;
+  const hour = Math.floor(minutes / 60);
+  const minute = String(minutes % 60).padStart(2, '0');
+  return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
 }

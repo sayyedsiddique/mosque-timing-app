@@ -22,11 +22,13 @@ import {
   Navigation,
   Upload,
   Camera,
-  ImagePlus,
+  CalendarDays,
+  Share2,
+  Ellipsis,
   X,
 } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Screen, Card, Button, Pill, Empty } from '../components/ui';
+import { Screen, Card, Button, Empty } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { UserRegistrationModal } from '../components/UserRegistrationModal';
 import type {
@@ -34,16 +36,18 @@ import type {
   RegistrationSession,
 } from '../api/userApis/registration';
 import { queryClient } from '../config/queryClient';
-import {
-  contributionHistoryKey,
-  saveContribution,
-} from '../services/contributionHistory';
+import { contributionHistoryKey } from '../services/contributionHistory';
 import { buildPrayerTimingPayload } from '../utils/prayerTimingSubmission';
 import { Mosque, UpdateMosquePrayerTimingsPayload } from '../types';
 import { useAppTheme, type Palette } from '../theme';
 import { RootStackParamList } from '../navigation/types';
 import { STRINGS } from '../i18n/translations';
-import { prayerMinutes } from '../utils/nextJamaat';
+import { useJamaatClock } from '../hooks/useJamaatClock';
+import {
+  formatPrayerTime,
+  nextJamaat,
+  prayerMinutes,
+} from '../utils/nextJamaat';
 import { PRAYERS } from '../utils/prayerConfig';
 import {
   ExtractedPrayerTiming,
@@ -58,18 +62,8 @@ import {
 import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
 
-function formatPrayerTime(value?: string | null) {
-  const time = value?.trim();
-  if (!time) return '—';
-  const minutes = prayerMinutes(time);
-  if (minutes === null) return time;
-  const hour = Math.floor(minutes / 60);
-  const minute = String(minutes % 60).padStart(2, '0');
-  return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
-}
-
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
-export function MosqueDetailsScreen({ route }: Props) {
+export function MosqueDetailsScreen({ route, navigation }: Props) {
   const { colors, mode } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
@@ -105,7 +99,31 @@ export function MosqueDetailsScreen({ route }: Props) {
   const latestRefresh = useRef(refresh);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
 
-  console.log('SELECTED mosque ', mosque);
+  const now = useJamaatClock();
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  const fav = !!mosque && favorites.includes(mosque.placeId);
+  const favoriteLabel = t(fav ? 'removeFavorite' : 'favorite');
+  React.useLayoutEffect(() => {
+    if (!mosque) return;
+    const favoriteButton = (
+      <Pressable
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={favoriteLabel}
+        onPress={() => toggleFavorite(mosque.placeId)}
+      >
+        <Heart
+          size={24}
+          color={fav ? colors.primary : colors.text}
+          fill={fav ? colors.primary : 'none'}
+        />
+      </Pressable>
+    );
+    navigation.setOptions?.({
+      title: mosque.name,
+      headerRight: () => favoriteButton,
+    });
+  }, [navigation, mosque, fav, colors, toggleFavorite, favoriteLabel]);
   useEffect(() => {
     latestRefresh.current = refresh;
   }, [refresh]);
@@ -299,26 +317,10 @@ export function MosqueDetailsScreen({ route }: Props) {
             }
           : current,
       );
-      let historySaved = true;
-      try {
-        await saveContribution(
-          session.user.id,
-          payload,
-          mosque?.address ?? '',
-          payload.imageUrl ? undefined : imageUri,
-        );
-        queryClient.invalidateQueries({
-          queryKey: contributionHistoryKey(session.user.id),
-        });
-      } catch {
-        historySaved = false;
-      }
-      Alert.alert(
-        t('timingsSavedTitle'),
-        historySaved
-          ? t('timingsSavedBody')
-          : 'Timings were saved, but this update could not be added to History on this device.',
-      );
+      queryClient.invalidateQueries({
+        queryKey: contributionHistoryKey(session.user.id),
+      });
+      Alert.alert(t('timingsSavedTitle'), t('timingsSavedBody'));
       await latestRefresh.current().catch(() => {});
     } catch {
       Alert.alert(t('timingsSaveError'), t('timingsSaveRetry'));
@@ -444,85 +446,130 @@ export function MosqueDetailsScreen({ route }: Props) {
         />
       </Screen>
     );
-  const fav = favorites.includes(mosque.placeId);
+  const photo = mosque.photoUrl?.trim() || mosque.imageUrl?.trim();
+  const hasTimes = mosque.timingAvailable && mosque.prayerTimings.length > 0;
+  const next = nextJamaat(mosque, now);
+  const highlighted = mosque.prayerTimings.findIndex(
+    row =>
+      row.prayer === next?.prayer &&
+      prayerMinutes(row.jamaat) === prayerMinutes(next.time),
+  );
+  const table = (
+    <View style={s.panel}>
+      <View style={s.titleRow}>
+        <CalendarDays size={23} color={colors.warning} />
+        <Text style={s.title}>{t('prayerTimings')}</Text>
+      </View>
+      {hasTimes ? (
+        <>
+          <View style={[s.row, s.columns]}>
+            <Text style={s.column}>{t('prayerColumn')}</Text>
+            <Text style={s.cell}>{t('azaan')}</Text>
+            <Text style={s.cell}>{t('jamaat')}</Text>
+          </View>
+          {mosque.prayerTimings.map((row, index) => {
+            const active = highlighted === index;
+            return (
+              <View key={index} style={[s.row, active && s.active]}>
+                <Text style={[s.column, active && s.bold]}>{row.prayer}</Text>
+                <Text style={[s.cell, active && s.bold]}>
+                  {formatPrayerTime(row.azaan)}
+                </Text>
+                <Text style={[s.cell, active && s.bold]}>
+                  {formatPrayerTime(row.jamaat)}
+                </Text>
+              </View>
+            );
+          })}
+        </>
+      ) : (
+        <Text style={s.empty}>{t('unavailable')}</Text>
+      )}
+    </View>
+  );
   return (
     <Screen>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={s.content}
       >
-        <Card style={s.hero}>
-          <View style={s.heroTop}>
-            <View style={s.icon}>
-              <MapPin size={23} color={colors.onFilled} />
-            </View>
-            <View style={s.identity}>
-              <View style={s.nameRow}>
-                <Text accessibilityRole="header" style={s.name}>
-                  {mosque.name}
-                </Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={fav ? t('removeFavorite') : t('favorite')}
-                  onPress={() => toggleFavorite(mosque.placeId)}
-                  style={({ pressed }) => [s.favorite, pressed && s.pressed]}
-                >
-                  <Heart
-                    size={21}
-                    color={colors.onFilled}
-                    fill={fav ? colors.onFilled : 'none'}
-                  />
-                </Pressable>
-              </View>
+        <View style={s.photo}>
+          <Image
+            accessibilityLabel={mosque.name}
+            resizeMode="cover"
+            style={s.photoImage}
+            source={
+              photo && photo !== failedPhoto
+                ? { uri: photo }
+                : require('../assets/mosque-default.png')
+            }
+            onError={() => setFailedPhoto(photo)}
+          />
+        </View>
+        <View style={s.identity}>
+          <View style={s.info}>
+            <Text accessibilityRole="header" style={s.name}>
+              {mosque.name}
+            </Text>
+            <View style={s.location}>
+              <MapPin size={16} color={colors.primary} />
               <Text style={s.address}>{mosque.address}</Text>
             </View>
           </View>
-          <View style={s.heroMeta}>
-            <Pill
-              label={mosque.isVerified ? t('verified') : t('unverified')}
-              verified={mosque.isVerified}
-            />
+          <Text style={s.distance}>{mosque.distanceKm.toFixed(1)} km</Text>
+        </View>
+        <View style={s.actions}>
+          <Pressable
+            accessibilityRole="button"
+            style={[s.action, s.green, s.directions]}
+            onPress={() => showDirections(mosque)}
+          >
+            <Navigation size={18} color="white" />
+            <Text style={s.white}>{t('directions')}</Text>
+          </Pressable>
+          {hasTimes && (
             <Pressable
               accessibilityRole="button"
-              accessibilityHint="Opens map directions"
-              hitSlop={10}
-              onPress={() => showDirections(mosque)}
-              style={({ pressed }) => [s.directions, pressed && s.pressed]}
+              accessibilityLabel={t('timingsShareWhatsApp')}
+              style={[s.action, s.share]}
+              disabled={isSharing}
+              onPress={sharePrayerTimings}
             >
-              <Navigation size={13} color={colors.warning} />
-              <Text style={s.distance}>
-                {mosque.distanceKm.toFixed(2)} km away
-              </Text>
+              {isSharing ? (
+                <ActivityIndicator color={colors.text} />
+              ) : (
+                <Share2 size={18} color={colors.text} />
+              )}
+              <Text style={s.actionText}>{t('share')}</Text>
             </Pressable>
-          </View>
-        </Card>
-        <Text style={s.heading}>Upload timetable image</Text>
-
+          )}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('details')}
+            style={[s.action, s.more]}
+            onPress={() =>
+              Alert.alert(
+                mosque.name,
+                [
+                  t(mosque.isVerified ? 'verified' : 'unverified'),
+                  t('updated') + ': ' + (mosque.effectiveFrom ?? '—'),
+                  mosque.address,
+                ].join('\n'),
+              )
+            }
+          >
+            <Ellipsis size={22} color={colors.text} />
+          </Pressable>
+        </View>
+        {table}
         {!imageUri ? (
-          <Pressable onPress={showImageOptions} style={s.uploadZone}>
-            <View style={s.uploadIconCircle}>
-              <Upload size={24} color={colors.primary} />
-            </View>
-            <Text style={s.uploadTitle}>Upload Document</Text>
-            <Text style={s.uploadHint}>
-              Take a photo or choose from gallery
-            </Text>
-            <View style={s.uploadActions}>
-              <Pressable
-                style={s.uploadActionBtn}
-                onPress={() => chooseImage('camera')}
-              >
-                <Camera size={16} color={colors.primary} />
-                <Text style={s.uploadActionText}>Camera</Text>
-              </Pressable>
-              <Pressable
-                style={s.uploadActionBtn}
-                onPress={() => chooseImage('gallery')}
-              >
-                <ImagePlus size={16} color={colors.primary} />
-                <Text style={s.uploadActionText}>Gallery</Text>
-              </Pressable>
-            </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={showImageOptions}
+            style={[s.action, s.green, s.update]}
+          >
+            <Camera size={22} color="white" />
+            <Text style={s.updateText}>{t('updatePrayerTimings')}</Text>
           </Pressable>
         ) : (
           <View style={s.imagePreview}>
@@ -607,74 +654,25 @@ export function MosqueDetailsScreen({ route }: Props) {
             />
           </>
         ) : null}
-        <Text style={s.updated}>
-          {t('updated')}: {mosque.lastUpdated ?? '—'}
-        </Text>
-
-        {!mosque.timingAvailable || mosque.prayerTimings.length === 0 ? (
-          <Empty
-            title={t('unavailable')}
-            description="Timing submission will be added in a future version."
-          />
-        ) : (
-          <>
-            <View
-              ref={prayerCard}
-              collapsable={false}
-              style={shareStyles.frame}
-            >
-              <View style={shareStyles.card}>
-                <Text accessibilityRole="header" style={shareStyles.title}>
-                  {mosque.name}
-                </Text>
-                <Text style={shareStyles.subtitle}>
-                  {t('dailyPrayerTimings')}
-                </Text>
-                <View style={shareStyles.table}>
-                  <View style={shareStyles.row}>
-                    <Text style={[shareStyles.prayer, shareStyles.header]}>
-                      {t('prayerColumn')}
-                    </Text>
-                    <Text style={[shareStyles.time, shareStyles.header]}>
-                      {t('azaan')}
-                    </Text>
-                    <Text style={[shareStyles.time, shareStyles.header]}>
-                      {t('jamaat')}
-                    </Text>
-                  </View>
-                  {mosque.prayerTimings.map((p, index) => (
-                    <View key={`${p.prayer}-${index}`} style={shareStyles.row}>
-                      <Text style={shareStyles.prayer}>{p.prayer}</Text>
-                      <Text style={shareStyles.time}>
-                        {formatPrayerTime(p.azaan)}
-                      </Text>
-                      <Text style={shareStyles.time}>
-                        {formatPrayerTime(p.jamaat)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-                <Text style={shareStyles.footer}>ChatMosqueFinder</Text>
-              </View>
-            </View>
-            <View style={s.shareAction}>
-              <Button
-                title={t(isSharing ? 'timingsSharing' : 'timingsShareWhatsApp')}
-                onPress={sharePrayerTimings}
-                disabled={isSharing}
-              />
-            </View>
-          </>
-        )}
-        {/* <View style={s.disclaimer}>
-          <ShieldCheck color={colors.warning} size={16} />
-          <Text style={s.disclaimerText}>
-            Demo timings only. This sample does not verify any real mosque
-            schedule.
-          </Text>
-        </View> */}
-        <View style={{ height: 25 }} />
       </ScrollView>
+      {hasTimes && (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={s.offscreen}
+        >
+          <View
+            testID="prayer-timings-image"
+            ref={prayerCard}
+            collapsable={false}
+            style={s.capture}
+          >
+            <Text style={s.captureTitle}>{mosque.name}</Text>
+            {table}
+          </View>
+        </View>
+      )}
       {pendingTimings && (
         <UserRegistrationModal
           language={settings.language}
@@ -687,63 +685,116 @@ export function MosqueDetailsScreen({ route }: Props) {
 }
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
-    content: { paddingTop: 12 },
-    hero: {
-      backgroundColor: colors.filled,
-      borderColor: colors.greenBorder,
-      padding: 18,
-    },
-    heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-    icon: {
-      width: 46,
-      height: 46,
-      borderRadius: 15,
-      backgroundColor: 'rgba(255,255,255,0.15)',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    identity: { flex: 1 },
-    nameRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    name: { flex: 1, fontSize: 23, fontWeight: '800', color: colors.onFilled },
-    address: {
-      fontSize: 13,
-      lineHeight: 19,
-      color: colors.onFilledMuted,
-      marginTop: 5,
-    },
-    heroMeta: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      marginTop: 14,
-    },
-    directions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      paddingHorizontal: 9,
-      paddingVertical: 5,
-      borderRadius: 99,
-      backgroundColor: colors.softWarning,
-      flexShrink: 1,
-    },
-    distance: {
-      flexShrink: 1,
-      fontSize: 10,
-      color: colors.warning,
-      fontWeight: '700',
-    },
-    favorite: {
-      width: 44,
-      height: 44,
+    content: { paddingTop: 8, paddingBottom: 34 },
+    photo: {
+      width: '100%',
+      height: 182,
+      overflow: 'hidden',
       borderRadius: 22,
+      backgroundColor: colors.subtle,
+    },
+    photoImage: { width: '100%', height: '100%' },
+    identity: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginVertical: 14,
+    },
+    info: { flex: 1, gap: 6 },
+    name: { fontSize: 22, fontWeight: '700', color: colors.text },
+    location: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
+    address: { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 18 },
+    distance: {
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      borderRadius: 18,
+      overflow: 'hidden',
+      color: colors.primary,
+      backgroundColor: colors.softGreen,
+      fontWeight: '600',
+    },
+    actions: { flexDirection: 'row', gap: 10, marginBottom: 18 },
+    action: {
+      flexDirection: 'row',
+      gap: 9,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: 'rgba(255,255,255,0.15)',
+      minHeight: 43,
+      borderRadius: 28,
+      backgroundColor: colors.subtle,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: 6,
     },
-    pressed: { opacity: 0.8 },
+    green: {
+      backgroundColor: '#00683e',
+      borderColor: '#009c63',
+      experimental_backgroundImage:
+        'linear-gradient(165deg, #0aaa6e 0%, #00683e 50%, #004327 100%)',
+    },
+    directions: { flex: 1.3 },
+    share: { flex: 1 },
+    more: { width: 49 },
+    white: { color: 'white', fontWeight: '600', flexShrink: 1 },
+    actionText: { color: colors.text, fontWeight: '500', flexShrink: 1 },
+    update: { marginTop: 26, minHeight: 48 },
+    updateText: {
+      color: 'white',
+      fontWeight: '600',
+      fontSize: 16,
+      flexShrink: 1,
+    },
+    panel: {
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor:
+        colors.background === '#09090B' ? '#0d1112' : colors.surface,
+      paddingHorizontal: 5,
+      paddingBottom: 7,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      gap: 13,
+      alignItems: 'center',
+      padding: 16,
+    },
+    title: { fontSize: 18, fontWeight: '600', color: colors.text },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 37,
+      paddingVertical: 7,
+      paddingHorizontal: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+    },
+    columns: {
+      backgroundColor: colors.subtle,
+      borderRadius: 12,
+      borderBottomWidth: 0,
+    },
+    column: { flex: 1.15, color: colors.text, fontWeight: '500' },
+    cell: { flex: 1, color: colors.text, textAlign: 'center' },
+    active: {
+      backgroundColor: '#004329',
+      borderWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: '#008958',
+      borderRadius: 12,
+      experimental_backgroundImage: 'linear-gradient(145deg, #00331f, #006438)',
+    },
+    bold: { color: 'white', fontWeight: '700' },
+    empty: { color: colors.muted, padding: 15 },
+    offscreen: { position: 'absolute', left: -10000, top: 0, width: 380 },
+    capture: { padding: 16, backgroundColor: colors.background },
+    captureTitle: {
+      fontSize: 22,
+      fontWeight: '700',
+      textAlign: 'center',
+      color: colors.text,
+      marginBottom: 15,
+    },
     heading: {
       fontSize: 17,
       fontWeight: '800',
@@ -751,59 +802,6 @@ const createStyles = (colors: Palette) =>
       marginTop: 25,
     },
     ocrDescription: { fontSize: 12, color: colors.muted, marginVertical: 8 },
-    uploadZone: {
-      marginTop: 14,
-      borderWidth: 1.5,
-      borderColor: colors.primary,
-      borderStyle: 'dashed',
-      borderRadius: 16,
-      backgroundColor: colors.softGreen,
-      paddingVertical: 32,
-      paddingHorizontal: 20,
-      alignItems: 'center',
-    },
-    uploadIconCircle: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      backgroundColor: colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    uploadTitle: {
-      fontSize: 15,
-      fontWeight: '800',
-      color: colors.text,
-    },
-    uploadHint: {
-      fontSize: 11,
-      color: colors.muted,
-      marginTop: 4,
-      marginBottom: 18,
-    },
-    uploadActions: {
-      flexDirection: 'row',
-      gap: 12,
-    },
-    uploadActionBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      backgroundColor: colors.surface,
-      paddingHorizontal: 16,
-      paddingVertical: 10,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    uploadActionText: {
-      fontSize: 12,
-      fontWeight: '700',
-      color: colors.primary,
-    },
     imagePreview: { marginTop: 14, gap: 10 },
     previewImage: {
       width: '100%',
@@ -848,12 +846,6 @@ const createStyles = (colors: Palette) =>
       marginTop: 12,
     },
     ocrError: { fontSize: 12, color: colors.warning, marginTop: 8 },
-    updated: {
-      fontSize: 11,
-      color: colors.muted,
-      marginTop: 25,
-      marginBottom: 8,
-    },
     tableHead: {
       flexDirection: 'row',
       padding: 14,
@@ -866,7 +858,6 @@ const createStyles = (colors: Palette) =>
       color: colors.muted,
       textAlign: 'center',
     },
-    shareAction: { marginTop: 12 },
     editRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -889,59 +880,4 @@ const createStyles = (colors: Palette) =>
       textAlign: 'center',
     },
     prayer: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.text },
-    disclaimer: {
-      flexDirection: 'row',
-      gap: 8,
-      alignItems: 'flex-start',
-      marginTop: 14,
-      padding: 12,
-      backgroundColor: colors.softWarning,
-      borderRadius: 12,
-    },
-    disclaimerText: {
-      flex: 1,
-      fontSize: 10,
-      color: colors.warningText,
-      lineHeight: 15,
-    },
   });
-
-const shareStyles = StyleSheet.create({
-  frame: { backgroundColor: '#1F1F1F', padding: 6 },
-  card: { backgroundColor: '#0B5741', borderRadius: 12, padding: 12 },
-  title: {
-    color: '#FFFFFF',
-    fontSize: 21,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  subtitle: {
-    color: '#CDE4DA',
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 6,
-  },
-  table: {
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#579580',
-    marginVertical: 14,
-    paddingVertical: 6,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 7,
-  },
-  prayer: { flex: 1.5, color: '#FFFFFF', fontSize: 14 },
-  time: {
-    flex: 1.35,
-    color: '#FFFFFF',
-    fontSize: 14,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  header: { fontWeight: '700' },
-  footer: { color: '#CDE4DA', fontSize: 12, textAlign: 'center' },
-});
