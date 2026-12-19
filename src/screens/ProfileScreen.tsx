@@ -29,7 +29,6 @@ import {
 import Svg, {
   Defs,
   LinearGradient,
-  Path,
   RadialGradient,
   Rect,
   Stop,
@@ -39,6 +38,7 @@ import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
 
 const profileHeaderBg = require('../assets/profile-header-bg.jpg');
+const profileHeaderBgLight = require('../assets/profile-header-bg-light.jpg');
 const SERIF_FONT = Platform.OS === 'ios' ? 'Georgia' : 'serif';
 
 function GoldShimmerLine({
@@ -85,7 +85,7 @@ function Tile({
   icon: LucideIcon;
   size?: 'md' | 'sm';
 }) {
-  const { colors, mode } = useAppTheme();
+  const { mode } = useAppTheme();
   const dark = mode === 'dark';
   const tileStyle = React.useMemo(
     () =>
@@ -97,19 +97,21 @@ function Tile({
           borderWidth: 1,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: dark ? '#081C15' : colors.softGreen,
-          borderColor: dark ? 'rgba(46, 138, 98, 0.42)' : colors.greenBorder,
+          backgroundColor: dark ? '#081C15' : '#DEF3E8',
+          borderColor: dark
+            ? 'rgba(46, 138, 98, 0.42)'
+            : 'rgba(128, 190, 160, 0.42)',
         },
       }),
-    [colors.greenBorder, colors.softGreen, dark, size],
+    [dark, size],
   );
   const iconSize = size === 'sm' ? 18 : 20;
   return (
     <View style={tileStyle.box}>
       <Icon
         size={iconSize}
-        strokeWidth={1.75}
-        color={dark ? '#F6C853' : colors.primary}
+        strokeWidth={1.85}
+        color={dark ? '#F6C853' : '#084E34'}
       />
     </View>
   );
@@ -144,14 +146,14 @@ function OptionPill({
         pressed && styles.pressed,
       ]}
     >
-      {selected && dark && (
+      {selected && (
         <View pointerEvents="none" style={styles.optionFillClip}>
           <Svg width="100%" height="100%">
             <Defs>
               <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor="#0C6B46" />
-                <Stop offset="0.55" stopColor="#05422B" />
-                <Stop offset="1" stopColor="#03291A" />
+                <Stop offset="0" stopColor={dark ? '#0C6B46' : '#0F744C'} />
+                <Stop offset="0.55" stopColor={dark ? '#05422B' : '#05432B'} />
+                <Stop offset="1" stopColor={dark ? '#03291A' : '#022618'} />
               </LinearGradient>
             </Defs>
             <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
@@ -180,7 +182,7 @@ export function ProfileScreen() {
     left: 0,
     right: 0,
   };
-  const screenBg = dark ? '#000000' : colors.background;
+  const screenBg = dark ? '#000000' : '#F4F9F6';
   const s = React.useMemo(
     () => createStyles(colors, dark, screenBg),
     [colors, dark, screenBg],
@@ -243,33 +245,34 @@ export function ProfileScreen() {
             </View>
           ) : (
             <View pointerEvents="none" style={s.headerBgWrap}>
+              <Image
+                source={profileHeaderBgLight}
+                resizeMode="cover"
+                style={[
+                  s.headerBgImage,
+                  isRtl && s.flipHorizontal,
+                ]}
+              />
               <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
                 <Defs>
                   <LinearGradient
-                    id="profileHeaderLight"
+                    id="profileHeaderLightFade"
                     x1="0"
                     y1="0"
                     x2="0"
                     y2="1"
                   >
-                    <Stop offset="0" stopColor="#DCF0E6" />
-                    <Stop offset="1" stopColor={screenBg} />
+                    <Stop offset="0" stopColor="#F4F9F6" stopOpacity={0} />
+                    <Stop offset="0.68" stopColor="#F4F9F6" stopOpacity={0.08} />
+                    <Stop offset="1" stopColor={screenBg} stopOpacity={1} />
                   </LinearGradient>
                 </Defs>
                 <Rect
                   width="100%"
                   height="100%"
-                  fill="url(#profileHeaderLight)"
+                  fill="url(#profileHeaderLightFade)"
                 />
               </Svg>
-              <View style={s.lightMosque}>
-                <Svg width={132} height={88} viewBox="0 0 105 70">
-                  <Path
-                    fill={colors.primary}
-                    d="M48 5a6 6 0 1 0 7 7A7 7 0 1 1 48 5M47 17h2v8c9 11 32 12 32 36v9H15v-9c0-24 23-25 32-36ZM89 70V34h-2v-4h2V20h-2q0-6 6-11V3h1v6q6 5 6 11h-2v10h2v4h-2v36Z"
-                  />
-                </Svg>
-              </View>
             </View>
           )}
           <Text accessibilityRole="header" style={s.title}>
@@ -280,106 +283,125 @@ export function ProfileScreen() {
 
         <View style={s.body}>
           <View style={s.profileCard}>
-            {dark && (
-              <>
-                <View pointerEvents="none" style={s.profileBgClip}>
-                  <Svg width="100%" height="100%">
-                    <Defs>
-                      <LinearGradient
-                        id="profileCardFill"
-                        x1="0"
-                        y1="0"
-                        x2="1"
-                        y2="1"
-                      >
-                        <Stop offset="0" stopColor="#121410" />
-                        <Stop offset="0.5" stopColor="#08120E" />
-                        <Stop offset="1" stopColor="#0D0F0C" />
-                      </LinearGradient>
-                      <RadialGradient
-                        id="profileTopGlow"
-                        cx="50%"
-                        cy="0%"
-                        rx="36%"
-                        ry="65%"
-                      >
-                        <Stop
-                          offset="0"
-                          stopColor="#FFD977"
-                          stopOpacity={0.22}
-                        />
-                        <Stop
-                          offset="1"
-                          stopColor="#08120E"
-                          stopOpacity={0}
-                        />
-                      </RadialGradient>
-                      <RadialGradient
-                        id="profileBottomGlow"
-                        cx="50%"
-                        cy="100%"
-                        rx="38%"
-                        ry="62%"
-                      >
-                        <Stop
-                          offset="0"
-                          stopColor="#FFD977"
-                          stopOpacity={0.2}
-                        />
-                        <Stop
-                          offset="1"
-                          stopColor="#08120E"
-                          stopOpacity={0}
-                        />
-                      </RadialGradient>
-                    </Defs>
-                    <Rect
-                      width="100%"
-                      height="100%"
-                      fill="url(#profileCardFill)"
-                    />
-                    <Rect
-                      width="100%"
-                      height="100%"
-                      fill="url(#profileTopGlow)"
-                    />
-                    <Rect
-                      width="100%"
-                      height="100%"
-                      fill="url(#profileBottomGlow)"
-                    />
-                  </Svg>
-                </View>
-                <GoldShimmerLine position="top" id="profileTopShimmer" />
-                <GoldShimmerLine position="bottom" id="profileBottomShimmer" />
-              </>
+            {dark ? (
+              <View pointerEvents="none" style={s.profileBgClip}>
+                <Svg width="100%" height="100%">
+                  <Defs>
+                    <LinearGradient
+                      id="profileCardFill"
+                      x1="0"
+                      y1="0"
+                      x2="1"
+                      y2="1"
+                    >
+                      <Stop offset="0" stopColor="#121410" />
+                      <Stop offset="0.5" stopColor="#08120E" />
+                      <Stop offset="1" stopColor="#0D0F0C" />
+                    </LinearGradient>
+                    <RadialGradient
+                      id="profileTopGlow"
+                      cx="50%"
+                      cy="0%"
+                      rx="36%"
+                      ry="65%"
+                    >
+                      <Stop
+                        offset="0"
+                        stopColor="#FFD977"
+                        stopOpacity={0.22}
+                      />
+                      <Stop
+                        offset="1"
+                        stopColor="#08120E"
+                        stopOpacity={0}
+                      />
+                    </RadialGradient>
+                    <RadialGradient
+                      id="profileBottomGlow"
+                      cx="50%"
+                      cy="100%"
+                      rx="38%"
+                      ry="62%"
+                    >
+                      <Stop
+                        offset="0"
+                        stopColor="#FFD977"
+                        stopOpacity={0.2}
+                      />
+                      <Stop
+                        offset="1"
+                        stopColor="#08120E"
+                        stopOpacity={0}
+                      />
+                    </RadialGradient>
+                  </Defs>
+                  <Rect
+                    width="100%"
+                    height="100%"
+                    fill="url(#profileCardFill)"
+                  />
+                  <Rect
+                    width="100%"
+                    height="100%"
+                    fill="url(#profileTopGlow)"
+                  />
+                  <Rect
+                    width="100%"
+                    height="100%"
+                    fill="url(#profileBottomGlow)"
+                  />
+                </Svg>
+              </View>
+            ) : (
+              <View pointerEvents="none" style={s.profileBgClip}>
+                <Svg width="100%" height="100%">
+                  <Defs>
+                    <LinearGradient
+                      id="profileCardFillLight"
+                      x1="0"
+                      y1="0"
+                      x2="1"
+                      y2="1"
+                    >
+                      <Stop offset="0" stopColor="#FFFFFF" />
+                      <Stop offset="0.55" stopColor="#FEFCF6" />
+                      <Stop offset="1" stopColor="#FFFFFF" />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect
+                    width="100%"
+                    height="100%"
+                    fill="url(#profileCardFillLight)"
+                  />
+                </Svg>
+              </View>
             )}
+            <GoldShimmerLine position="top" id="profileTopShimmer" />
+            <GoldShimmerLine position="bottom" id="profileBottomShimmer" />
 
             <View style={s.avatar}>
-              {dark && (
-                <View pointerEvents="none" style={s.avatarFillClip}>
-                  <Svg width="100%" height="100%">
-                    <Defs>
-                      <LinearGradient
-                        id="avatarEmerald"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <Stop offset="0" stopColor="#0E6D48" />
-                        <Stop offset="0.55" stopColor="#05472D" />
-                        <Stop offset="1" stopColor="#032A1B" />
-                      </LinearGradient>
-                    </Defs>
-                    <Rect
-                      width="100%"
-                      height="100%"
-                      fill="url(#avatarEmerald)"
-                    />
-                  </Svg>
-                </View>
-              )}
+              <View pointerEvents="none" style={s.avatarFillClip}>
+                <Svg width="100%" height="100%">
+                  <Defs>
+                    <LinearGradient
+                      id="avatarEmerald"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <Stop offset="0" stopColor="#0E6D48" />
+                      <Stop offset="0.55" stopColor="#05472D" />
+                      <Stop offset="1" stopColor="#022517" />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect
+                    width="100%"
+                    height="100%"
+                    fill="url(#avatarEmerald)"
+                  />
+                </Svg>
+              </View>
               <Text style={s.avatarText}>
                 {user?.username.charAt(0).toUpperCase() || 'M'}
               </Text>
@@ -411,15 +433,15 @@ export function ProfileScreen() {
             <Chevron
               size={20}
               strokeWidth={2.2}
-              color={dark ? '#F5F7F5' : colors.muted}
+              color={dark ? '#F5F7F5' : '#14241E'}
             />
           </View>
 
           <View style={s.sectionHeader}>
             <Settings
-              size={19}
-              strokeWidth={1.85}
-              color={dark ? '#F6C853' : colors.primary}
+              size={20}
+              strokeWidth={1.9}
+              color={dark ? '#F6C853' : '#0A5E3E'}
             />
             <Text style={s.heading}>{t('settings')}</Text>
             <View pointerEvents="none" style={s.headingLineWrap}>
@@ -434,22 +456,22 @@ export function ProfileScreen() {
                   >
                     <Stop
                       offset="0"
-                      stopColor={dark ? '#D9B85B' : colors.greenBorder}
-                      stopOpacity={dark ? 0.5 : 0.9}
+                      stopColor={dark ? '#D9B85B' : '#0D7B52'}
+                      stopOpacity={dark ? 0.5 : 0.85}
                     />
                     <Stop
                       offset="0.48"
-                      stopColor={dark ? '#28D994' : colors.greenBorder}
-                      stopOpacity={dark ? 0.85 : 0.5}
+                      stopColor={dark ? '#28D994' : '#10895B'}
+                      stopOpacity={dark ? 0.85 : 0.72}
                     />
                     <Stop
                       offset="1"
-                      stopColor={dark ? '#0D4730' : colors.border}
+                      stopColor={dark ? '#0D4730' : '#CBE2D6'}
                       stopOpacity={0}
                     />
                   </LinearGradient>
                 </Defs>
-                <Rect width="100%" height={1.5} fill="url(#preferencesRule)" />
+                <Rect width="100%" height={1.8} fill="url(#preferencesRule)" />
               </Svg>
             </View>
           </View>
@@ -598,7 +620,7 @@ function NotificationSwitch({
   disabled?: boolean;
   onChange: (enabled: boolean) => void;
 }) {
-  const { colors, mode } = useAppTheme();
+  const { mode } = useAppTheme();
   const dark = mode === 'dark';
   return (
     <Switch
@@ -608,10 +630,10 @@ function NotificationSwitch({
       value={value}
       onValueChange={onChange}
       thumbColor="#FFFFFF"
-      ios_backgroundColor={dark ? '#4B524E' : colors.inactive}
+      ios_backgroundColor={dark ? '#4B524E' : '#C6CECA'}
       trackColor={{
-        true: dark ? '#0D8A5A' : colors.filled,
-        false: dark ? '#4B524E' : colors.inactive,
+        true: dark ? '#0D8A5A' : '#0E7B52',
+        false: dark ? '#4B524E' : '#C6CECA',
       }}
     />
   );
@@ -652,28 +674,46 @@ function NotificationPreferences() {
 
   return (
     <View style={[s.prefCard, s.notifCard]}>
-      {dark && (
-        <View pointerEvents="none" style={s.notifGlow}>
-          <Svg width="100%" height={3}>
-            <Defs>
-              <LinearGradient
-                id="notifBottomGlow"
-                x1="0"
-                y1="0"
-                x2="1"
-                y2="0"
-              >
-                <Stop offset="0" stopColor="#1DB579" stopOpacity={0} />
-                <Stop offset="0.35" stopColor="#1DB579" stopOpacity={0.28} />
-                <Stop offset="0.5" stopColor="#4AF3B6" stopOpacity={0.85} />
-                <Stop offset="0.65" stopColor="#1DB579" stopOpacity={0.28} />
-                <Stop offset="1" stopColor="#1DB579" stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height={2} fill="url(#notifBottomGlow)" />
-          </Svg>
-        </View>
-      )}
+      <View pointerEvents="none" style={s.notifGlow}>
+        <Svg width="100%" height={3}>
+          <Defs>
+            <LinearGradient
+              id="notifBottomGlow"
+              x1="0"
+              y1="0"
+              x2="1"
+              y2="0"
+            >
+              <Stop
+                offset="0"
+                stopColor={dark ? '#1DB579' : '#26A573'}
+                stopOpacity={0}
+              />
+              <Stop
+                offset="0.35"
+                stopColor={dark ? '#1DB579' : '#26A573'}
+                stopOpacity={dark ? 0.28 : 0.16}
+              />
+              <Stop
+                offset="0.5"
+                stopColor={dark ? '#4AF3B6' : '#189665'}
+                stopOpacity={dark ? 0.85 : 0.4}
+              />
+              <Stop
+                offset="0.65"
+                stopColor={dark ? '#1DB579' : '#26A573'}
+                stopOpacity={dark ? 0.28 : 0.16}
+              />
+              <Stop
+                offset="1"
+                stopColor={dark ? '#1DB579' : '#26A573'}
+                stopOpacity={0}
+              />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height={2} fill="url(#notifBottomGlow)" />
+        </Svg>
+      </View>
 
       <View style={s.permissionRow}>
         <Tile icon={Bell} />
@@ -769,7 +809,7 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     header: {
       paddingHorizontal: 20,
       paddingBottom: 22,
-      minHeight: 132,
+      minHeight: 142,
       justifyContent: 'flex-end',
       overflow: 'hidden',
       position: 'relative',
@@ -785,23 +825,17 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     flipHorizontal: {
       transform: [{ scaleX: -1 }],
     },
-    lightMosque: {
-      position: 'absolute',
-      end: 8,
-      bottom: 0,
-      opacity: 0.16,
-    },
     title: {
       fontFamily: SERIF_FONT,
-      fontSize: 30,
+      fontSize: 31,
       fontWeight: '700',
-      color: dark ? '#F7F9F8' : colors.text,
+      color: dark ? '#F7F9F8' : '#063B28',
       letterSpacing: 0.2,
     },
     subtitle: {
-      fontSize: 13,
-      color: dark ? '#D4DDD8' : colors.muted,
-      marginTop: 5,
+      fontSize: 13.5,
+      color: dark ? '#D4DDD8' : '#1E2F28',
+      marginTop: 4,
     },
     body: {
       paddingHorizontal: 16,
@@ -811,17 +845,17 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       paddingVertical: 15,
       borderRadius: 20,
       borderWidth: 1,
-      borderColor: dark ? 'rgba(216, 178, 90, 0.72)' : colors.greenBorder,
-      backgroundColor: dark ? '#0A110E' : colors.surface,
+      borderColor: dark ? 'rgba(216, 178, 90, 0.72)' : '#DFBF67',
+      backgroundColor: dark ? '#0A110E' : '#FFFFFF',
       flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
       position: 'relative',
       overflow: 'visible',
-      shadowColor: dark ? '#D4AF5A' : '#087F5B',
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: dark ? 0.22 : 0.06,
-      shadowRadius: 10,
+      shadowColor: '#D4AF5A',
+      shadowOffset: { width: 0, height: dark ? 0 : 3 },
+      shadowOpacity: dark ? 0.22 : 0.18,
+      shadowRadius: dark ? 10 : 12,
       elevation: 3,
     },
     profileBgClip: {
@@ -883,11 +917,18 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     prefCard: {
       borderRadius: 18,
       borderWidth: 1,
-      borderColor: dark ? 'rgba(182, 206, 194, 0.16)' : colors.border,
-      backgroundColor: dark ? '#0A0D0C' : colors.surface,
+      borderColor: dark
+        ? 'rgba(182, 206, 194, 0.16)'
+        : 'rgba(160, 198, 179, 0.56)',
+      backgroundColor: dark ? '#0A0D0C' : '#FFFFFF',
       paddingHorizontal: 14,
       paddingVertical: 14,
       marginBottom: 12,
+      shadowColor: '#0A4D33',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: dark ? 0 : 0.045,
+      shadowRadius: 8,
+      elevation: dark ? 0 : 1,
     },
     notifCard: {
       position: 'relative',
@@ -931,8 +972,8 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       flexShrink: 0,
     },
     statusPillOn: {
-      backgroundColor: dark ? '#082118' : colors.softGreen,
-      borderColor: dark ? 'rgba(53, 246, 189, 0.28)' : colors.greenBorder,
+      backgroundColor: dark ? '#082118' : '#E5F7EE',
+      borderColor: dark ? 'rgba(53, 246, 189, 0.28)' : '#B2DFC8',
     },
     statusPillOff: {
       backgroundColor: dark ? '#161918' : colors.subtle,
@@ -944,7 +985,7 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       borderRadius: 4,
     },
     enabled: {
-      backgroundColor: dark ? '#20E59D' : colors.primary,
+      backgroundColor: dark ? '#20E59D' : '#16BA75',
     },
     disabled: {
       backgroundColor: dark ? '#6E7773' : colors.inactive,
@@ -954,7 +995,7 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       fontWeight: '600',
     },
     statusTextOn: {
-      color: dark ? '#E8F7F0' : colors.primaryDark,
+      color: dark ? '#E8F7F0' : '#0B4630',
     },
     statusTextOff: {
       color: dark ? '#C4C7CA' : colors.muted,
@@ -970,8 +1011,8 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       paddingHorizontal: 16,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: dark ? 'rgba(200, 215, 207, 0.16)' : colors.border,
-      backgroundColor: dark ? '#141917' : colors.subtle,
+      borderColor: dark ? 'rgba(200, 215, 207, 0.16)' : '#CFDCD5',
+      backgroundColor: dark ? '#141917' : '#FFFFFF',
       overflow: 'hidden',
       position: 'relative',
       alignItems: 'center',
@@ -985,14 +1026,14 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     optionText: {
       fontSize: 13,
       fontWeight: '600',
-      color: dark ? '#E4ECE8' : colors.text,
+      color: dark ? '#E4ECE8' : '#1A2D25',
     },
     selected: {
-      backgroundColor: dark ? '#063B27' : colors.filled,
-      borderColor: dark ? '#C7AC57' : colors.primaryDark,
-      shadowColor: dark ? '#2EE69D' : colors.primary,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: dark ? 0.35 : 0.12,
+      backgroundColor: dark ? '#063B27' : '#05442C',
+      borderColor: dark ? '#C7AC57' : '#7CA374',
+      shadowColor: dark ? '#2EE69D' : '#065536',
+      shadowOffset: { width: 0, height: dark ? 0 : 2 },
+      shadowOpacity: dark ? 0.35 : 0.2,
       shadowRadius: 6,
       elevation: 2,
     },
@@ -1013,7 +1054,7 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       top: -4,
       bottom: 0,
       width: 1.5,
-      backgroundColor: dark ? '#288C61' : colors.greenBorder,
+      backgroundColor: dark ? '#288C61' : '#247D59',
     },
     branchItemRow: {
       flexDirection: 'row',
@@ -1035,10 +1076,10 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       borderStartWidth: 1.5,
       borderBottomWidth: 1.5,
       borderBottomStartRadius: 10,
-      borderColor: dark ? '#288C61' : colors.greenBorder,
+      borderColor: dark ? '#288C61' : '#247D59',
     },
     branchElbowFirst: {
-      borderColor: dark ? '#6EA85B' : colors.greenBorder,
+      borderColor: dark ? '#6EA85B' : '#247D59',
     },
     branchContent: {
       flex: 1,
