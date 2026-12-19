@@ -12,6 +12,7 @@ import {
 import { ProfileScreen } from '../src/screens/ProfileScreen';
 import { Button } from '../src/components/ui';
 import { UserRegistrationModal } from '../src/components/UserRegistrationModal';
+import { SuccessModal } from '../src/components/states';
 import { MosqueDetailsScreen } from '../src/screens/MosqueDetailsScreen';
 import { AppProvider } from '../src/store/AppContext';
 import { PRAYERS } from '../src/utils/prayerConfig';
@@ -242,10 +243,9 @@ test('keeps OCR edits on cancellation and requires a successful profile before s
   await press('Save timings');
   expect(createUser).toHaveBeenCalledTimes(2);
   expect(save).toHaveBeenCalledTimes(2);
-  expect(Alert.alert).toHaveBeenLastCalledWith(
-    'Timings saved',
-    'Prayer timings were updated for this mosque.',
-  );
+  const successModals = renderer.root.findAllByType(SuccessModal);
+  expect(successModals).toHaveLength(1);
+  expect(successModals[0].props.visible).toBe(true);
 });
 
 test('looks up the device on launch and skips registration for an existing user', async () => {

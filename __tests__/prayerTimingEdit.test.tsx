@@ -1,0 +1,220 @@
+import React from 'react';
+import { Alert, TextInput } from 'react-native';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import apiInstance from '../src/api/apiInstance';
+import { updateMosquePrayerTimingsApi } from '../src/api/mosqueApis/mosqueApis';
+import { Button } from '../src/components/ui';
+import { queryClient } from '../src/config/queryClient';
+import { MosqueDetailsScreen } from '../src/screens/MosqueDetailsScreen';
+import { AppProvider } from '../src/store/AppContext';
+import type { Mosque } from '../src/types';
+
+jest.mock('../src/services/installationId', () => ({
+  getInstallationId: async () => 'installation-edit-test',
+}));
+
+jest.mock('../src/api/apiInstance', () => ({
+  get: jest.fn(),
+  post: jest.fn(),
+}));
+
+jest.mock('../src/api/mosqueApis/mosqueApis', () => ({
+  getNearbyMosques: jest.fn(async () => []),
+  uploadMosqueImage: jest.fn(async () => ({ status: 201 })),
+  updateMosquePrayerTimingsApi: jest.fn(),
+}));
+
+const mosque: Mosque = {
+  mosqueId: 'mosque-1',
+  placeId: 'place-1',
+  name: 'Masjid-e-Noor',
+  address: 'Main Road',
+  latitude: 20,
+  longitude: 70,
+  distanceKm: 0.8,
+  isVerified: true,
+  timingAvailable: true,
+  prayerTimings: [
+    { prayer: 'Fajr', azaan: '05:00', jamaat: '05:15' },
+    { prayer: 'Dhuhr', azaan: '12:30', jamaat: '13:00' },
+    { prayer: 'Asr', azaan: '16:15', jamaat: '16:30' },
+    { prayer: 'Maghrib', azaan: '18:05', jamaat: '18:10' },
+    { prayer: 'Isha', azaan: '19:30', jamaat: '20:00' },
+    { prayer: 'Jummah', azaan: '12:45', jamaat: '13:30' },
+  ],
+};
+
+const profile = {
+  userId: 'contributor-1',
+  deviceId: 'installation-edit-test',
+  username: 'Tariq',
+  phoneNumber: '+919876543210',
+};
+
+const lookup = jest.mocked(apiInstance.get);
+const save = jest.mocked(updateMosquePrayerTimingsApi);
+let renderer: ReactTestRenderer;
+
+async function mount(details: Mosque = mosque) {
+  const props: React.ComponentProps<typeof MosqueDetailsScreen> = {
+    navigation: {} as React.ComponentProps<
+      typeof MosqueDetailsScreen
+    >['navigation'],
+    route: {
+      key: 'details',
+      name: 'MosqueDetails',
+      params: { mosqueDetails: details },
+    },
+  };
+  await act(async () => {
+    renderer = create(
+      <AppProvider launchComplete={false}>
+        <MosqueDetailsScreen {...props} />
+      </AppProvider>,
+      { createNodeMock: () => ({}) },
+    );
+  });
+}
+
+const pressableWithLabel = (label: string) =>
+  renderer.root
+    .findAllByProps({ accessibilityLabel: label })
+    .find(node => typeof node.props.onPress === 'function')!;
+
+const inputWithLabel = (label: string) =>
+  renderer.root
+    .findAllByType(TextInput)
+    .find(node => node.props.accessibilityLabel === label)!;
+
+const button = (title: string) =>
+  renderer.root.findAllByType(Button).find(node => node.props.title === title)!;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  lookup.mockResolvedValue({ data: { data: profile } });
+  save.mockResolvedValue({});
+});
+
+afterEach(async () => {
+  await act(async () => renderer?.unmount());
+  queryClient.clear();
+  jest.restoreAllMocks();
+});
+
+test('shows Edit on the table, hides it in the share card, and shows Sawaabe Jariya', async () => {
+  await mount();
+  expect(pressableWithLabel('Edit')).toBeTruthy();
+
+  const capture = renderer.root.findByProps({ testID: 'prayer-timings-image' });
+  expect(capture.findAllByProps({ accessibilityLabel: 'Edit' })).toHaveLength(
+    0,
+  );
+  expect(
+    renderer.root.findAllByProps({ children: 'Sawaabe Jariya' }).length,
+  ).toBeGreaterThan(0);
+  expect(
+    renderer.root.findAllByProps({
+      children:
+        'Help others pray on time — updating accurate timings is a Sawaabe Jariya (ongoing charity).',
+    }).length,
+  ).toBeGreaterThan(0);
+});
+
+test('edits existing prayer timings inline and saves with USER source', async () => {
+  await mount();
+  await act(async () => pressableWithLabel('Edit').props.onPress());
+
+  expect(inputWithLabel('Fajr Azaan').props.value).toBe('5:00 AM');
+  expect(inputWithLabel('Fajr Jamaat').props.value).toBe('5:15 AM');
+  expect(inputWithLabel('Dhuhr Jamaat').props.value).toBe('1:00 PM');
+
+  await act(async () => {
+    inputWithLabel('Fajr Jamaat').props.onChangeText('5:25 AM');
+  });
+
+  await act(async () => button('Save timings').props.onPress());
+
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      mosqueId: 'mosque-1',
+      placeId: 'place-1',
+      source: 'USER',
+      imageUrl: null,
+      prayerTimes: expect.objectContaining({
+        fajr: { azaan: '05:00', jamaat: '05:25', isAzaanEstimated: false },
+        dhuhr: { azaan: '12:30', jamaat: '13:00', isAzaanEstimated: false },
+      }),
+      jummaTimes: [
+        {
+          sequence: 1,
+          azaan: '12:45',
+          jamaat: '13:30',
+          isAzaanEstimated: false,
+        },
+      ],
+    }),
+  );
+
+  // Exits edit mode and renders the updated time in 12-hour format
+  expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
+  expect(
+    renderer.root.findAllByProps({ children: '5:25 AM' }).length,
+  ).toBeGreaterThan(0);
+});
+
+test('cancels inline editing without changing displayed times or calling API', async () => {
+  await mount();
+  await act(async () => pressableWithLabel('Edit').props.onPress());
+  await act(async () => {
+    inputWithLabel('Fajr Jamaat').props.onChangeText('5:45 AM');
+  });
+  await act(async () => button('Cancel').props.onPress());
+
+  expect(save).not.toHaveBeenCalled();
+  expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
+  expect(
+    renderer.root.findAllByProps({ children: '5:15 AM' }).length,
+  ).toBeGreaterThan(0);
+  expect(renderer.root.findAllByProps({ children: '5:45 AM' })).toHaveLength(0);
+});
+
+test('validates edited timings before saving', async () => {
+  await mount();
+  await act(async () => pressableWithLabel('Edit').props.onPress());
+  await act(async () => {
+    inputWithLabel('Isha Azaan').props.onChangeText('invalid');
+  });
+  await act(async () => button('Save timings').props.onPress());
+
+  expect(save).not.toHaveBeenCalled();
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Timings incomplete',
+    'Enter a valid Azaan and Jamaat time for all six prayers before saving.',
+  );
+});
+
+test('Update Prayer Timings offers Edit Existing Timings when timings exist', async () => {
+  await mount();
+  const update = renderer.root
+    .findAll(
+      node =>
+        typeof node.props.onPress === 'function' &&
+        node.findAllByProps({ children: 'Update Prayer Timings' }).length > 0,
+    )
+    .at(-1)!;
+  await act(async () => update.props.onPress());
+
+  const options = jest.mocked(Alert.alert).mock.calls.at(-1)![2]!;
+  expect(options.map(o => o.text)).toEqual([
+    'Choose from Gallery',
+    'Take Photo',
+    'Edit Existing Timings',
+    'Cancel',
+  ]);
+
+  const editOption = options.find(o => o.text === 'Edit Existing Timings')!;
+  await act(async () => editOption.onPress!());
+  expect(renderer.root.findAllByType(TextInput)).toHaveLength(12);
+});

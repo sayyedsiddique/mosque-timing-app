@@ -25,10 +25,18 @@ import {
   CalendarDays,
   Share2,
   Ellipsis,
+  Pencil,
   X,
 } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Screen, Card, Button, Empty } from '../components/ui';
+import { Screen, Card, Button } from '../components/ui';
+import {
+  EmptyState,
+  LoadingState,
+  OfflineState,
+  SuccessModal,
+} from '../components/states';
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { useApp } from '../store/AppContext';
 import { UserRegistrationModal } from '../components/UserRegistrationModal';
 import type {
@@ -72,9 +80,11 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     favorites,
     toggleFavorite,
     settings,
+    loading: appLoading,
     refresh,
     registration,
   } = useApp();
+  const { isOffline, checkConnection } = useNetworkStatus();
   const params = route.params;
   const mosqueDetails =
     params && 'mosqueDetails' in params
@@ -90,8 +100,17 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   >([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
+  const [isEditingTimings, setIsEditingTimings] = useState(false);
+  const [editedTimings, setEditedTimings] = useState<ExtractedPrayerTiming[]>(
+    [],
+  );
   const [pendingTimings, setPendingTimings] =
     useState<UpdateMosquePrayerTimingsPayload | null>(null);
+  const [successModal, setSuccessModal] = useState<{
+    visible: boolean;
+    requiresReview: boolean;
+  }>({ visible: false, requiresReview: false });
+  const pendingMode = useRef<'manual' | 'ocr'>('ocr');
   const saveInProgress = useRef(false);
   const prayerCard = useRef<React.ComponentRef<typeof View>>(null);
   const shareInProgress = useRef(false);
@@ -178,6 +197,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
         );
         return;
       }
+      setIsEditingTimings(false);
+      setEditedTimings([]);
       setOcrError(undefined);
       setExtractedTimings([]);
       setImageUri(uri);
@@ -261,12 +282,69 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     }
   };
 
-  const showImageOptions = () =>
-    Alert.alert('Upload timetable image', 'Choose an image source', [
+  const startEditingTimings = () => {
+    if (!mosque || operationInProgress.current || saveInProgress.current) return;
+    const rows: ExtractedPrayerTiming[] = PRAYERS.map(({ name }) => {
+      const existing = mosque.prayerTimings.find(item => item.prayer === name);
+      return {
+        prayer: name,
+        azaan: existing?.azaan?.trim() ? formatPrayerTime(existing.azaan) : '',
+        jamaat: existing?.jamaat?.trim()
+          ? formatPrayerTime(existing.jamaat)
+          : '',
+        isAzaanEstimated: false,
+      };
+    });
+    setImageUri(undefined);
+    setUploadedImageUrl(undefined);
+    setOcrError(undefined);
+    setExtractedTimings([]);
+    setEditedTimings(rows);
+    setIsEditingTimings(true);
+  };
+
+  const cancelEditingTimings = () => {
+    setIsEditingTimings(false);
+    setEditedTimings([]);
+  };
+
+  const updateEdited = (
+    prayer: ExtractedPrayerTiming['prayer'],
+    field: 'azaan' | 'jamaat',
+    value: string,
+  ) =>
+    setEditedTimings(rows =>
+      rows.map(row =>
+        row.prayer === prayer
+          ? {
+              ...row,
+              [field]: value,
+              isAzaanEstimated: false,
+            }
+          : row,
+      ),
+    );
+
+  const showImageOptions = () => {
+    const canEditExisting = Boolean(
+      mosque?.timingAvailable && mosque.prayerTimings.length > 0,
+    );
+    const options = [
       { text: 'Choose from Gallery', onPress: () => chooseImage('gallery') },
       { text: 'Take Photo', onPress: () => chooseImage('camera') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+      ...(canEditExisting
+        ? [{ text: t('editTimingsOption'), onPress: startEditingTimings }]
+        : []),
+      { text: t('cancel'), style: 'cancel' as const },
+    ];
+    Alert.alert(
+      canEditExisting ? t('updatePrayerTimings') : 'Upload timetable image',
+      canEditExisting
+        ? 'Upload a timetable photo or edit the existing timings.'
+        : 'Choose an image source',
+      options,
+    );
+  };
 
   const removeImage = () => {
     setImageUri(undefined);
@@ -295,12 +373,19 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const submitTimings = async (
     payload: UpdateMosquePrayerTimingsPayload,
     session: RegistrationSession,
+    submitMode: 'manual' | 'ocr',
   ) => {
     if (saveInProgress.current) return;
     saveInProgress.current = true;
     setIsSaving(true);
     try {
-      await updateMosquePrayerTimingsApi(payload);
+      const response = await updateMosquePrayerTimingsApi(payload);
+      const requiresReview = Boolean(
+        response?.data?.requiresReview ||
+          response?.requiresReview ||
+          response?.data?.status === 'pending' ||
+          response?.status === 'pending',
+      );
       const { fajr, dhuhr, asr, maghrib, isha } = payload.prayerTimes;
       const times = [fajr, dhuhr, asr, maghrib, isha, payload.jummaTimes[0]];
       setMosque(current =>
@@ -317,11 +402,14 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             }
           : current,
       );
+      if (submitMode === 'manual') {
+        setIsEditingTimings(false);
+        setEditedTimings([]);
+      }
       queryClient.invalidateQueries({
         queryKey: contributionHistoryKey(session.user.id),
       });
-      Alert.alert(t('timingsSavedTitle'), t('timingsSavedBody'));
-      await latestRefresh.current().catch(() => {});
+      setSuccessModal({ visible: true, requiresReview });
     } catch {
       Alert.alert(t('timingsSaveError'), t('timingsSaveRetry'));
     } finally {
@@ -330,7 +418,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     }
   };
 
-  const saveTimings = () => {
+  const saveTimings = (submitMode: 'manual' | 'ocr' = 'ocr') => {
     if (
       !mosque ||
       operationInProgress.current ||
@@ -339,7 +427,9 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       registration.status === 'checking'
     )
       return;
-    const timings = buildPrayerTimingPayload(mosque, extractedTimings);
+    const rows = submitMode === 'manual' ? editedTimings : extractedTimings;
+    const source = submitMode === 'manual' ? 'USER' : 'OCR';
+    const timings = buildPrayerTimingPayload(mosque, rows, new Date(), source);
     if (!timings) {
       Alert.alert(t('timingsIncompleteTitle'), t('timingsIncompleteBody'));
       return;
@@ -349,11 +439,15 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       Alert.alert(t('timingsSaveError'), t('profileReadError'));
       return;
     }
-    const payload = { ...timings, imageUrl: uploadedImageUrl ?? null };
+    const payload = {
+      ...timings,
+      imageUrl: submitMode === 'manual' ? null : uploadedImageUrl ?? null,
+    };
     const session = registration.getSession();
     if (session) {
-      submitTimings(payload, session);
+      submitTimings(payload, session, submitMode);
     } else {
+      pendingMode.current = submitMode;
       setPendingTimings(payload);
     }
   };
@@ -361,8 +455,9 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const registerAndSave = async (input: RegistrationInput) => {
     if (!pendingTimings) return;
     const session = await registration.register(input);
+    const submitMode = pendingMode.current;
     setPendingTimings(null);
-    await submitTimings(pendingTimings, session);
+    await submitTimings(pendingTimings, session, submitMode);
   };
 
   const sharePrayerTimings = async () => {
@@ -437,13 +532,37 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     );
   }
 
+  const handleRetryDetails = async () => {
+    const online = await checkConnection();
+    if (online) {
+      await latestRefresh.current().catch(() => {});
+    }
+  };
+
+  const handleSuccessDone = async () => {
+    setSuccessModal(current => ({ ...current, visible: false }));
+    await latestRefresh.current().catch(() => {});
+  };
+
   if (!mosque)
     return (
       <Screen>
-        <Empty
-          title="Mosque not found"
-          description="Demo record unavailable."
-        />
+        {appLoading ? (
+          <View style={s.centeredState}>
+            <LoadingState />
+          </View>
+        ) : isOffline ? (
+          <View style={s.centeredState}>
+            <OfflineState onRetry={handleRetryDetails} />
+          </View>
+        ) : (
+          <View style={s.centeredState}>
+            <EmptyState
+              title={t('stateEmptyDetailsTitle')}
+              description={t('stateEmptyDetailsDesc')}
+            />
+          </View>
+        )}
       </Screen>
     );
   const photo = mosque.photoUrl?.trim() || mosque.imageUrl?.trim();
@@ -454,13 +573,88 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       row.prayer === next?.prayer &&
       prayerMinutes(row.jamaat) === prayerMinutes(next.time),
   );
-  const table = (
+  const renderTable = (interactive: boolean) => (
     <View style={s.panel}>
       <View style={s.titleRow}>
-        <CalendarDays size={23} color={colors.warning} />
-        <Text style={s.title}>{t('prayerTimings')}</Text>
+        <View style={s.titleMain}>
+          <CalendarDays size={23} color={colors.warning} />
+          <Text style={s.title}>{t('prayerTimings')}</Text>
+        </View>
+        {interactive &&
+          hasTimes &&
+          !isEditingTimings &&
+          !imageUri &&
+          !isOcrLoading && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('editTimings')}
+              hitSlop={8}
+              style={s.editChip}
+              onPress={startEditingTimings}
+            >
+              <Pencil size={14} color={colors.primary} />
+              <Text style={s.editChipText}>{t('editTimings')}</Text>
+            </Pressable>
+          )}
       </View>
-      {hasTimes ? (
+      {interactive && isEditingTimings ? (
+        <>
+          <Text style={s.editHint}>{t('editTimingsHint')}</Text>
+          <View style={[s.row, s.columns]}>
+            <Text style={s.column}>{t('prayerColumn')}</Text>
+            <Text style={s.cell}>{t('azaan')}</Text>
+            <Text style={s.cell}>{t('jamaat')}</Text>
+          </View>
+          {editedTimings.map(row => (
+            <View key={row.prayer} style={s.inlineEditRow}>
+              <Text style={s.column}>{row.prayer}</Text>
+              <TextInput
+                style={s.inlineTimeInput}
+                value={row.azaan}
+                placeholder="5:00 AM"
+                placeholderTextColor={colors.muted}
+                accessibilityLabel={`${row.prayer} ${t('azaan')}`}
+                onChangeText={v => updateEdited(row.prayer, 'azaan', v)}
+              />
+              <TextInput
+                style={s.inlineTimeInput}
+                value={row.jamaat}
+                placeholder="5:15 AM"
+                placeholderTextColor={colors.muted}
+                accessibilityLabel={`${row.prayer} ${t('jamaat')}`}
+                onChangeText={v => updateEdited(row.prayer, 'jamaat', v)}
+              />
+            </View>
+          ))}
+          <View style={s.editActions}>
+            <View style={s.editActionBtn}>
+              <Button
+                outline
+                title={t('cancel')}
+                disabled={isSaving}
+                onPress={cancelEditingTimings}
+              />
+            </View>
+            <View style={s.editActionBtn}>
+              <Button
+                title={t(
+                  isSaving
+                    ? 'timingsSaving'
+                    : registration.status === 'checking'
+                    ? 'profileChecking'
+                    : 'timingsSave',
+                )}
+                disabled={
+                  isSaving ||
+                  registration.status === 'checking' ||
+                  Boolean(pendingTimings)
+                }
+                onPress={() => saveTimings('manual')}
+              />
+            </View>
+          </View>
+        </>
+      ) : hasTimes ? (
         <>
           <View style={[s.row, s.columns]}>
             <Text style={s.column}>{t('prayerColumn')}</Text>
@@ -493,6 +687,9 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={s.content}
       >
+        {isOffline && (
+          <OfflineState variant="banner" onRetry={handleRetryDetails} />
+        )}
         <View style={s.photo}>
           <Image
             accessibilityLabel={mosque.name}
@@ -561,16 +758,29 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             <Ellipsis size={22} color={colors.text} />
           </Pressable>
         </View>
-        {table}
+        {renderTable(true)}
         {!imageUri ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={showImageOptions}
-            style={[s.action, s.green, s.update]}
-          >
-            <Camera size={22} color="white" />
-            <Text style={s.updateText}>{t('updatePrayerTimings')}</Text>
-          </Pressable>
+          <>
+            <View style={s.sawaabCard}>
+              <View style={s.sawaabHeader}>
+                <Heart
+                  size={15}
+                  color={colors.primary}
+                  fill={colors.softGreen}
+                />
+                <Text style={s.sawaabTitle}>{t('sawaabeJariyaTitle')}</Text>
+              </View>
+              <Text style={s.sawaabText}>{t('sawaabeJariyaMessage')}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={showImageOptions}
+              style={[s.action, s.green, s.update]}
+            >
+              <Camera size={22} color="white" />
+              <Text style={s.updateText}>{t('updatePrayerTimings')}</Text>
+            </Pressable>
+          </>
         ) : (
           <View style={s.imagePreview}>
             <Image
@@ -597,10 +807,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           </View>
         )}
         {isOcrLoading ? (
-          <View style={s.ocrStatus}>
-            <ActivityIndicator color={colors.primary} />
-            <Text style={s.ocrDescription}>Uploading timetable…</Text>
-          </View>
+          <LoadingState compact title="Uploading timetable…" />
         ) : null}
         {ocrError ? <Text style={s.ocrError}>{ocrError}</Text> : null}
         {extractedTimings.length > 0 && !isOcrLoading ? (
@@ -650,7 +857,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                 registration.status === 'checking' ||
                 Boolean(pendingTimings)
               }
-              onPress={saveTimings}
+              onPress={() => saveTimings('ocr')}
             />
           </>
         ) : null}
@@ -669,7 +876,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             style={s.capture}
           >
             <Text style={s.captureTitle}>{mosque.name}</Text>
-            {table}
+            {renderTable(false)}
           </View>
         </View>
       )}
@@ -680,12 +887,18 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           onSubmit={registerAndSave}
         />
       )}
+      <SuccessModal
+        visible={successModal.visible}
+        requiresReview={successModal.requiresReview}
+        onDone={handleSuccessDone}
+      />
     </Screen>
   );
 }
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
     content: { paddingTop: 8, paddingBottom: 34 },
+    centeredState: { flex: 1, justifyContent: 'center' },
     photo: {
       width: '100%',
       height: 182,
@@ -737,12 +950,40 @@ const createStyles = (colors: Palette) =>
     more: { width: 49 },
     white: { color: 'white', fontWeight: '600', flexShrink: 1 },
     actionText: { color: colors.text, fontWeight: '500', flexShrink: 1 },
-    update: { marginTop: 26, minHeight: 48 },
+    update: { marginTop: 0, minHeight: 48 },
     updateText: {
       color: 'white',
       fontWeight: '600',
       fontSize: 16,
       flexShrink: 1,
+    },
+    sawaabCard: {
+      marginTop: 22,
+      marginBottom: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderRadius: 16,
+      backgroundColor: colors.softGreen,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      gap: 4,
+    },
+    sawaabHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    sawaabTitle: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    sawaabText: {
+      color: colors.muted,
+      fontSize: 12.5,
+      lineHeight: 18,
+      textAlign: 'center',
     },
     panel: {
       borderRadius: 20,
@@ -755,11 +996,72 @@ const createStyles = (colors: Palette) =>
     },
     titleRow: {
       flexDirection: 'row',
-      gap: 13,
+      gap: 10,
       alignItems: 'center',
+      justifyContent: 'space-between',
       padding: 16,
     },
+    titleMain: {
+      flexDirection: 'row',
+      gap: 13,
+      alignItems: 'center',
+      flex: 1,
+    },
     title: { fontSize: 18, fontWeight: '600', color: colors.text },
+    editChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      borderRadius: 99,
+      backgroundColor: colors.softGreen,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    editChipText: {
+      color: colors.primary,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    editHint: {
+      color: colors.muted,
+      fontSize: 12,
+      paddingHorizontal: 12,
+      paddingBottom: 10,
+    },
+    inlineEditRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      gap: 8,
+    },
+    inlineTimeInput: {
+      flex: 1,
+      minWidth: 0,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 6,
+      paddingVertical: 7,
+      fontSize: 12,
+      color: colors.text,
+      backgroundColor: colors.background,
+      textAlign: 'center',
+    },
+    editActions: {
+      flexDirection: 'row',
+      gap: 10,
+      paddingHorizontal: 12,
+      paddingTop: 12,
+      paddingBottom: 6,
+    },
+    editActionBtn: {
+      flex: 1,
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

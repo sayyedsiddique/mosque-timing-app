@@ -28,7 +28,14 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { Card, Empty, Loader, Button } from '../components/ui';
+import { Card, Button } from '../components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  MosqueSkeleton,
+  OfflineState,
+} from '../components/states';
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import {
   HomeTabSelector,
   type HomeTab,
@@ -70,6 +77,7 @@ export function HomeScreen({ navigation }: Props) {
     favorites,
     settings,
     toggleFavorite,
+    updateRadius,
     coordinates,
     travelling,
     arrival,
@@ -100,6 +108,20 @@ export function HomeScreen({ navigation }: Props) {
     refetch,
     isError,
   } = useNearbyMosques(coordinates, radiusKm);
+  const { isOffline, checkConnection } = useNetworkStatus(() => {
+    if (coordinates && !isRefetching) {
+      refetch().catch(() => {});
+      refetchAddress().catch(() => {});
+    }
+  });
+  const nextRadius = [1, 2, 3, 5].find(r => r > radiusKm);
+  const handleRetryNearby = React.useCallback(async () => {
+    const online = await checkConnection();
+    if (online && coordinates) {
+      await refetch();
+      refetchAddress().catch(() => {});
+    }
+  }, [checkConnection, coordinates, refetch, refetchAddress]);
   const next = React.useMemo(() => nearestJamaat(nearby, now), [nearby, now]);
 
   const [expanded, setExpanded] = useState(false);
@@ -155,11 +177,7 @@ export function HomeScreen({ navigation }: Props) {
       <View style={[s.headerContent, { paddingTop: headerTopPadding }]}>
         <View style={s.headerRow}>
           <View style={s.headerText}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={s.greeting}
-            >
+            <Text numberOfLines={1} adjustsFontSizeToFit style={s.greeting}>
               {t('greeting')} 👋
             </Text>
             <Pressable
@@ -264,7 +282,8 @@ export function HomeScreen({ navigation }: Props) {
                   {t('nearby')} · {t('within')} {settings.radiusKm} KM
                 </Text>
                 {nearby.length > 3 &&
-                  !isError &&
+                  !(isOffline && !nearby.length) &&
+                  !(isError && !nearby.length) &&
                   !(travelling && !coordinates) && (
                     <Pressable
                       accessibilityRole="button"
@@ -298,39 +317,50 @@ export function HomeScreen({ navigation }: Props) {
                 </Card>
               )}
               {travelling && !coordinates ? null : isLoading ? (
-                <Loader />
-              ) : isError ? (
-                <>
-                  <Empty
-                    title="Could not load nearby mosques"
-                    description="Check your connection and try again."
-                  />
-                  <Button
-                    title="Retry"
-                    onPress={() => {
-                      refetch();
-                    }}
-                  />
-                </>
+                <MosqueSkeleton count={3} />
+              ) : isOffline && !nearby.length ? (
+                <OfflineState
+                  retrying={isRefetching}
+                  onRetry={handleRetryNearby}
+                />
+              ) : isError && !nearby.length ? (
+                <ErrorState
+                  title={t('stateErrorNearbyTitle')}
+                  retrying={isRefetching}
+                  onRetry={handleRetryNearby}
+                />
               ) : !nearby.length ? (
-                <Empty
-                  title={t('noNearby')}
-                  description="Increase the search radius in Profile."
+                <EmptyState
+                  actionLabel={nextRadius ? t('stateEmptyAction') : undefined}
+                  onAction={
+                    nextRadius ? () => updateRadius(nextRadius) : undefined
+                  }
                 />
               ) : (
-                (expanded ? nearby : nearby.slice(0, 3)).map(m => (
-                  <NearbyMosqueCard
-                    key={m.placeId}
-                    mosque={m}
-                    now={now}
-                    favorite={favorites.includes(m.placeId)}
-                    onToggle={() => toggleFavorite(m.placeId)}
-                    onPress={() =>
-                      navigation.navigate('MosqueDetails', { mosqueDetails: m })
-                    }
-                    t={t}
-                  />
-                ))
+                <>
+                  {isOffline && (
+                    <OfflineState
+                      variant="banner"
+                      retrying={isRefetching}
+                      onRetry={handleRetryNearby}
+                    />
+                  )}
+                  {(expanded ? nearby : nearby.slice(0, 3)).map(m => (
+                    <NearbyMosqueCard
+                      key={m.placeId}
+                      mosque={m}
+                      now={now}
+                      favorite={favorites.includes(m.placeId)}
+                      onToggle={() => toggleFavorite(m.placeId)}
+                      onPress={() =>
+                        navigation.navigate('MosqueDetails', {
+                          mosqueDetails: m,
+                        })
+                      }
+                      t={t}
+                    />
+                  ))}
+                </>
               )}
             </ScrollView>
           </View>
@@ -344,7 +374,9 @@ export function HomeScreen({ navigation }: Props) {
                 city={location?.city}
                 mosques={nearby}
                 onMosque={mosque =>
-                  navigation.navigate('MosqueDetails', { mosqueDetails: mosque })
+                  navigation.navigate('MosqueDetails', {
+                    mosqueDetails: mosque,
+                  })
                 }
                 onDirections={destination =>
                   navigation.navigate('MosqueNavigation', {

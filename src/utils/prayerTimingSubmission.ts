@@ -36,6 +36,7 @@ export function buildPrayerTimingPayload(
   mosque: Mosque,
   rows: ExtractedPrayerTiming[],
   now = new Date(),
+  source: UpdateMosquePrayerTimingsPayload['source'] = 'OCR',
 ): UpdateMosquePrayerTimingsPayload | null {
   const byPrayer = new Map(rows.map(row => [row.prayer, row]));
   const fajr = validatedRow(byPrayer.get('Fajr'));
@@ -61,7 +62,7 @@ export function buildPrayerTimingPayload(
       day: '2-digit',
     }).format(now),
     effectiveUntil: null,
-    source: 'OCR',
+    source,
     imageUrl: null,
     remarks: null,
   };

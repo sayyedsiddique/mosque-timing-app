@@ -14,7 +14,14 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Button, Card, Empty, Loader, SectionTitle } from '../components/ui';
+import { Button, Card, SectionTitle } from '../components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  OfflineState,
+} from '../components/states';
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { STRINGS } from '../i18n/translations';
 import { useApp } from '../store/AppContext';
@@ -48,6 +55,23 @@ export function HistoryScreen({ navigation }: Props) {
         ? page.nextCursor
         : undefined,
   });
+  const t = (key: string) => STRINGS[settings.language][key] ?? key;
+  const { isOffline, checkConnection } = useNetworkStatus(() => {
+    if (
+      focused &&
+      userId &&
+      registration.status === 'ready' &&
+      !history.isFetching
+    ) {
+      history.refetch().catch(() => {});
+    }
+  });
+  const handleRetry = React.useCallback(async () => {
+    const online = await checkConnection();
+    if (!online) return;
+    if (registration.status === 'error') registration.load();
+    else await history.refetch();
+  }, [checkConnection, history, registration]);
   const entries = React.useMemo(() => {
     const records = history.data?.pages.flatMap(page => page.data) ?? [];
     return Array.from(
@@ -69,7 +93,9 @@ export function HistoryScreen({ navigation }: Props) {
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       {registration.status === 'checking' || history.isLoading ? (
-        <Loader />
+        <View style={styles.initialLoader}>
+          <LoadingState />
+        </View>
       ) : (
         <FlatList
           data={entries}
@@ -88,10 +114,10 @@ export function HistoryScreen({ navigation }: Props) {
           }}
           ListFooterComponent={
             history.isFetchingNextPage ? (
-              <Loader />
+              <LoadingState compact />
             ) : entries.length > 0 && history.isError ? (
               <Button
-                title="Retry"
+                title={t('stateErrorAction')}
                 onPress={() =>
                   history.isFetchNextPageError
                     ? history.fetchNextPage()
@@ -107,9 +133,17 @@ export function HistoryScreen({ navigation }: Props) {
                 accessibilityRole="header"
                 style={[styles.title, { color: colors.text }]}
               >
-                {STRINGS[settings.language].history}
+                {t('history')}
               </Text>
+              {isOffline && entries.length > 0 && (
+                <OfflineState
+                  variant="banner"
+                  retrying={history.isRefetching}
+                  onRetry={handleRetry}
+                />
+              )}
               {(!history.isError || history.data) &&
+                (!isOffline || entries.length > 0) &&
                 registration.status !== 'error' && (
                   <Card style={styles.summary}>
                     {[
@@ -135,24 +169,22 @@ export function HistoryScreen({ navigation }: Props) {
             </>
           }
           ListEmptyComponent={
-            registration.status === 'error' || history.isError ? (
-              <View style={styles.retry}>
-                <Empty
-                  title="Could not load history"
-                  description="Try again to reload your contributions."
-                />
-                <Button
-                  title="Retry"
-                  onPress={() => {
-                    if (registration.status === 'error') registration.load();
-                    else history.refetch();
-                  }}
-                />
-              </View>
+            isOffline ? (
+              <OfflineState
+                retrying={history.isRefetching}
+                onRetry={handleRetry}
+              />
+            ) : registration.status === 'error' || history.isError ? (
+              <ErrorState
+                title={t('stateErrorHistoryTitle')}
+                description={t('stateErrorHistoryDesc')}
+                retrying={history.isRefetching}
+                onRetry={handleRetry}
+              />
             ) : (
-              <Empty
-                title="No contributions yet"
-                description="Your submitted prayer timing updates appear here."
+              <EmptyState
+                title={t('stateEmptyHistoryTitle')}
+                description={t('stateEmptyHistoryDesc')}
               />
             )
           }
@@ -212,5 +244,9 @@ const styles = StyleSheet.create({
   name: { fontSize: 16, fontWeight: '800' },
   timestamp: { fontSize: 13, marginTop: 4 },
   pressed: { opacity: 0.75 },
-  retry: { gap: 12 },
+  initialLoader: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
 });
