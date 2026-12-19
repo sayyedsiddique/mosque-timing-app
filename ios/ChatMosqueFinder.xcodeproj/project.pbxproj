@@ -14,6 +14,10 @@
 		81AB9BB82411601600AC10FF /* ArtworkLaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* ArtworkLaunchScreen.storyboard */; };
 		A479822A2033464EA787AD01 /* ReverseGeocoder.m in Sources */ = {isa = PBXBuildFile; fileRef = A479822A2033464EA787AD02 /* ReverseGeocoder.m */; };
 		B479822A2033464EA787AD01 /* JourneyLocation.m in Sources */ = {isa = PBXBuildFile; fileRef = B479822A2033464EA787AD02 /* JourneyLocation.m */; };
+		C479822A2033464EA787AD01 /* JamaatAlarmIOS.m in Sources */ = {isa = PBXBuildFile; fileRef = C479822A2033464EA787AD02 /* JamaatAlarmIOS.m */; };
+		C479822A2033464EA787AD11 /* jamaat_reminder_5s.caf in Resources */ = {isa = PBXBuildFile; fileRef = C479822A2033464EA787AD12 /* jamaat_reminder_5s.caf */; };
+		C479822A2033464EA787AD21 /* jamaat_reminder_15s.caf in Resources */ = {isa = PBXBuildFile; fileRef = C479822A2033464EA787AD22 /* jamaat_reminder_15s.caf */; };
+		C479822A2033464EA787AD31 /* jamaat_reminder_29s.caf in Resources */ = {isa = PBXBuildFile; fileRef = C479822A2033464EA787AD32 /* jamaat_reminder_29s.caf */; };
 		D996F4BB8FF00EEB3095AF47 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -30,6 +34,10 @@
 		81AB9BB72411601600AC10FF /* ArtworkLaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = ArtworkLaunchScreen.storyboard; path = ChatMosqueFinder/ArtworkLaunchScreen.storyboard; sourceTree = "<group>"; };
 		A479822A2033464EA787AD02 /* ReverseGeocoder.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = ReverseGeocoder.m; path = ChatMosqueFinder/ReverseGeocoder.m; sourceTree = "<group>"; };
 		B479822A2033464EA787AD02 /* JourneyLocation.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = JourneyLocation.m; path = ChatMosqueFinder/JourneyLocation.m; sourceTree = "<group>"; };
+		C479822A2033464EA787AD02 /* JamaatAlarmIOS.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = JamaatAlarmIOS.m; path = ChatMosqueFinder/JamaatAlarmIOS.m; sourceTree = "<group>"; };
+		C479822A2033464EA787AD12 /* jamaat_reminder_5s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_5s.caf; path = ChatMosqueFinder/jamaat_reminder_5s.caf; sourceTree = "<group>"; };
+		C479822A2033464EA787AD22 /* jamaat_reminder_15s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_15s.caf; path = ChatMosqueFinder/jamaat_reminder_15s.caf; sourceTree = "<group>"; };
+		C479822A2033464EA787AD32 /* jamaat_reminder_29s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_29s.caf; path = ChatMosqueFinder/jamaat_reminder_29s.caf; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -52,6 +60,10 @@
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				A479822A2033464EA787AD02 /* ReverseGeocoder.m */,
 				B479822A2033464EA787AD02 /* JourneyLocation.m */,
+				C479822A2033464EA787AD02 /* JamaatAlarmIOS.m */,
+				C479822A2033464EA787AD12 /* jamaat_reminder_5s.caf */,
+				C479822A2033464EA787AD22 /* jamaat_reminder_15s.caf */,
+				C479822A2033464EA787AD32 /* jamaat_reminder_29s.caf */,
 				761780EE2CA45674006654EF /* SceneDelegate.swift */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* ArtworkLaunchScreen.storyboard */,
@@ -170,6 +182,9 @@
 				81AB9BB82411601600AC10FF /* ArtworkLaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				D996F4BB8FF00EEB3095AF47 /* PrivacyInfo.xcprivacy in Resources */,
+				C479822A2033464EA787AD11 /* jamaat_reminder_5s.caf in Resources */,
+				C479822A2033464EA787AD21 /* jamaat_reminder_15s.caf in Resources */,
+				C479822A2033464EA787AD31 /* jamaat_reminder_29s.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -258,6 +273,7 @@
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				A479822A2033464EA787AD01 /* ReverseGeocoder.m in Sources */,
 				B479822A2033464EA787AD01 /* JourneyLocation.m in Sources */,
+				C479822A2033464EA787AD01 /* JamaatAlarmIOS.m in Sources */,
 				761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

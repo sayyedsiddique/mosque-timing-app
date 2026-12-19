@@ -13,7 +13,13 @@ import {
   DefaultTheme,
   NavigationContainer,
   getFocusedRouteNameFromRoute,
+  type LinkingOptions,
 } from '@react-navigation/native';
+import {
+  flushPendingMosqueNavigation,
+  navigationRef,
+  setNotificationNavigationReady,
+} from './notificationNavigation';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
   createBottomTabNavigator,
@@ -167,6 +173,16 @@ function LocationGate() {
     </Screen>
   );
 }
+const LINKING: LinkingOptions<RootStackParamList> = {
+  prefixes: ['chatmosquefinder://'],
+  config: {
+    screens: {
+      MosqueDetails: 'mosque/:placeId',
+      Notifications: 'notifications',
+    },
+  },
+};
+
 export function RootNavigator({ onReady }: { onReady: () => void }) {
   const { colors, mode } = useAppTheme();
   const gate = React.useMemo(() => createGateStyles(colors), [colors]);
@@ -196,6 +212,11 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
     if (settingsLoaded && firstScreenReady) onReady();
   }, [firstScreenReady, onReady, settingsLoaded]);
 
+  useEffect(() => {
+    setNotificationNavigationReady(gateState === 'ready' && navigationReady);
+    return () => setNotificationNavigationReady(false);
+  }, [gateState, navigationReady]);
+
   if (gateState !== 'ready')
     return (
       <View style={gate.root} onLayout={() => setGateLaidOut(true)}>
@@ -212,8 +233,13 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
     );
   return (
     <NavigationContainer
+      ref={navigationRef}
+      linking={LINKING}
       theme={navigationTheme}
-      onReady={() => setNavigationReady(true)}
+      onReady={() => {
+        setNavigationReady(true);
+        flushPendingMosqueNavigation();
+      }}
     >
       <Stack.Navigator
         screenOptions={({ navigation }) => ({

@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Alert,
+  AppState,
   I18nManager,
   Image,
   Platform,
@@ -15,15 +16,20 @@ import {
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import {
   Bell,
+  BellRing,
   Briefcase,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Globe,
   MapPin,
   Moon,
   Orbit,
   Settings,
+  Timer,
   Users,
+  Vibrate,
+  Volume2,
   type LucideIcon,
 } from 'lucide-react-native';
 import Svg, {
@@ -36,6 +42,23 @@ import Svg, {
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
+import {
+  REMINDER_DURATIONS,
+  REMIND_BEFORE_OPTIONS,
+} from '../utils/jamaatSettings';
+import {
+  getAndroidAlarmCapabilities,
+  getIosAlarmCapabilities,
+  openBatteryOptimizationSettings,
+  requestIosCriticalAlerts,
+  type AndroidAlarmCapabilities,
+  type IosAlarmCapabilities,
+} from '../services/jamaatAlarmNative';
+import {
+  openJamaatPermissionSettings,
+  scheduleTestJamaatReminder,
+  stopActiveJamaatReminder,
+} from '../services/notificationService';
 
 const profileHeaderBg = require('../assets/profile-header-bg.jpg');
 const profileHeaderBgLight = require('../assets/profile-header-bg-light.jpg');
@@ -648,15 +671,61 @@ function NotificationPreferences() {
   );
   const {
     settings,
+    alarmSettings,
+    notificationMosque,
     toggleNotifications,
     toggleJamaat,
     toggleJourneyMonitoring,
+    toggleReminderSound,
+    toggleReminderVibration,
+    toggleSilentModeAlarm,
+    updateReminderDuration,
+    updateRemindBeforeMinutes,
+    toggleCriticalAlerts,
     notificationPermission,
     manageNotificationPermission,
   } = useApp();
   const t = (key: string) => STRINGS[settings.language][key] ?? key;
+
+  const [androidCaps, setAndroidCaps] =
+    React.useState<AndroidAlarmCapabilities | null>(null);
+  const [iosCaps, setIosCaps] = React.useState<IosAlarmCapabilities | null>(
+    null,
+  );
+  const [testBusy, setTestBusy] = React.useState(false);
+
+  const refreshCaps = React.useCallback(() => {
+    if (Platform.OS === 'android') {
+      getAndroidAlarmCapabilities()
+        .then(caps => setAndroidCaps(caps))
+        .catch(() => {});
+    } else if (Platform.OS === 'ios') {
+      getIosAlarmCapabilities()
+        .then(caps => setIosCaps(caps))
+        .catch(() => {});
+    }
+  }, []);
+
+  React.useEffect(() => {
+    refreshCaps();
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') refreshCaps();
+    });
+    return () => sub.remove();
+  }, [refreshCaps]);
+
   const active =
+    settings.notificationsEnabled &&
+    (notificationPermission === 'allowed' ||
+      (Platform.OS === 'android' && notificationPermission === 'exact-alarm'));
+  const jamaatActive = active && settings.jamaatEnabled !== false;
+  const masterActive =
     settings.notificationsEnabled && notificationPermission === 'allowed';
+  const masterStatus =
+    settings.notificationsEnabled && notificationPermission !== 'allowed'
+      ? t('reminderPermission-' + notificationPermission)
+      : undefined;
+
   const changeTravel = (enabled: boolean) => {
     if (!enabled) return toggleJourneyMonitoring(false);
     Alert.alert(t('journey'), t('journeyInfo'), [
@@ -667,10 +736,78 @@ function NotificationPreferences() {
       },
     ]);
   };
-  const masterStatus =
-    settings.notificationsEnabled && !active
-      ? t('reminderPermission-' + notificationPermission)
-      : undefined;
+
+  const changeSilentModeAlarm = (enabled: boolean) => {
+    if (!enabled) return toggleSilentModeAlarm(false);
+    Alert.alert(
+      t('silentModeAlarmConfirmTitle'),
+      t('silentModeAlarmConfirmBody'),
+      [
+        { text: t('travelCancel'), style: 'cancel' },
+        {
+          text: t('travelContinue'),
+          onPress: () => {
+            toggleSilentModeAlarm(true);
+            refreshCaps();
+          },
+        },
+      ],
+    );
+  };
+
+  const changeCriticalAlerts = async (enabled: boolean) => {
+    if (!enabled) {
+      toggleCriticalAlerts(false);
+      return;
+    }
+    const result = await requestIosCriticalAlerts();
+    if (result.granted) {
+      toggleCriticalAlerts(true);
+    } else {
+      toggleCriticalAlerts(false);
+    }
+    refreshCaps();
+  };
+
+  const handleTestReminder = async () => {
+    if (testBusy) return;
+    setTestBusy(true);
+    try {
+      await scheduleTestJamaatReminder(alarmSettings, notificationMosque);
+      Alert.alert(t('testReminder'), t('testReminderScheduled'));
+      refreshCaps();
+    } catch {
+      Alert.alert(t('testReminder'), t('testReminderFailed'));
+    } finally {
+      setTestBusy(false);
+    }
+  };
+
+  const handleStopReminder = async () => {
+    await stopActiveJamaatReminder();
+    Alert.alert(t('reminders'), t('reminderStopped'));
+    refreshCaps();
+  };
+
+  const alarmVolumeZero =
+    Platform.OS === 'android' &&
+    alarmSettings.silentModeAlarmEnabled &&
+    androidCaps != null &&
+    androidCaps.maxAlarmVolume > 0 &&
+    androidCaps.alarmVolume === 0;
+  const dndActive =
+    Platform.OS === 'android' &&
+    androidCaps != null &&
+    androidCaps.dndFilter !== 1 &&
+    androidCaps.dndFilter !== 0;
+  const noVibrator =
+    Platform.OS === 'android' &&
+    androidCaps != null &&
+    !androidCaps.hasVibrator;
+  const batteryRestricted =
+    Platform.OS === 'android' &&
+    androidCaps != null &&
+    !androidCaps.batteryOptimizationIgnored;
 
   return (
     <View style={[s.prefCard, s.notifCard]}>
@@ -725,14 +862,35 @@ function NotificationPreferences() {
               {masterStatus}
             </Text>
           )}
+          {settings.notificationsEnabled &&
+            notificationPermission === 'exact-alarm' && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  openJamaatPermissionSettings('exact-alarm').catch(() => {})
+                }
+              >
+                <Text style={s.actionLink}>{t('reminderOpenAlarms')}</Text>
+              </Pressable>
+            )}
+          {settings.notificationsEnabled &&
+            (notificationPermission === 'blocked' ||
+              notificationPermission === 'channel-blocked') && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => manageNotificationPermission()}
+              >
+                <Text style={s.actionLink}>{t('reminderOpenSettings')}</Text>
+              </Pressable>
+            )}
         </View>
         <NotificationSwitch
           title={t('notificationHeading')}
           hint={masterStatus ?? t('notificationInfo')}
           disabled={notificationPermission === 'checking'}
-          value={active}
+          value={masterActive}
           onChange={enabled => {
-            if (enabled && settings.notificationsEnabled && !active) {
+            if (enabled && settings.notificationsEnabled && !masterActive) {
               return manageNotificationPermission();
             }
             toggleNotifications(enabled);
@@ -740,7 +898,7 @@ function NotificationPreferences() {
         />
       </View>
 
-      <View style={[s.branchList, !active && s.dim]}>
+      <View style={[s.branchList, !masterActive && s.dim]}>
         <View style={s.branchRow}>
           <View pointerEvents="none" style={s.branchStem} />
           <View style={s.branchContent}>
@@ -752,15 +910,225 @@ function NotificationPreferences() {
               <Tile icon={Users} size="sm" />
               <View style={s.permissionText}>
                 <Text style={s.setting}>{t('reminders')}</Text>
-                <Text style={s.sub}>{t('jamaatInfo')}</Text>
+                <Text style={s.sub}>
+                  {t('jamaatInfoLead').replace(
+                    '{n}',
+                    String(alarmSettings.leadMinutes),
+                  )}
+                </Text>
               </View>
               <NotificationSwitch
                 title={t('reminders')}
                 hint={t('jamaatInfo')}
-                disabled={!active}
-                value={active && settings.jamaatEnabled !== false}
+                disabled={!masterActive}
+                value={masterActive && settings.jamaatEnabled !== false}
                 onChange={toggleJamaat}
               />
+            </View>
+          </View>
+        </View>
+
+        <View style={s.branchRow}>
+          <View pointerEvents="none" style={s.branchStem} />
+          <View style={s.branchContent}>
+            <View style={s.branchDivider} />
+            <View style={[s.branchItemRow, !jamaatActive && s.dim]}>
+              <View pointerEvents="none" style={s.branchElbowWrap}>
+                <View style={s.branchElbow} />
+              </View>
+              <Tile icon={Volume2} size="sm" />
+              <View style={s.permissionText}>
+                <Text style={s.setting}>{t('reminderSound')}</Text>
+                <Text style={s.sub}>{t('reminderSoundDesc')}</Text>
+              </View>
+              <NotificationSwitch
+                title={t('reminderSound')}
+                hint={t('reminderSoundDesc')}
+                disabled={!jamaatActive}
+                value={jamaatActive && alarmSettings.soundEnabled}
+                onChange={toggleReminderSound}
+              />
+            </View>
+          </View>
+        </View>
+
+        <View style={s.branchRow}>
+          <View pointerEvents="none" style={s.branchStem} />
+          <View style={s.branchContent}>
+            <View style={s.branchDivider} />
+            <View style={[s.branchItemRow, !jamaatActive && s.dim]}>
+              <View pointerEvents="none" style={s.branchElbowWrap}>
+                <View style={s.branchElbow} />
+              </View>
+              <Tile icon={Vibrate} size="sm" />
+              <View style={s.permissionText}>
+                <Text style={s.setting}>{t('reminderVibration')}</Text>
+                <Text style={s.sub}>
+                  {noVibrator
+                    ? t('noVibratorWarning')
+                    : t('reminderVibrationDesc')}
+                </Text>
+              </View>
+              <NotificationSwitch
+                title={t('reminderVibration')}
+                hint={t('reminderVibrationDesc')}
+                disabled={!jamaatActive || noVibrator}
+                value={
+                  jamaatActive && !noVibrator && alarmSettings.vibrationEnabled
+                }
+                onChange={toggleReminderVibration}
+              />
+            </View>
+          </View>
+        </View>
+
+        {Platform.OS === 'android' ? (
+          <View style={s.branchRow}>
+            <View pointerEvents="none" style={s.branchStem} />
+            <View style={s.branchContent}>
+              <View style={s.branchDivider} />
+              <View style={[s.branchItemRow, !jamaatActive && s.dim]}>
+                <View pointerEvents="none" style={s.branchElbowWrap}>
+                  <View style={s.branchElbow} />
+                </View>
+                <Tile icon={BellRing} size="sm" />
+                <View style={s.permissionText}>
+                  <Text style={s.setting}>{t('silentModeAlarm')}</Text>
+                  <Text style={s.sub}>{t('silentModeAlarmDesc')}</Text>
+                  {alarmVolumeZero && (
+                    <Text style={s.warning}>{t('alarmVolumeZeroWarning')}</Text>
+                  )}
+                  {dndActive && alarmSettings.silentModeAlarmEnabled && (
+                    <Text style={s.warning}>{t('dndActiveWarning')}</Text>
+                  )}
+                </View>
+                <NotificationSwitch
+                  title={t('silentModeAlarm')}
+                  hint={t('silentModeAlarmDesc')}
+                  disabled={!jamaatActive || !alarmSettings.soundEnabled}
+                  value={
+                    jamaatActive &&
+                    alarmSettings.soundEnabled &&
+                    alarmSettings.silentModeAlarmEnabled
+                  }
+                  onChange={changeSilentModeAlarm}
+                />
+              </View>
+            </View>
+          </View>
+        ) : iosCaps?.criticalAlertSupported ? (
+          <View style={s.branchRow}>
+            <View pointerEvents="none" style={s.branchStem} />
+            <View style={s.branchContent}>
+              <View style={s.branchDivider} />
+              <View style={[s.branchItemRow, !jamaatActive && s.dim]}>
+                <View pointerEvents="none" style={s.branchElbowWrap}>
+                  <View style={s.branchElbow} />
+                </View>
+                <Tile icon={BellRing} size="sm" />
+                <View style={s.permissionText}>
+                  <Text style={s.setting}>{t('criticalAlerts')}</Text>
+                  <Text style={s.sub}>{t('criticalAlertsDesc')}</Text>
+                </View>
+                <NotificationSwitch
+                  title={t('criticalAlerts')}
+                  hint={t('criticalAlertsDesc')}
+                  disabled={!jamaatActive}
+                  value={
+                    jamaatActive &&
+                    alarmSettings.criticalAlertsEnabled &&
+                    !!iosCaps.criticalAlertAuthorized
+                  }
+                  onChange={changeCriticalAlerts}
+                />
+              </View>
+            </View>
+          </View>
+        ) : (
+          <View style={s.branchRow}>
+            <View pointerEvents="none" style={s.branchStem} />
+            <View style={s.branchContent}>
+              <View style={s.branchDivider} />
+              <View style={s.branchItemRow}>
+                <View pointerEvents="none" style={s.branchElbowWrap}>
+                  <View style={s.branchElbow} />
+                </View>
+                <Tile icon={BellRing} size="sm" />
+                <View style={s.permissionText}>
+                  <Text style={s.setting}>{t('silentModeAlarm')}</Text>
+                  <Text style={s.sub}>{t('iosSilentLimitation')}</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        )}
+
+        <View style={s.branchRow}>
+          <View pointerEvents="none" style={s.branchStem} />
+          <View style={s.branchContent}>
+            <View style={s.branchDivider} />
+            <View style={[s.branchItemRowTop, !jamaatActive && s.dim]}>
+              <View pointerEvents="none" style={s.branchElbowWrap}>
+                <View style={s.branchElbow} />
+              </View>
+              <Tile icon={Timer} size="sm" />
+              <View style={s.permissionText}>
+                <Text style={s.setting}>{t('reminderDuration')}</Text>
+                <Text style={s.sub}>
+                  {Platform.OS === 'ios'
+                    ? t('reminderDurationIosNote')
+                    : t('reminderDurationDesc')}
+                </Text>
+                <View style={s.options}>
+                  {REMINDER_DURATIONS.map(sec => (
+                    <OptionPill
+                      key={sec}
+                      label={t('durationSecondsUnit').replace('{n}', String(sec))}
+                      selected={alarmSettings.durationSeconds === sec}
+                      onPress={() => {
+                        if (jamaatActive) updateReminderDuration(sec);
+                      }}
+                      dark={dark}
+                      colors={colors}
+                      styles={s}
+                      gradientId={`opt_dur_${sec}`}
+                    />
+                  ))}
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        <View style={s.branchRow}>
+          <View pointerEvents="none" style={s.branchStem} />
+          <View style={s.branchContent}>
+            <View style={s.branchDivider} />
+            <View style={[s.branchItemRowTop, !jamaatActive && s.dim]}>
+              <View pointerEvents="none" style={s.branchElbowWrap}>
+                <View style={s.branchElbow} />
+              </View>
+              <Tile icon={Clock} size="sm" />
+              <View style={s.permissionText}>
+                <Text style={s.setting}>{t('remindBefore')}</Text>
+                <Text style={s.sub}>{t('remindBeforeDesc')}</Text>
+                <View style={s.options}>
+                  {REMIND_BEFORE_OPTIONS.map(mins => (
+                    <OptionPill
+                      key={mins}
+                      label={t('leadMinutesUnit').replace('{n}', String(mins))}
+                      selected={alarmSettings.leadMinutes === mins}
+                      onPress={() => {
+                        if (jamaatActive) updateRemindBeforeMinutes(mins);
+                      }}
+                      dark={dark}
+                      colors={colors}
+                      styles={s}
+                      gradientId={`opt_lead_${mins}`}
+                    />
+                  ))}
+                </View>
+              </View>
             </View>
           </View>
         </View>
@@ -780,14 +1148,68 @@ function NotificationPreferences() {
               <NotificationSwitch
                 title={t('journey')}
                 hint={t('travelSummary')}
-                disabled={!active}
-                value={active && !!settings.journeyMonitoring}
+                disabled={!masterActive}
+                value={masterActive && !!settings.journeyMonitoring}
                 onChange={changeTravel}
               />
             </View>
           </View>
         </View>
       </View>
+
+      {Platform.OS === 'android' &&
+        notificationPermission === 'exact-alarm' &&
+        settings.notificationsEnabled && (
+          <Text style={s.noteHint}>{t('exactAlarmFallbackWarning')}</Text>
+        )}
+
+      {batteryRestricted && jamaatActive && (
+        <View style={s.hintBar}>
+          <Text style={[s.sub, { flex: 1 }]}>{t('batteryOptWarning')}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => openBatteryOptimizationSettings()}
+          >
+            <Text style={s.actionLink}>{t('openBatterySettings')}</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {__DEV__ && (
+        <View style={s.devBox}>
+          <View style={s.devRow}>
+            <View style={s.permissionText}>
+              <Text style={s.setting}>{t('testReminder')}</Text>
+              <Text style={s.sub}>{t('testReminderDesc')}</Text>
+            </View>
+            <View style={s.devButtons}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('testReminder')}
+                disabled={testBusy}
+                onPress={handleTestReminder}
+                style={({ pressed }) => [
+                  s.option,
+                  s.selected,
+                  pressed && s.pressed,
+                ]}
+              >
+                <Text style={s.selectedText}>{t('testReminder')}</Text>
+              </Pressable>
+              {Platform.OS === 'android' && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('stopActiveReminder')}
+                  onPress={handleStopReminder}
+                  style={({ pressed }) => [s.option, pressed && s.pressed]}
+                >
+                  <Text style={s.optionText}>{t('stopActiveReminder')}</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -1061,6 +1483,50 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       alignItems: 'center',
       gap: 12,
       position: 'relative',
+    },
+    branchItemRowTop: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
+      position: 'relative',
+    },
+    actionLink: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
+      marginTop: 5,
+    },
+    noteHint: {
+      fontSize: 11,
+      lineHeight: 16,
+      color: colors.warningText,
+      marginTop: 10,
+      paddingTop: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: dark ? 'rgba(182, 206, 194, 0.14)' : colors.border,
+    },
+    hintBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 10,
+      paddingTop: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: dark ? 'rgba(182, 206, 194, 0.14)' : colors.border,
+    },
+    devBox: {
+      marginTop: 12,
+      paddingTop: 12,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.warningBorder,
+    },
+    devRow: {
+      gap: 10,
+    },
+    devButtons: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
     },
     branchElbowWrap: {
       position: 'absolute',

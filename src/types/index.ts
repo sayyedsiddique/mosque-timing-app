@@ -38,6 +38,12 @@ export type AppSettings = {
   notificationsEnabled: boolean;
   jamaatEnabled?: boolean;
   journeyMonitoring?: boolean;
+  reminderSoundEnabled?: boolean;
+  reminderVibrationEnabled?: boolean;
+  silentModeAlarmEnabled?: boolean;
+  reminderDurationSeconds?: 5 | 15 | 30;
+  remindBeforeMinutes?: 5 | 10 | 15;
+  criticalAlertsEnabled?: boolean;
 };
 export interface NearbyMosqueParams {
   lat: number;

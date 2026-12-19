@@ -4,7 +4,15 @@ import notifee, {
   type Event,
   type Notification,
 } from '@notifee/react-native';
-import { AppState, Platform } from 'react-native';
+import { AppState } from 'react-native';
+import {
+  JAMAAT_ACTION_STOP,
+  JAMAAT_ACTION_VIEW_MOSQUE,
+  JAMAAT_REMINDER_PREFIX,
+  JAMAAT_TEST_PREFIX,
+} from '../utils/jamaatSettings';
+import { getAndroidAlarmModule } from './jamaatAlarmNative';
+import { navigateToMosque } from '../navigation/notificationNavigation';
 
 const key = '@jamaat/inbox';
 type Reminder = {
@@ -74,26 +82,87 @@ export async function markRead(id: string) {
 
 export async function handleNotificationEvent({ type, detail }: Event) {
   const notice = detail.notification;
-  if (!notice?.id?.startsWith('jamaat:')) return;
-  if (type === EventType.PRESS || type === EventType.ACTION_PRESS) {
-    await markRead(notice.id);
-  } else if (type === EventType.DELIVERED) {
+  const id = notice?.id;
+  if (!id) return;
+
+  const isJamaat = id.startsWith(JAMAAT_REMINDER_PREFIX);
+  const isTest = id.startsWith(JAMAAT_TEST_PREFIX);
+  if (!isJamaat && !isTest) return;
+
+  const pressActionId = detail.pressAction?.id;
+  const mosqueId =
+    typeof notice?.data?.mosqueId === 'string' && notice.data.mosqueId
+      ? notice.data.mosqueId
+      : undefined;
+
+  if (type === EventType.ACTION_PRESS && pressActionId === JAMAAT_ACTION_STOP) {
+    const androidAlarm = getAndroidAlarmModule();
+    if (androidAlarm) {
+      await androidAlarm.stopActiveReminder().catch(() => {});
+    }
+    try {
+      await notifee.cancelDisplayedNotification(id);
+    } catch {
+      // Ignore if already dismissed
+    }
+    if (isJamaat) await markRead(id);
+    return;
+  }
+
+  if (
+    type === EventType.PRESS ||
+    (type === EventType.ACTION_PRESS &&
+      pressActionId === JAMAAT_ACTION_VIEW_MOSQUE)
+  ) {
+    const androidAlarm = getAndroidAlarmModule();
+    if (androidAlarm) {
+      await androidAlarm.stopActiveReminder().catch(() => {});
+    }
+    if (isJamaat) await markRead(id);
+    if (mosqueId) navigateToMosque(mosqueId);
+    return;
+  }
+
+  if (type === EventType.ACTION_PRESS) {
+    if (isJamaat) await markRead(id);
+  } else if (type === EventType.DELIVERED && isJamaat) {
     await update([notice]);
   }
 }
 
 export async function syncInbox() {
+  // Import any natively-delivered Android alarm reminders into the inbox.
+  const deliveredFromNative: Notification[] = [];
+  const androidAlarm = getAndroidAlarmModule();
+  if (androidAlarm) {
+    try {
+      const items = await androidAlarm.getDeliveredReminders();
+      for (const item of items) {
+        if (!item.id?.startsWith(JAMAAT_REMINDER_PREFIX)) continue;
+        deliveredFromNative.push({
+          id: item.id,
+          title: item.title,
+          body: item.body,
+          data: item.mosqueId ? { mosqueId: item.mosqueId } : undefined,
+        });
+      }
+    } catch {
+      // Ignore native drain errors
+    }
+  }
+
   // iOS may deliver local triggers while the JS runtime is suspended.
   try {
     const displayed = await notifee.getDisplayedNotifications();
-    await update(
-      displayed.map(({ notification, id }) => ({
+    await update([
+      ...deliveredFromNative,
+      ...displayed.map(({ notification, id }) => ({
         ...notification,
         id: notification.id ?? id,
       })),
-    );
+    ]);
   } catch {
-    await update([]);
+    await update(deliveredFromNative);
   }
 }
 
@@ -104,9 +173,16 @@ export function startInbox() {
   });
   void (async () => {
     try {
-      if (Platform.OS === 'android') {
-        const initial = await notifee.getInitialNotification();
-        if (initial?.notification.id) await markRead(initial.notification.id);
+      const initial = await notifee.getInitialNotification();
+      if (initial?.notification.id) {
+        const id = initial.notification.id;
+        if (id.startsWith(JAMAAT_REMINDER_PREFIX)) await markRead(id);
+        const mosqueId =
+          typeof initial.notification.data?.mosqueId === 'string' &&
+          initial.notification.data.mosqueId
+            ? initial.notification.data.mosqueId
+            : undefined;
+        if (mosqueId) navigateToMosque(mosqueId);
       }
     } catch (error) {
       console.warn('[Alerts] Could not read launch notification', error);

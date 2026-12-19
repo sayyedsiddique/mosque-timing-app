@@ -1,5 +1,6 @@
 package com.chatmosquefinder
 
+import android.content.Intent
 import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
@@ -14,6 +15,19 @@ class MainActivity : ReactActivity() {
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
     RNBootSplash.init(this, R.style.BootTheme)
     super.onCreate(savedInstanceState)
+    stopAlarmIfLaunchedFromReminder(intent)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    stopAlarmIfLaunchedFromReminder(intent)
+  }
+
+  private fun stopAlarmIfLaunchedFromReminder(intent: Intent?) {
+    if (intent?.hasExtra(JamaatAlarmScheduler.EXTRA_ALARM_ID) == true) {
+      JamaatAlarmService.stop(this, dismissNotification = false)
+    }
   }
 
   /**

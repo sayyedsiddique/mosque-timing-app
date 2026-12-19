@@ -329,6 +329,46 @@ Object.assign(STRINGS.en, {
   onboardingContributeDesc:
     'Earn Sawab-e-Jariya by uploading or capturing a mosque timing board to help your community.',
   onboardingSlideProgress: 'Slide {current} of {total}',
+  jamaatInfoLead: 'Notify {n} minutes before Jamaat time.',
+  reminderSound: 'Reminder Sound',
+  reminderSoundDesc: 'Play a sound before Jamaat.',
+  reminderVibration: 'Vibration',
+  reminderVibrationDesc: 'Vibrate when a Jamaat reminder arrives.',
+  silentModeAlarm: 'Alarm in Silent Mode',
+  silentModeAlarmDesc:
+    'Use alarm sound even when your phone is silent, subject to device settings.',
+  silentModeAlarmConfirmTitle: 'Enable Alarm in Silent Mode?',
+  silentModeAlarmConfirmBody:
+    'This uses your phone’s alarm volume stream to play Jamaat reminders in silent mode. Your alarm volume and Do Not Disturb settings are always respected.',
+  reminderDuration: 'Reminder Duration',
+  reminderDurationDesc: 'Auto-stop sound and vibration after this time.',
+  reminderDurationIosNote:
+    'On iOS, bundled sound variants last up to 29 seconds and vibration is managed by the system.',
+  remindBefore: 'Remind Before Jamaat',
+  remindBeforeDesc: 'Choose how early to notify before Jamaat.',
+  durationSecondsUnit: '{n} sec',
+  leadMinutesUnit: '{n} min',
+  iosSilentLimitation:
+    'iOS uses Time Sensitive notifications when allowed. Silent mode and custom 30s vibration cannot be overridden without Apple Critical Alerts approval.',
+  criticalAlerts: 'Critical Alerts',
+  criticalAlertsDesc:
+    'Allow approved urgent Jamaat alerts in Silent and Focus modes.',
+  alarmVolumeZeroWarning:
+    'Your alarm volume is currently set to 0. Increase alarm volume to hear silent-mode reminders.',
+  dndActiveWarning:
+    'Do Not Disturb is active. Sound depends on your device DND alarm settings.',
+  noVibratorWarning: 'This device does not support vibration.',
+  batteryOptWarning:
+    'Battery optimization may delay alarms on some devices.',
+  openBatterySettings: 'Battery settings',
+  exactAlarmFallbackWarning:
+    'Exact alarm access is off. Using standard fallback notifications; timing may vary slightly.',
+  testReminder: 'Test Reminder (10s)',
+  testReminderDesc: 'Development only · Triggers after 10 seconds.',
+  testReminderScheduled: 'Test reminder scheduled for 10 seconds from now.',
+  testReminderFailed: 'Could not schedule test reminder.',
+  stopActiveReminder: 'Stop Reminder',
+  reminderStopped: 'Active reminder stopped.',
 });
 
 Object.assign(STRINGS.hi, {
@@ -427,6 +467,45 @@ Object.assign(STRINGS.hi, {
   onboardingContributeDesc:
     'मस्जिद का टाइमिंग बोर्ड अपलोड या फ़ोटो लेकर अपने समुदाय की मदद करें और सवाब-ए-जारिया कमाएँ।',
   onboardingSlideProgress: 'स्लाइड {total} में से {current}',
+  jamaatInfoLead: 'जमात से {n} मिनट पहले याद दिलाएँ।',
+  reminderSound: 'रिमाइंडर ध्वनि',
+  reminderSoundDesc: 'जमात से पहले ध्वनि बजाएँ।',
+  reminderVibration: 'वाइब्रेशन',
+  reminderVibrationDesc: 'जमात रिमाइंडर आने पर वाइब्रेट करें।',
+  silentModeAlarm: 'साइलेंट मोड में अलार्म',
+  silentModeAlarmDesc:
+    'डिवाइस सेटिंग्स के अनुसार साइलेंट मोड में भी अलार्म ध्वनि उपयोग करें।',
+  silentModeAlarmConfirmTitle: 'साइलेंट मोड अलार्म चालू करें?',
+  silentModeAlarmConfirmBody:
+    'यह साइलेंट मोड में रिमाइंडर के लिए आपके फ़ोन की अलार्म वॉल्यूम स्ट्रीम का उपयोग करता है। आपका अलार्म वॉल्यूम और DND सेटिंग्स हमेशा मानी जाती हैं।',
+  reminderDuration: 'रिमाइंडर अवधि',
+  reminderDurationDesc: 'इतने समय बाद ध्वनि और वाइब्रेशन अपने आप रुक जाएँगे।',
+  reminderDurationIosNote:
+    'iOS पर ध्वनि वेरिएंट 29 सेकंड तक के होते हैं और वाइब्रेशन सिस्टम नियंत्रित करता है।',
+  remindBefore: 'जमात से पहले याद दिलाएँ',
+  remindBeforeDesc: 'जमात से कितना पहले सूचना चाहिए चुनें।',
+  durationSecondsUnit: '{n} सेकंड',
+  leadMinutesUnit: '{n} मिनट',
+  iosSilentLimitation:
+    'iOS पर अनुमति होने पर Time Sensitive नोटिफ़िकेशन उपयोग होते हैं। साइलेंट मोड को Apple Critical Alerts अनुमति के बिना बदला नहीं जा सकता।',
+  criticalAlerts: 'क्रिटिकल अलर्ट',
+  criticalAlertsDesc:
+    'अनुमोदित होने पर साइलेंट और फ़ोकस मोड में अलर्ट दें।',
+  alarmVolumeZeroWarning:
+    'आपका अलार्म वॉल्यूम 0 है। आवाज़ सुनने के लिए अलार्म वॉल्यूम बढ़ाएँ।',
+  dndActiveWarning:
+    'Do Not Disturb चालू है। ध्वनि आपकी DND अलार्म सेटिंग पर निर्भर करेगी।',
+  noVibratorWarning: 'यह डिवाइस वाइब्रेशन सपोर्ट नहीं करता।',
+  batteryOptWarning: 'बैटरी ऑप्टिमाइज़ेशन कुछ डिवाइस पर अलार्म देर कर सकता है।',
+  openBatterySettings: 'बैटरी सेटिंग्स',
+  exactAlarmFallbackWarning:
+    'सटीक अलार्म अनुमति बंद है। सामान्य नोटिफ़िकेशन फ़ॉलबैक उपयोग हो रहा है।',
+  testReminder: 'टेस्ट रिमाइंडर (10s)',
+  testReminderDesc: 'केवल डेवलपमेंट · 10 सेकंड बाद चलेगा।',
+  testReminderScheduled: 'टेस्ट रिमाइंडर 10 सेकंड बाद के लिए सेट हो गया।',
+  testReminderFailed: 'टेस्ट रिमाइंडर सेट नहीं हो सका।',
+  stopActiveReminder: 'रिमाइंडर रोकें',
+  reminderStopped: 'सक्रिय रिमाइंडर रोक दिया गया।',
 });
 
 Object.assign(STRINGS.ur, {
@@ -525,4 +604,43 @@ Object.assign(STRINGS.ur, {
   onboardingContributeDesc:
     'مسجد کا ٹائمنگ بورڈ اپ لوڈ یا تصویر لے کر اپنی کمیونٹی کی مدد کریں اور ثوابِ جاریہ کمائیں۔',
   onboardingSlideProgress: 'سلائیڈ {total} میں سے {current}',
+  jamaatInfoLead: 'جماعت سے {n} منٹ پہلے یاد دلائیں۔',
+  reminderSound: 'یاددہانی کی آواز',
+  reminderSoundDesc: 'جماعت سے پہلے آواز چلائیں۔',
+  reminderVibration: 'وائبریشن',
+  reminderVibrationDesc: 'جماعت کی یاددہانی آنے پر وائبریٹ کریں۔',
+  silentModeAlarm: 'سائلنٹ موڈ میں الارم',
+  silentModeAlarmDesc:
+    'ڈیوائس سیٹنگز کے مطابق سائلنٹ موڈ میں بھی الارم آواز استعمال کریں۔',
+  silentModeAlarmConfirmTitle: 'سائلنٹ موڈ الارم فعال کریں؟',
+  silentModeAlarmConfirmBody:
+    'یہ سائلنٹ موڈ میں یاددہانی کے لیے فون کا الارم والیوم استعمال کرتا ہے۔ آپ کا الارم والیوم اور DND سیٹنگز کا ہمیشہ احترام کیا جاتا ہے۔',
+  reminderDuration: 'یاددہانی کا دورانیہ',
+  reminderDurationDesc: 'اس وقت کے بعد آواز اور وائبریشن خود بخود بند ہو جائیں گے۔',
+  reminderDurationIosNote:
+    'iOS پر آواز کے دورانیے 29 سیکنڈ تک ہوتے ہیں اور وائبریشن سسٹم کے تابع ہوتی ہے۔',
+  remindBefore: 'جماعت سے پہلے یاد دہانی',
+  remindBeforeDesc: 'جماعت سے کتنے منٹ پہلے اطلاع چاہیے منتخب کریں۔',
+  durationSecondsUnit: '{n} سیکنڈ',
+  leadMinutesUnit: '{n} منٹ',
+  iosSilentLimitation:
+    'iOS پر اجازت ہونے پر Time Sensitive اطلاعات استعمال ہوتی ہیں۔ ایپل Critical Alerts کے بغیر سائلنٹ موڈ تبدیل نہیں کیا جا سکتا۔',
+  criticalAlerts: 'کریٹیکل الرٹس',
+  criticalAlertsDesc:
+    'منظوری ہونے پر سائلنٹ اور فوکس موڈ میں الرٹ کی اجازت دیں۔',
+  alarmVolumeZeroWarning:
+    'آپ کا الارم والیوم 0 ہے۔ آواز سننے کے لیے الارم والیوم بڑھائیں۔',
+  dndActiveWarning:
+    'Do Not Disturb فعال ہے۔ آواز آپ کی DND الارم سیٹنگز پر منحصر ہوگی۔',
+  noVibratorWarning: 'یہ ڈیوائس وائبریشن سپورٹ نہیں کرتی۔',
+  batteryOptWarning: 'بیٹری آپٹیمائزیشن کچھ ڈیوائسز پر الارم تاخیر کر سکتی ہے۔',
+  openBatterySettings: 'بیٹری سیٹنگز',
+  exactAlarmFallbackWarning:
+    'درست الارم کی اجازت بند ہے۔ عام نوٹیفکیشن فال بیک استعمال ہو رہا ہے۔',
+  testReminder: 'ٹیسٹ یاددہانی (10s)',
+  testReminderDesc: 'صرف ڈیولپمنٹ · 10 سیکنڈ بعد چلے گا۔',
+  testReminderScheduled: 'ٹیسٹ یاددہانی 10 سیکنڈ بعد کے لیے مقرر کر دی گئی۔',
+  testReminderFailed: 'ٹیسٹ یاددہانی مقرر نہیں ہو سکی۔',
+  stopActiveReminder: 'یاددہانی روکیں',
+  reminderStopped: 'فعال یاددہانی روک دی گئی۔',
 });

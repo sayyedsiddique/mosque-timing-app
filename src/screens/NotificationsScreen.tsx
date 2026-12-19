@@ -14,7 +14,7 @@ import { useAppTheme, type Palette } from '../theme';
 export function NotificationsScreen() {
   const { colors } = useAppTheme();
   const s = React.useMemo(() => createStyles(colors), [colors]);
-  const { settings, notificationMosque } = useApp();
+  const { settings, notificationMosque, alarmSettings } = useApp();
   const unread = React.useSyncExternalStore(subscribeInbox, getUnread);
   React.useEffect(() => {
     void syncInbox();
@@ -29,7 +29,10 @@ export function NotificationsScreen() {
             {notificationMosque?.name ?? t('noSource')}
           </Text>
           <Text style={s.note}>
-            Reminders are scheduled five minutes before available Jamaat times.
+            {t('jamaatInfoLead').replace(
+              '{n}',
+              String(alarmSettings?.leadMinutes ?? 5),
+            )}
           </Text>
         </Card>
         {unread?.length === 0 && (

@@ -35,6 +35,12 @@ import { useNearbyMosques } from '../hooks/useNearbyMosques';
 import { queryClient } from '../config/queryClient';
 import { useJamaatPermission } from '../hooks/useJamaatPermission';
 import { useJamaatNotifications } from '../hooks/useJamaatNotifications';
+import {
+  resolveJamaatSettings,
+  type RemindBeforeMinutes,
+  type ReminderDurationSeconds,
+} from '../utils/jamaatSettings';
+import { stopActiveJamaatReminder } from '../services/notificationService';
 import { initializeDatabase } from '../database/database';
 import { useLocationTracking } from '../hooks/useLocationTracking';
 import {
@@ -64,6 +70,13 @@ type Ctx = {
   toggleJamaat: (enabled: boolean) => void;
   toggleNotifications: (enabled: boolean) => void;
   toggleJourneyMonitoring: (enabled: boolean) => void;
+  toggleReminderSound: (enabled: boolean) => void;
+  toggleReminderVibration: (enabled: boolean) => void;
+  toggleSilentModeAlarm: (enabled: boolean) => void;
+  updateReminderDuration: (seconds: ReminderDurationSeconds) => void;
+  updateRemindBeforeMinutes: (minutes: RemindBeforeMinutes) => void;
+  toggleCriticalAlerts: (enabled: boolean) => void;
+  alarmSettings: ReturnType<typeof resolveJamaatSettings>;
   travelling: boolean;
   arrival: ReturnType<typeof useArrivalRecovery>;
   notificationPermission: ReturnType<typeof useJamaatPermission>['permission'];
@@ -398,14 +411,47 @@ export function AppProvider({
     (radiusKm: number) => setSettings(s => ({ ...s, radiusKm })),
     [],
   );
-  const toggleJamaat = useCallback(
-    (enabled: boolean) => setSettings(s => ({ ...s, jamaatEnabled: enabled })),
+  const toggleJamaat = useCallback((enabled: boolean) => {
+    setSettings(s => ({ ...s, jamaatEnabled: enabled }));
+    if (!enabled) void stopActiveJamaatReminder();
+  }, []);
+  const toggleNotifications = useCallback((enabled: boolean) => {
+    setSettings(s => ({ ...s, notificationsEnabled: enabled }));
+    if (!enabled) void stopActiveJamaatReminder();
+  }, []);
+  const toggleReminderSound = useCallback(
+    (enabled: boolean) =>
+      setSettings(s => ({ ...s, reminderSoundEnabled: enabled })),
     [],
   );
-  const toggleNotifications = useCallback(
+  const toggleReminderVibration = useCallback(
     (enabled: boolean) =>
-      setSettings(s => ({ ...s, notificationsEnabled: enabled })),
+      setSettings(s => ({ ...s, reminderVibrationEnabled: enabled })),
     [],
+  );
+  const toggleSilentModeAlarm = useCallback(
+    (enabled: boolean) =>
+      setSettings(s => ({ ...s, silentModeAlarmEnabled: enabled })),
+    [],
+  );
+  const updateReminderDuration = useCallback(
+    (seconds: ReminderDurationSeconds) =>
+      setSettings(s => ({ ...s, reminderDurationSeconds: seconds })),
+    [],
+  );
+  const updateRemindBeforeMinutes = useCallback(
+    (minutes: RemindBeforeMinutes) =>
+      setSettings(s => ({ ...s, remindBeforeMinutes: minutes })),
+    [],
+  );
+  const toggleCriticalAlerts = useCallback(
+    (enabled: boolean) =>
+      setSettings(s => ({ ...s, criticalAlertsEnabled: enabled })),
+    [],
+  );
+  const alarmSettings = useMemo(
+    () => resolveJamaatSettings(settings),
+    [settings],
   );
   const now = useJamaatClock();
   // Preserve longer-range scheduling when no Jamaat is shown for today or tomorrow.
@@ -430,6 +476,7 @@ export function AppProvider({
     settingsLoaded ? reminderSource : undefined,
     notificationPermission === 'allowed',
     !settings.notificationsEnabled,
+    alarmSettings,
   );
   const value = useMemo(
     () => ({
@@ -446,6 +493,13 @@ export function AppProvider({
       toggleJamaat,
       toggleNotifications,
       toggleJourneyMonitoring,
+      toggleReminderSound,
+      toggleReminderVibration,
+      toggleSilentModeAlarm,
+      updateReminderDuration,
+      updateRemindBeforeMinutes,
+      toggleCriticalAlerts,
+      alarmSettings,
       notificationPermission,
       manageNotificationPermission,
       notificationMosque,
@@ -473,6 +527,13 @@ export function AppProvider({
       toggleJamaat,
       toggleNotifications,
       toggleJourneyMonitoring,
+      toggleReminderSound,
+      toggleReminderVibration,
+      toggleSilentModeAlarm,
+      updateReminderDuration,
+      updateRemindBeforeMinutes,
+      toggleCriticalAlerts,
+      alarmSettings,
       notificationPermission,
       manageNotificationPermission,
       notificationMosque,

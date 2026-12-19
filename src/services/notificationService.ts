@@ -3,6 +3,7 @@ import notifee, {
   AndroidNotificationSetting,
   AuthorizationStatus,
   TriggerType,
+  type NotificationIOS,
 } from '@notifee/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
@@ -12,9 +13,26 @@ import {
   prayersOnDate,
   prayerMinutes,
 } from '../utils/nextJamaat';
+import {
+  DEFAULT_JAMAAT_ALARM_SETTINGS,
+  JAMAAT_ACTION_STOP,
+  JAMAAT_ACTION_VIEW_MOSQUE,
+  JAMAAT_CATEGORY_ID,
+  JAMAAT_REMINDER_PREFIX,
+  buildIosSettingsSignature,
+  buildReminderId,
+  buildTestReminderId,
+  formatReminderCopy,
+  getIosSoundName,
+  type JamaatAlarmSettings,
+} from '../utils/jamaatSettings';
+import {
+  getAndroidAlarmModule,
+  getIosAlarmCapabilities,
+  type NativeJamaatAlarmPayload,
+} from './jamaatAlarmNative';
 import type { Mosque } from '../types';
 
-const PREFIX = 'jamaat:';
 const CHANNEL = 'jamaat-reminders';
 const SCHEDULE_KEY = '@jamaat/schedule';
 const ANDROID_PERMISSION_KEY = '@jamaat/notification-permission-requested';
@@ -28,9 +46,50 @@ const PRAYERS = {
   Jummah: 'Jummah',
 } as const;
 
-type Reminder = { id: string; timestamp: number; prayer: string };
+type Reminder = {
+  id: string;
+  timestamp: number;
+  prayer: string;
+  jamaatTime: string;
+  title: string;
+  body: string;
+};
 
-function getReminders(mosque: Mosque, now: Date): Reminder[] {
+let iosCategoriesConfigured = false;
+
+async function ensureIosCategories(): Promise<void> {
+  if (Platform.OS !== 'ios' || iosCategoriesConfigured) return;
+  if (typeof notifee.setNotificationCategories !== 'function') return;
+  try {
+    await notifee.setNotificationCategories([
+      {
+        id: JAMAAT_CATEGORY_ID,
+        actions: [
+          {
+            id: JAMAAT_ACTION_VIEW_MOSQUE,
+            title: 'View Mosque',
+            foreground: true,
+          },
+          {
+            id: JAMAAT_ACTION_STOP,
+            title: 'Stop Reminder',
+            destructive: true,
+            foreground: false,
+          },
+        ],
+      },
+    ]);
+    iosCategoriesConfigured = true;
+  } catch (error) {
+    console.warn('[Jamaat] Could not register iOS notification category.', error);
+  }
+}
+
+export function getRemindersForMosque(
+  mosque: Mosque,
+  now: Date,
+  leadMinutes: number = DEFAULT_JAMAAT_ALARM_SETTINGS.leadMinutes,
+): Reminder[] {
   const reminders = new Map<string, Reminder>();
   let day: Date;
   try {
@@ -38,18 +97,27 @@ function getReminders(mosque: Mosque, now: Date): Reminder[] {
   } catch {
     return [];
   }
+  const safeLead =
+    leadMinutes === 10 || leadMinutes === 15 ? leadMinutes : 5;
   for (let offset = 0; offset < SCHEDULE_DAYS; offset++) {
     for (const row of prayersOnDate(mosque, day)) {
       const minutes = prayerMinutes(row.jamaat);
       if (minutes === null) continue;
       const start = prayerTimestamp(day, minutes, mosque.timezone);
       if (start === null) continue;
-      const timestamp = start - 5 * 60000;
+      const timestamp = start - safeLead * 60000;
       if (timestamp <= now.getTime()) continue;
-      const id = `${PREFIX}${encodeURIComponent(mosque.placeId)}:${
-        row.prayer
-      }:${timestamp}`;
-      reminders.set(id, { id, timestamp, prayer: PRAYERS[row.prayer] });
+      const id = buildReminderId(mosque.placeId, row.prayer, timestamp);
+      const prayerLabel = PRAYERS[row.prayer];
+      const { title, body } = formatReminderCopy(prayerLabel, safeLead);
+      reminders.set(id, {
+        id,
+        timestamp,
+        prayer: prayerLabel,
+        jamaatTime: row.jamaat,
+        title,
+        body,
+      });
     }
     day.setUTCDate(day.getUTCDate() + 1);
   }
@@ -106,6 +174,11 @@ export async function openJamaatPermissionSettings(
   permission: JamaatPermission,
 ): Promise<void> {
   if (permission === 'exact-alarm') {
+    const androidAlarm = getAndroidAlarmModule();
+    if (androidAlarm) {
+      await androidAlarm.openExactAlarmSettings();
+      return;
+    }
     await notifee.openAlarmPermissionSettings();
   } else if (Platform.OS === 'android') {
     await notifee.openNotificationSettings(
@@ -116,6 +189,87 @@ export async function openJamaatPermissionSettings(
   }
 }
 
+export async function syncNativeAlarmSettings(
+  alarmSettings: JamaatAlarmSettings,
+  {
+    masterEnabled,
+    reminderEnabled,
+  }: { masterEnabled: boolean; reminderEnabled: boolean },
+): Promise<void> {
+  const androidAlarm = getAndroidAlarmModule();
+  if (!androidAlarm) return;
+  try {
+    await androidAlarm.syncSettings({
+      masterEnabled,
+      reminderEnabled,
+      soundEnabled: alarmSettings.soundEnabled,
+      vibrationEnabled: alarmSettings.vibrationEnabled,
+      silentModeAlarmEnabled: alarmSettings.silentModeAlarmEnabled,
+      durationSeconds: alarmSettings.durationSeconds,
+      leadMinutes: alarmSettings.leadMinutes,
+    });
+  } catch (error) {
+    console.warn('[Jamaat] Could not sync native alarm settings.', error);
+  }
+}
+
+export async function stopActiveJamaatReminder(): Promise<void> {
+  const androidAlarm = getAndroidAlarmModule();
+  if (!androidAlarm) return;
+  try {
+    await androidAlarm.stopActiveReminder();
+  } catch (error) {
+    console.warn('[Jamaat] Could not stop active reminder.', error);
+  }
+}
+
+async function resolveIosNotificationConfig(
+  alarmSettings: JamaatAlarmSettings,
+): Promise<NotificationIOS> {
+  const config: NotificationIOS = {
+    categoryId: JAMAAT_CATEGORY_ID,
+    sound: alarmSettings.soundEnabled
+      ? getIosSoundName(alarmSettings.durationSeconds)
+      : undefined,
+    interruptionLevel: 'timeSensitive',
+  };
+  if (alarmSettings.criticalAlertsEnabled) {
+    const capabilities = await getIosAlarmCapabilities();
+    if (capabilities?.criticalAlertAuthorized) {
+      config.interruptionLevel = 'critical';
+      if (alarmSettings.soundEnabled) {
+        config.criticalVolume = 1.0;
+      }
+    }
+  }
+  return config;
+}
+
+function buildFallbackAndroidNotification(
+  mosque: Mosque,
+  alarmSettings: JamaatAlarmSettings,
+) {
+  return {
+    channelId: CHANNEL,
+    sound: alarmSettings.soundEnabled ? 'jamaat_reminder' : undefined,
+    pressAction: { id: 'default' },
+    actions: [
+      ...(mosque.placeId
+        ? [
+            {
+              title: 'View Mosque',
+              pressAction: { id: JAMAAT_ACTION_VIEW_MOSQUE },
+            },
+          ]
+        : []),
+      {
+        title: 'Stop Reminder',
+        pressAction: { id: JAMAAT_ACTION_STOP },
+      },
+    ],
+  };
+}
+
 // Serial reconciliation ensures a switch always removes the previous mosque's
 // triggers before creating any for the new mosque.
 let pending: Promise<void> = Promise.resolve();
@@ -124,83 +278,294 @@ let revision = 0;
 export function updateMosqueNotifications(
   mosque: Mosque | null,
   masterOff = false,
+  alarmSettings: JamaatAlarmSettings = DEFAULT_JAMAAT_ALARM_SETTINGS,
 ): Promise<void> {
   const request = ++revision;
   const next = pending.then(async () => {
+    if (request !== revision) return;
+
+    const androidAlarm = getAndroidAlarmModule();
+    await syncNativeAlarmSettings(alarmSettings, {
+      masterEnabled: !masterOff,
+      reminderEnabled: !!mosque,
+    });
     if (request !== revision) return;
 
     const pendingIds = await notifee.getTriggerNotificationIds();
     if (masterOff) {
       if (pendingIds.length)
         await notifee.cancelTriggerNotifications(pendingIds);
+      if (androidAlarm) await androidAlarm.cancelAllReminders();
       await AsyncStorage.removeItem(SCHEDULE_KEY);
       return;
     }
-    const existing = pendingIds.filter(id => id.startsWith(PREFIX));
+
+    const existing = pendingIds.filter(id =>
+      id.startsWith(JAMAAT_REMINDER_PREFIX),
+    );
     // Leave room for other features' triggers under the conservative app-wide limit.
     const available = Math.max(0, 50 - (pendingIds.length - existing.length));
     const reminders = mosque
-      ? getReminders(mosque, new Date()).slice(0, available)
+      ? getRemindersForMosque(mosque, new Date(), alarmSettings.leadMinutes).slice(
+          0,
+          available,
+        )
       : [];
-    const desiredIds = new Set(reminders.map(reminder => reminder.id));
 
-    // Cancel obsolete triggers before creating replacements.
+    if (!mosque || reminders.length === 0) {
+      if (existing.length) await notifee.cancelTriggerNotifications(existing);
+      if (androidAlarm) await androidAlarm.cancelAllReminders();
+      await AsyncStorage.removeItem(SCHEDULE_KEY);
+      return;
+    }
+
+    // Native Android AlarmManager path: avoids duplicate Notifee triggers when active.
+    if (androidAlarm) {
+      const permission = await getJamaatPermission();
+      if (request !== revision) return;
+
+      if (permission === 'allowed') {
+        // Cancel any stale Notifee triggers so there are never duplicate notifications.
+        if (existing.length) await notifee.cancelTriggerNotifications(existing);
+        const payloads: NativeJamaatAlarmPayload[] = reminders.map(r => ({
+          id: r.id,
+          mosqueId: mosque.placeId,
+          mosqueName: mosque.name,
+          prayer: r.prayer,
+          timestamp: r.timestamp,
+          leadMinutes: alarmSettings.leadMinutes,
+          title: r.title,
+          body: r.body,
+          jamaatTime: r.jamaatTime,
+        }));
+        const result = await androidAlarm.scheduleReminders(payloads);
+        if (result.canScheduleExactAlarms) {
+          const state = JSON.stringify({
+            activeMosqueId: mosque.placeId,
+            ids: reminders.map(r => r.id).sort(),
+            mode: 'native-exact',
+            leadMinutes: alarmSettings.leadMinutes,
+          });
+          if ((await AsyncStorage.getItem(SCHEDULE_KEY)) !== state) {
+            await AsyncStorage.setItem(SCHEDULE_KEY, state);
+          }
+          return;
+        }
+        // If native reports exact alarm revoked mid-flight, fall through to Notifee inexact fallback.
+      } else if (permission === 'exact-alarm') {
+        // Exact alarm denied: cancel native alarms and fall back cleanly to Notifee inexact triggers.
+        await androidAlarm.cancelAllReminders();
+        await scheduleWithNotifee(
+          mosque,
+          reminders,
+          existing,
+          alarmSettings,
+          request,
+          { useExactAlarm: false },
+        );
+        return;
+      } else {
+        // Notification permission blocked or channel blocked: cancel everything cleanly.
+        if (existing.length) await notifee.cancelTriggerNotifications(existing);
+        await androidAlarm.cancelAllReminders();
+        await AsyncStorage.removeItem(SCHEDULE_KEY);
+        return;
+      }
+    }
+
+    // Standard Notifee path (iOS, or Android when native JamaatAlarm module is not attached).
+    const desiredIds = new Set(reminders.map(reminder => reminder.id));
     const obsolete = existing.filter(id => !desiredIds.has(id));
     if (obsolete.length) await notifee.cancelTriggerNotifications(obsolete);
     if (request !== revision) return;
 
     const current = existing.filter(id => desiredIds.has(id));
-    if (reminders.length && (await getJamaatPermission()) !== 'allowed') {
+    if ((await getJamaatPermission()) !== 'allowed') {
       if (current.length) await notifee.cancelTriggerNotifications(current);
       await AsyncStorage.removeItem(SCHEDULE_KEY);
       return;
     }
     if (request !== revision) return;
 
-    const ids = new Set(current);
-    const missing = reminders.filter(reminder => !ids.has(reminder.id));
-    if (missing.length && Platform.OS === 'android') {
-      await notifee.createChannel({
-        id: CHANNEL,
-        name: 'Jamaat reminders',
-        importance: AndroidImportance.HIGH,
-      });
-    }
-    for (const { id, timestamp, prayer } of missing) {
-      if (request !== revision) return;
-      if (timestamp <= Date.now()) continue;
-      await notifee.createTriggerNotification(
-        {
-          id,
-          title: `${prayer} Jamaat Reminder`,
-          body: `${prayer} ki Jamaat mein sirf 5 minutes baaki hain. Namaz ke liye tayyar ho jaiye!`,
-          android: { channelId: CHANNEL, pressAction: { id: 'default' } },
-          ios: { sound: 'default' },
-        },
-        {
-          type: TriggerType.TIMESTAMP,
-          timestamp,
-          ...(Platform.OS === 'android'
-            ? { alarmManager: { allowWhileIdle: true } }
-            : {}),
-        },
-      );
-      ids.add(id);
-    }
-
-    if (mosque) {
-      const state = JSON.stringify({
-        activeMosqueId: mosque.placeId,
-        ids: [...ids].sort(),
-      });
-      if ((await AsyncStorage.getItem(SCHEDULE_KEY)) !== state) {
-        await AsyncStorage.setItem(SCHEDULE_KEY, state);
-      }
-    } else {
-      await AsyncStorage.removeItem(SCHEDULE_KEY);
-    }
+    await scheduleWithNotifee(
+      mosque,
+      reminders,
+      current,
+      alarmSettings,
+      request,
+      { useExactAlarm: Platform.OS === 'android' },
+    );
   });
   // A native or storage error must not prevent later reconciliations.
   pending = next.catch(() => {});
   return next;
+}
+
+async function scheduleWithNotifee(
+  mosque: Mosque,
+  reminders: Reminder[],
+  existingForMosque: string[],
+  alarmSettings: JamaatAlarmSettings,
+  request: number,
+  options: { useExactAlarm: boolean },
+): Promise<void> {
+  const signature =
+    Platform.OS === 'ios' ? buildIosSettingsSignature(alarmSettings) : undefined;
+  let forceRecreate = false;
+  if (Platform.OS === 'ios') {
+    await ensureIosCategories();
+    const savedRaw = await AsyncStorage.getItem(SCHEDULE_KEY);
+    if (savedRaw) {
+      try {
+        const parsed = JSON.parse(savedRaw) as { iosSignature?: string };
+        if (parsed.iosSignature && parsed.iosSignature !== signature) {
+          forceRecreate = true;
+        }
+      } catch {
+        // Ignore malformed schedule cache
+      }
+    }
+  }
+
+  const desiredIds = new Set(reminders.map(r => r.id));
+  const obsolete = forceRecreate
+    ? existingForMosque
+    : existingForMosque.filter(id => !desiredIds.has(id));
+  if (obsolete.length) await notifee.cancelTriggerNotifications(obsolete);
+  if (request !== revision) return;
+
+  const ids = new Set(forceRecreate ? [] : existingForMosque.filter(id => desiredIds.has(id)));
+  const missing = reminders.filter(r => !ids.has(r.id));
+  if (missing.length && Platform.OS === 'android') {
+    await notifee.createChannel({
+      id: CHANNEL,
+      name: 'Jamaat reminders',
+      importance: AndroidImportance.HIGH,
+    });
+  }
+  const iosConfig =
+    Platform.OS === 'ios'
+      ? await resolveIosNotificationConfig(alarmSettings)
+      : undefined;
+
+  for (const { id, timestamp, prayer, title, body } of missing) {
+    if (request !== revision) return;
+    if (timestamp <= Date.now()) continue;
+    await notifee.createTriggerNotification(
+      {
+        id,
+        title,
+        body,
+        data: {
+          mosqueId: mosque.placeId,
+          mosqueName: mosque.name,
+          prayer,
+          reminderId: id,
+        },
+        android: buildFallbackAndroidNotification(mosque, alarmSettings),
+        ios: iosConfig ?? { sound: 'default' },
+      },
+      {
+        type: TriggerType.TIMESTAMP,
+        timestamp,
+        ...(Platform.OS === 'android' && options.useExactAlarm
+          ? { alarmManager: { allowWhileIdle: true } }
+          : {}),
+      },
+    );
+    ids.add(id);
+  }
+
+  const state = JSON.stringify({
+    activeMosqueId: mosque.placeId,
+    ids: [...ids].sort(),
+    ...(signature ? { iosSignature: signature } : {}),
+    ...(Platform.OS === 'android' && !options.useExactAlarm
+      ? { mode: 'notifee-inexact' }
+      : {}),
+  });
+  if ((await AsyncStorage.getItem(SCHEDULE_KEY)) !== state) {
+    await AsyncStorage.setItem(SCHEDULE_KEY, state);
+  }
+}
+
+/**
+ * Schedules a development-only test reminder 10 seconds from now.
+ * Uses an isolated ID prefix so it never interferes with real Jamaat reminders.
+ */
+export async function scheduleTestJamaatReminder(
+  alarmSettings: JamaatAlarmSettings,
+  mosque?: Mosque | null,
+  delayMs = 10_000,
+): Promise<{ id: string; timestamp: number; mode: 'native' | 'notifee' }> {
+  const id = buildTestReminderId(Date.now());
+  const title = 'Test Jamaat Reminder';
+  const body = mosque
+    ? `Test reminder for ${mosque.name}. Duration: ${alarmSettings.durationSeconds}s.`
+    : `Test reminder triggered. Duration: ${alarmSettings.durationSeconds}s. Tap Stop Reminder to dismiss.`;
+
+  const androidAlarm = getAndroidAlarmModule();
+  if (androidAlarm) {
+    await syncNativeAlarmSettings(alarmSettings, {
+      masterEnabled: true,
+      reminderEnabled: true,
+    });
+    const res = await androidAlarm.scheduleTestReminder({
+      id,
+      delayMs,
+      mosqueId: mosque?.placeId ?? '',
+      mosqueName: mosque?.name ?? 'Test Masjid',
+      prayer: 'Test',
+      leadMinutes: alarmSettings.leadMinutes,
+      title,
+      body,
+      jamaatTime: '',
+    });
+    return { id: res.id, timestamp: res.timestamp, mode: 'native' };
+  }
+
+  const timestamp = Date.now() + delayMs;
+  if (Platform.OS === 'android') {
+    await notifee.createChannel({
+      id: CHANNEL,
+      name: 'Jamaat reminders',
+      importance: AndroidImportance.HIGH,
+    });
+  } else {
+    await ensureIosCategories();
+  }
+  const iosConfig =
+    Platform.OS === 'ios'
+      ? await resolveIosNotificationConfig(alarmSettings)
+      : undefined;
+
+  await notifee.createTriggerNotification(
+    {
+      id,
+      title,
+      body,
+      data: {
+        mosqueId: mosque?.placeId ?? '',
+        mosqueName: mosque?.name ?? '',
+        isTest: 'true',
+      },
+      android: {
+        channelId: CHANNEL,
+        sound: alarmSettings.soundEnabled ? 'jamaat_reminder' : undefined,
+        pressAction: { id: 'default' },
+        actions: [
+          {
+            title: 'Stop Reminder',
+            pressAction: { id: JAMAAT_ACTION_STOP },
+          },
+        ],
+      },
+      ios: iosConfig ?? { sound: 'default' },
+    },
+    {
+      type: TriggerType.TIMESTAMP,
+      timestamp,
+    },
+  );
+  return { id, timestamp, mode: 'notifee' };
 }

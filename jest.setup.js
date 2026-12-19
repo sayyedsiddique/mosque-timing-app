@@ -90,6 +90,7 @@ jest.mock('@notifee/react-native', () => ({
     isChannelBlocked: jest.fn(async () => false),
     openNotificationSettings: jest.fn(),
     createChannel: jest.fn(),
+    setNotificationCategories: jest.fn(async () => {}),
     createTriggerNotification: jest.fn(),
   },
   AndroidImportance: { HIGH: 4 },
