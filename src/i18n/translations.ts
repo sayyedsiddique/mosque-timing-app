@@ -312,6 +312,23 @@ Object.assign(STRINGS.en, {
   stateSuccessDescReview:
     'JazakAllah Khair! The namaz timings for this mosque have been submitted and are now under review.',
   stateSuccessAction: 'Done',
+  onboardingSkip: 'Skip',
+  onboardingNext: 'Next',
+  onboardingGetStarted: 'Get Started',
+  onboardingSaveError:
+    'Could not save onboarding progress. Please try again.',
+  onboardingNearbyTitle: 'Find Nearby Mosques',
+  onboardingNearbyDesc:
+    'Discover nearby masjids based on your current location and stay connected to your local mosque.',
+  onboardingJamaatTitle: 'Jamaat Timings',
+  onboardingJamaatBadge: 'Mosque Jamaat Timings',
+  onboardingJamaatDesc:
+    'Check mosque-specific Jamaat timings and receive timely reminders before prayers.',
+  onboardingContributeTitle: 'Contribute',
+  onboardingContributeBadge: 'Namaz Timings',
+  onboardingContributeDesc:
+    'Earn Sawab-e-Jariya by uploading or capturing a mosque timing board to help your community.',
+  onboardingSlideProgress: 'Slide {current} of {total}',
 });
 
 Object.assign(STRINGS.hi, {
@@ -393,6 +410,23 @@ Object.assign(STRINGS.hi, {
   stateSuccessDescReview:
     'जज़ाकअल्लाह खैर! इस मस्जिद के नमाज़ के समय सबमिट हो गए हैं और अब समीक्षा में हैं।',
   stateSuccessAction: 'हो गया',
+  onboardingSkip: 'छोड़ें',
+  onboardingNext: 'आगे',
+  onboardingGetStarted: 'शुरू करें',
+  onboardingSaveError:
+    'ऑनबोर्डिंग स्थिति सहेजी नहीं जा सकी। कृपया फिर से कोशिश करें।',
+  onboardingNearbyTitle: 'नज़दीकी मस्जिदें खोजें',
+  onboardingNearbyDesc:
+    'अपनी मौजूदा लोकेशन के आधार पर आस-पास की मस्जिदें खोजें और अपनी स्थानीय मस्जिद से जुड़े रहें।',
+  onboardingJamaatTitle: 'जमात के समय',
+  onboardingJamaatBadge: 'मस्जिद की जमात के समय',
+  onboardingJamaatDesc:
+    'नज़दीकी मस्जिदों की जमात के समय देखें और नमाज़ से पहले समय पर रिमाइंडर पाएँ।',
+  onboardingContributeTitle: 'योगदान दें',
+  onboardingContributeBadge: 'नमाज़ के समय',
+  onboardingContributeDesc:
+    'मस्जिद का टाइमिंग बोर्ड अपलोड या फ़ोटो लेकर अपने समुदाय की मदद करें और सवाब-ए-जारिया कमाएँ।',
+  onboardingSlideProgress: 'स्लाइड {total} में से {current}',
 });
 
 Object.assign(STRINGS.ur, {
@@ -474,4 +508,21 @@ Object.assign(STRINGS.ur, {
   stateSuccessDescReview:
     'جزاک اللہ خیر! اس مسجد کے نماز کے اوقات جمع ہو گئے ہیں اور اب جائزے میں ہیں۔',
   stateSuccessAction: 'مکمل',
+  onboardingSkip: 'چھوڑیں',
+  onboardingNext: 'آگے',
+  onboardingGetStarted: 'شروع کریں',
+  onboardingSaveError:
+    'آن بورڈنگ کی حیثیت محفوظ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔',
+  onboardingNearbyTitle: 'قریبی مساجد تلاش کریں',
+  onboardingNearbyDesc:
+    'اپنے موجودہ مقام کی بنیاد پر قریبی مساجد دریافت کریں اور اپنی مقامی مسجد سے جڑے رہیں۔',
+  onboardingJamaatTitle: 'جماعت کے اوقات',
+  onboardingJamaatBadge: 'مسجد کی جماعت کے اوقات',
+  onboardingJamaatDesc:
+    'قریبی مساجد کی جماعت کے اوقات دیکھیں اور نماز سے پہلے بروقت یاد دہانیاں حاصل کریں۔',
+  onboardingContributeTitle: 'شراکت کریں',
+  onboardingContributeBadge: 'نماز کے اوقات',
+  onboardingContributeDesc:
+    'مسجد کا ٹائمنگ بورڈ اپ لوڈ یا تصویر لے کر اپنی کمیونٹی کی مدد کریں اور ثوابِ جاریہ کمائیں۔',
+  onboardingSlideProgress: 'سلائیڈ {total} میں سے {current}',
 });
