@@ -388,17 +388,25 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       );
       const { fajr, dhuhr, asr, maghrib, isha } = payload.prayerTimes;
       const times = [fajr, dhuhr, asr, maghrib, isha, payload.jummaTimes[0]];
+      const updatedTimings = PRAYERS.flatMap(({ name }, index) => {
+        const entry = times[index];
+        return entry
+          ? [
+              {
+                prayer: name,
+                azaan: entry.azaan,
+                jamaat: entry.jamaat,
+              },
+            ]
+          : [];
+      });
       setMosque(current =>
         current?.placeId === payload.placeId
           ? {
               ...current,
               timingAvailable: true,
               lastUpdated: payload.effectiveFrom,
-              prayerTimings: PRAYERS.map(({ name }, index) => ({
-                prayer: name,
-                azaan: times[index].azaan,
-                jamaat: times[index].jamaat,
-              })),
+              prayerTimings: updatedTimings,
             }
           : current,
       );

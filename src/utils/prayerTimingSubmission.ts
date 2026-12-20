@@ -45,7 +45,7 @@ export function buildPrayerTimingPayload(
   const maghrib = validatedRow(byPrayer.get('Maghrib'));
   const isha = validatedRow(byPrayer.get('Isha'));
   const jummah = validatedRow(byPrayer.get('Jummah'));
-  if (!fajr || !dhuhr || !asr || !maghrib || !isha || !jummah) return null;
+  if (!fajr || !dhuhr || !asr || !maghrib || !isha) return null;
 
   const timezone = mosque.timezone || 'Asia/Kolkata';
   return {
@@ -54,7 +54,7 @@ export function buildPrayerTimingPayload(
     mosqueName: mosque.name,
     timezone,
     prayerTimes: { fajr, dhuhr, asr, maghrib, isha },
-    jummaTimes: [{ sequence: 1, ...jummah }],
+    jummaTimes: jummah ? [{ sequence: 1, ...jummah }] : [],
     effectiveFrom: new Intl.DateTimeFormat('sv-SE', {
       timeZone: timezone,
       year: 'numeric',

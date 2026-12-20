@@ -191,8 +191,46 @@ test('validates edited timings before saving', async () => {
   expect(save).not.toHaveBeenCalled();
   expect(Alert.alert).toHaveBeenCalledWith(
     'Timings incomplete',
-    'Enter a valid Azaan and Jamaat time for all six prayers before saving.',
+    'Enter a valid Azaan and Jamaat time for all five daily prayers before saving. Jummah is optional.',
   );
+});
+
+test('allows saving edited prayer timings when Jummah fields are empty', async () => {
+  await mount();
+  await act(async () => pressableWithLabel('Edit').props.onPress());
+  await act(async () => {
+    inputWithLabel('Jummah Azaan').props.onChangeText('');
+    inputWithLabel('Jummah Jamaat').props.onChangeText('');
+  });
+  await act(async () => button('Save timings').props.onPress());
+
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      source: 'USER',
+      jummaTimes: [],
+    }),
+  );
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
+});
+
+test('allows OCR payload submission when Jummah timing is absent', () => {
+  const { buildPrayerTimingPayload } = require('../src/utils/prayerTimingSubmission');
+  const payload = buildPrayerTimingPayload(
+    mosque,
+    [
+      { prayer: 'Fajr', azaan: '5:00 AM', jamaat: '5:15 AM' },
+      { prayer: 'Dhuhr', azaan: '12:30 PM', jamaat: '1:00 PM' },
+      { prayer: 'Asr', azaan: '4:15 PM', jamaat: '4:30 PM' },
+      { prayer: 'Maghrib', azaan: '6:05 PM', jamaat: '6:10 PM' },
+      { prayer: 'Isha', azaan: '7:30 PM', jamaat: '8:00 PM' },
+    ],
+    new Date('2026-12-20T10:00:00Z'),
+    'OCR',
+  );
+  expect(payload).not.toBeNull();
+  expect(payload?.jummaTimes).toEqual([]);
 });
 
 test('Update Prayer Timings offers Edit Existing Timings when timings exist', async () => {
