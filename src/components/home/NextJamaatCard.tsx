@@ -1,18 +1,25 @@
 import React from 'react';
 import {
+  Image,
   ImageBackground,
   Platform,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { Megaphone, Users } from 'lucide-react-native';
+import { Clock3, Megaphone, Users } from 'lucide-react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useJamaatClock } from '../../hooks/useJamaatClock';
+import { useAppTheme } from '../../theme';
 import {
   formatPrayerTime,
   prayerTimestamp,
   type nearestJamaat,
 } from '../../utils/nextJamaat';
+
+const darkBg = require('../../assets/jamaat.jpg');
+const lightArch = require('../../assets/jamaat-light-arch.png');
+const lightLattice = require('../../assets/jamaat-light-lattice.png');
 
 type Props = {
   next: ReturnType<typeof nearestJamaat>;
@@ -22,7 +29,8 @@ type Props = {
 function Countdown({
   target,
   t,
-}: Pick<Props, 't'> & { target: number | null }) {
+  light,
+}: Pick<Props, 't'> & { target: number | null; light: boolean }) {
   const now = useJamaatClock(1000);
   const seconds =
     target === null
@@ -33,16 +41,17 @@ function Countdown({
     Math.floor(seconds / 60) % 60,
     seconds % 60,
   ];
+  const styles = light ? lightStyles : darkStyles;
   return (
-    <View style={s.timer}>
+    <View style={styles.timer}>
       {['hours', 'minutes', 'seconds'].map((unit, i) => (
         <React.Fragment key={unit}>
-          {i > 0 && <Text style={s.separator}>:</Text>}
-          <View style={s.unit}>
-            <Text adjustsFontSizeToFit numberOfLines={1} style={s.number}>
+          {i > 0 && <Text style={styles.separator}>:</Text>}
+          <View style={styles.unit}>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.number}>
               {target === null ? '—' : String(values[i]).padStart(2, '0')}
             </Text>
-            <Text adjustsFontSizeToFit numberOfLines={1} style={s.caption}>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.caption}>
               {t(unit)}
             </Text>
           </View>
@@ -53,38 +62,136 @@ function Countdown({
 }
 
 export function NextJamaatCard({ next, t }: Props) {
+  const { mode } = useAppTheme();
+  const light = mode === 'light';
   const target =
     next && prayerTimestamp(next.date, next.minutes, next.mosque.timezone);
+
+  if (light) {
+    return (
+      <View style={lightWrap.shadow}>
+        <View style={lightStyles.card}>
+          {/* Seamless warm cream-champagne background gradient */}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient
+                  id="lightCardCreamBg"
+                  x1="0"
+                  y1="0"
+                  x2="1"
+                  y2="1"
+                >
+                  <Stop offset="0" stopColor="#FCF8EC" />
+                  <Stop offset="0.55" stopColor="#F7EFDC" />
+                  <Stop offset="1" stopColor="#F2E6CB" />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#lightCardCreamBg)" />
+            </Svg>
+          </View>
+
+          {/* Subtle golden Islamic lattice corners on the left */}
+          <Image
+            pointerEvents="none"
+            source={lightLattice}
+            resizeMode="cover"
+            style={lightWrap.lattice}
+            accessibilityIgnoresInvertColors
+          />
+
+          {/* Upper section: clean left text + un-stretched right arch artwork */}
+          <View style={lightStyles.upper}>
+            <View pointerEvents="none" style={lightWrap.archSlot}>
+              <Image
+                source={lightArch}
+                resizeMode="contain"
+                style={lightWrap.archImage}
+                accessibilityIgnoresInvertColors
+              />
+            </View>
+
+            <View style={lightStyles.content}>
+              <View style={lightStyles.headingPill}>
+                <Clock3 size={15} color="#3B2D12" strokeWidth={2} />
+                <Text style={lightStyles.heading}>{t('upcomingPrayer')}</Text>
+              </View>
+              <Text
+                style={lightStyles.prayer}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {next?.prayer ?? t('unavailable')}
+              </Text>
+              <Text style={lightStyles.label}>{t('jamaatIn')}</Text>
+              <Countdown target={target} t={t} light />
+            </View>
+          </View>
+
+          {/* Clean footer divider & crisp cream footer strip */}
+          <View style={lightStyles.footerWrap}>
+            <View style={lightStyles.footerRule} />
+            <View style={lightStyles.footer}>
+              <View style={lightStyles.slot}>
+                <Megaphone size={24} color="#9A650B" strokeWidth={1.9} />
+                <View style={lightStyles.details}>
+                  <Text style={lightStyles.footerLabel}>{t('azaan')}</Text>
+                  <Text
+                    style={lightStyles.time}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {formatPrayerTime(next?.azaan)}
+                  </Text>
+                </View>
+              </View>
+              <View style={lightStyles.divider} />
+              <View style={[lightStyles.slot, lightStyles.right]}>
+                <Users size={24} color="#9A650B" strokeWidth={1.9} />
+                <View style={lightStyles.details}>
+                  <Text style={lightStyles.footerLabel}>{t('jamaat')}</Text>
+                  <Text
+                    style={lightStyles.time}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {next?.time ?? '—'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <ImageBackground
-      source={require('../../assets/jamaat.jpg')}
-      resizeMode="stretch"
-      style={s.card}
-    >
-      <View style={s.content}>
-        <Text style={s.heading}>{t('upcomingPrayer')}</Text>
-        <Text style={s.prayer} numberOfLines={1} adjustsFontSizeToFit>
+    <ImageBackground source={darkBg} resizeMode="stretch" style={darkStyles.card}>
+      <View style={darkStyles.content}>
+        <Text style={darkStyles.heading}>{t('upcomingPrayer')}</Text>
+        <Text style={darkStyles.prayer} numberOfLines={1} adjustsFontSizeToFit>
           {next?.prayer ?? t('unavailable')}
         </Text>
-        <Text style={s.label}>{t('jamaatIn')}</Text>
-        <Countdown target={target} t={t} />
+        <Text style={darkStyles.label}>{t('jamaatIn')}</Text>
+        <Countdown target={target} t={t} light={false} />
       </View>
-      <View style={s.footer}>
-        <View style={s.slot}>
-          <Megaphone size={24} color="#ffcf49" />
-          <View style={s.details}>
-            <Text style={s.caption}>{t('azaan')}</Text>
-            <Text style={s.time} numberOfLines={1} adjustsFontSizeToFit>
+      <View style={darkStyles.footer}>
+        <View style={darkStyles.slot}>
+          <Megaphone size={24} color="#ffcf49" strokeWidth={1.9} />
+          <View style={darkStyles.details}>
+            <Text style={darkStyles.footerLabel}>{t('azaan')}</Text>
+            <Text style={darkStyles.time} numberOfLines={1} adjustsFontSizeToFit>
               {formatPrayerTime(next?.azaan)}
             </Text>
           </View>
         </View>
-        <View style={s.divider} />
-        <View style={[s.slot, s.right]}>
-          <Users size={24} color="#ffcf49" />
-          <View style={s.details}>
-            <Text style={s.caption}>{t('jamaat')}</Text>
-            <Text style={s.time} numberOfLines={1} adjustsFontSizeToFit>
+        <View style={darkStyles.divider} />
+        <View style={[darkStyles.slot, darkStyles.right]}>
+          <Users size={24} color="#ffcf49" strokeWidth={1.9} />
+          <View style={darkStyles.details}>
+            <Text style={darkStyles.footerLabel}>{t('jamaat')}</Text>
+            <Text style={darkStyles.time} numberOfLines={1} adjustsFontSizeToFit>
               {next?.time ?? '—'}
             </Text>
           </View>
@@ -94,13 +201,54 @@ export function NextJamaatCard({ next, t }: Props) {
   );
 }
 
-const digits = {
+const darkDigits = {
   color: '#00da89',
   fontSize: 38,
   lineHeight: 46,
   fontWeight: '700',
 } as const;
-const s = StyleSheet.create({
+
+const lightDigits = {
+  color: '#0E6F49',
+  fontSize: 30,
+  lineHeight: 36,
+  fontWeight: '800',
+} as const;
+
+const lightWrap = StyleSheet.create({
+  shadow: {
+    borderRadius: 22,
+    shadowColor: '#8B6D2E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  lattice: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: '32%',
+    opacity: 0.55,
+  },
+  archSlot: {
+    position: 'absolute',
+    right: -2,
+    top: 0,
+    bottom: 0,
+    width: '48%',
+    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+  },
+  archImage: {
+    width: '100%',
+    height: '100%',
+  },
+});
+
+const darkStyles = StyleSheet.create({
   card: {
     backgroundColor: '#04120f',
     borderRadius: 22,
@@ -128,14 +276,15 @@ const s = StyleSheet.create({
   label: { fontSize: 15, lineHeight: 20, color: '#fff' },
   timer: { flexDirection: 'row', alignItems: 'flex-start' },
   unit: { flex: 1, alignItems: 'center' },
-  number: { ...digits, fontVariant: ['tabular-nums'] },
+  number: { ...darkDigits, fontVariant: ['tabular-nums'] },
   separator: {
-    ...digits,
+    ...darkDigits,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
     width: '11%',
   },
   caption: { fontSize: 12, lineHeight: 17, color: '#fff' },
+  footerLabel: { fontSize: 12, lineHeight: 17, color: '#fff' },
   footer: {
     marginTop: 16,
     paddingTop: 13,
@@ -160,6 +309,126 @@ const s = StyleSheet.create({
     fontWeight: '600',
     color: '#fff',
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
+  },
+});
+
+const lightStyles = StyleSheet.create({
+  card: {
+    backgroundColor: '#FAF4E3',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#D6B972',
+    overflow: 'hidden',
+  },
+  upper: {
+    position: 'relative',
+    paddingStart: 18,
+    paddingEnd: 12,
+    paddingTop: 18,
+    paddingBottom: 14,
+    minHeight: 174,
+    justifyContent: 'center',
+  },
+  content: {
+    width: '54%',
+    zIndex: 2,
+  },
+  headingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    backgroundColor: '#F3E3BD',
+    borderColor: '#E1C98F',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    marginBottom: 9,
+  },
+  heading: {
+    color: '#2B210E',
+    fontSize: 12.5,
+    lineHeight: 16,
+    fontWeight: '600',
+  },
+  prayer: {
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontWeight: '700',
+    fontSize: 27,
+    lineHeight: 33,
+    color: '#092218',
+    marginBottom: 4,
+  },
+  label: {
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
+    color: '#192A22',
+    marginBottom: 3,
+  },
+  timer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginTop: 2,
+  },
+  unit: { flex: 1, alignItems: 'center' },
+  number: { ...lightDigits, fontVariant: ['tabular-nums'] },
+  separator: {
+    ...lightDigits,
+    fontVariant: ['tabular-nums'],
+    textAlign: 'center',
+    width: '9%',
+  },
+  caption: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '500',
+    color: '#2C3430',
+    marginTop: 1,
+  },
+  footerWrap: {
+    paddingHorizontal: 18,
+    paddingBottom: 15,
+    paddingTop: 2,
+    zIndex: 2,
+  },
+  footerRule: {
+    height: 1,
+    backgroundColor: 'rgba(206, 174, 99, 0.55)',
+    marginBottom: 12,
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  slot: {
+    width: '50%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    paddingLeft: 2,
+  },
+  right: { paddingLeft: '6%' },
+  details: { flexShrink: 1 },
+  divider: {
+    height: 36,
+    width: 1,
+    backgroundColor: 'rgba(206, 174, 99, 0.6)',
+  },
+  footerLabel: {
+    fontSize: 13,
+    lineHeight: 17,
+    fontWeight: '600',
+    color: '#1A2420',
+  },
+  time: {
+    fontSize: 16.5,
+    lineHeight: 21,
+    fontWeight: '700',
+    color: '#0A2118',
+    marginTop: 1,
     fontVariant: ['tabular-nums'],
   },
 });

@@ -1,8 +1,9 @@
 import { useJamaatClock } from '../hooks/useJamaatClock';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import React from 'react';
-import { ScrollView } from 'react-native';
-import { Screen, SectionTitle } from '../components/ui';
+import { Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { Screen } from '../components/ui';
+import { useAppTheme } from '../theme';
 import {
   EmptyState,
   MosqueSkeleton,
@@ -16,6 +17,8 @@ export function FavoritesScreen({ navigation }: any) {
     useApp();
   const { isOffline, checkConnection } = useNetworkStatus();
   const now = useJamaatClock();
+  const { colors, mode } = useAppTheme();
+  const dark = mode === 'dark';
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const list = mosques.filter(m => favorites.includes(m.placeId));
   const handleRetry = React.useCallback(async () => {
@@ -24,8 +27,17 @@ export function FavoritesScreen({ navigation }: any) {
   }, [checkConnection, refresh]);
   return (
     <Screen>
-      <ScrollView>
-        <SectionTitle title={t('favorites')} />
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <Text
+          accessibilityRole="header"
+          style={[
+            s.title,
+            { color: dark ? colors.text : '#084B31' },
+            !dark && s.titleSerif,
+          ]}
+        >
+          {t('favorites')}
+        </Text>
         {loading && !mosques.length ? (
           <MosqueSkeleton count={3} />
         ) : isOffline && favorites.length > 0 && list.length === 0 ? (
@@ -59,3 +71,16 @@ export function FavoritesScreen({ navigation }: any) {
     </Screen>
   );
 }
+const s = StyleSheet.create({
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
+    marginTop: 14,
+    marginBottom: 14,
+  },
+  titleSerif: {
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontSize: 29,
+    fontWeight: '700',
+  },
+});

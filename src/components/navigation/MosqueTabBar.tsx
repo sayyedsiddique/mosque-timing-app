@@ -72,11 +72,7 @@ export function MosqueTabBar({
   }, [position, reduceMotion, state.index]);
 
   const outerBg = mode === 'dark' ? '#000000' : colors.background;
-  const activeRouteName = state.routes[state.index]?.name ?? 'Home';
-  const statusBarStyle =
-    activeRouteName === 'Home' || mode === 'dark'
-      ? 'light-content'
-      : 'dark-content';
+  const statusBarStyle = mode === 'dark' ? 'light-content' : 'dark-content';
 
   return (
     <View

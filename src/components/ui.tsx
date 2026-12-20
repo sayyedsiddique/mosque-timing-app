@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   SafeAreaView,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useAppTheme, RADIUS } from '../theme';
+const SERIF = Platform.OS === 'ios' ? 'Georgia' : 'serif';
 export function Screen({ children }: { children: React.ReactNode }) {
   const { colors } = useAppTheme();
   return (
@@ -19,8 +21,18 @@ export function Screen({ children }: { children: React.ReactNode }) {
   );
 }
 export function SectionTitle({ title }: { title: string }) {
-  const { colors } = useAppTheme();
-  return <Text style={[s.section, { color: colors.text }]}>{title}</Text>;
+  const { colors, mode } = useAppTheme();
+  return (
+    <Text
+      style={[
+        s.section,
+        { color: mode === 'light' ? '#084B31' : colors.text },
+        mode === 'light' && s.sectionSerif,
+      ]}
+    >
+      {title}
+    </Text>
+  );
 }
 export function Card({
   children,
@@ -29,12 +41,13 @@ export function Card({
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors } = useAppTheme();
+  const { colors, mode } = useAppTheme();
   return (
     <View
       style={[
         s.card,
         { backgroundColor: colors.surface, borderColor: colors.border },
+        mode === 'light' && s.cardLightShadow,
         style,
       ]}
     >
@@ -53,7 +66,8 @@ export function Button({
   outline?: boolean;
   disabled?: boolean;
 }) {
-  const { colors } = useAppTheme();
+  const { colors, mode } = useAppTheme();
+  const light = mode === 'light';
   return (
     <Pressable
       accessibilityRole="button"
@@ -64,7 +78,9 @@ export function Button({
         s.button,
         disabled && { opacity: 0.55 },
         { backgroundColor: outline ? colors.surface : colors.filled },
-        outline && { borderWidth: 1, borderColor: colors.border },
+        outline
+          ? { borderWidth: 1, borderColor: colors.border }
+          : light && { borderWidth: 1, borderColor: '#C8AE63' },
       ]}
     >
       <Text
@@ -137,10 +153,22 @@ const s = StyleSheet.create({
     marginTop: 23,
     marginBottom: 12,
   },
+  sectionSerif: {
+    fontFamily: SERIF,
+    fontSize: 18,
+    fontWeight: '700',
+  },
   card: {
     borderRadius: RADIUS.lg,
     padding: 16,
     borderWidth: 1,
+  },
+  cardLightShadow: {
+    shadowColor: '#8B7344',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 1,
   },
   button: {
     padding: 14,

@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -37,7 +38,8 @@ type Props = CompositeScreenProps<
 >;
 
 export function HistoryScreen({ navigation }: Props) {
-  const { colors } = useAppTheme();
+  const { colors, mode } = useAppTheme();
+  const dark = mode === 'dark';
   const { registration, settings } = useApp();
   const userId = registration.user?.id;
   const focused = useIsFocused();
@@ -131,7 +133,11 @@ export function HistoryScreen({ navigation }: Props) {
             <>
               <Text
                 accessibilityRole="header"
-                style={[styles.title, { color: colors.text }]}
+                style={[
+                  styles.title,
+                  { color: dark ? colors.text : '#084B31' },
+                  !dark && styles.titleSerif,
+                ]}
               >
                 {t('history')}
               </Text>
@@ -145,7 +151,12 @@ export function HistoryScreen({ navigation }: Props) {
               {(!history.isError || history.data) &&
                 (!isOffline || entries.length > 0) &&
                 registration.status !== 'error' && (
-                  <Card style={styles.summary}>
+                  <Card
+                    style={[
+                      styles.summary,
+                      !dark && styles.summaryLight,
+                    ]}
+                  >
                     {[
                       { label: 'Contributions', value: entries.length },
                       { label: 'Mosques updated', value: mosqueCount },
@@ -198,7 +209,15 @@ export function HistoryScreen({ navigation }: Props) {
             >
               <Card style={styles.entry}>
                 <View
-                  style={[styles.icon, { backgroundColor: colors.softGreen }]}
+                  style={[
+                    styles.icon,
+                    {
+                      backgroundColor: dark
+                        ? colors.softGreen
+                        : colors.softWarning,
+                    },
+                    !dark && styles.iconLightBorder,
+                  ]}
                 >
                   <Landmark color={colors.primary} size={20} />
                 </View>
@@ -224,7 +243,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 },
   title: { fontSize: 26, fontWeight: '800', marginBottom: 16 },
+  titleSerif: {
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontSize: 29,
+    fontWeight: '700',
+  },
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  summaryLight: {
+    backgroundColor: '#FCF8EE',
+    borderColor: '#DEC687',
+  },
   stat: { flexGrow: 1, flexBasis: 110, gap: 4 },
   count: { fontSize: 27, fontWeight: '800' },
   entry: {
@@ -239,6 +267,10 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  iconLightBorder: {
+    borderWidth: 1,
+    borderColor: 'rgba(220, 198, 146, 0.65)',
   },
   identity: { flex: 1 },
   name: { fontSize: 16, fontWeight: '800' },

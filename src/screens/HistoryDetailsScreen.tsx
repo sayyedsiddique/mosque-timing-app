@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -21,7 +22,8 @@ import { PALETTES, RADIUS, useAppTheme } from '../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HistoryDetails'>;
 export function HistoryDetailsScreen({ route }: Props) {
-  const { colors } = useAppTheme();
+  const { colors, mode } = useAppTheme();
+  const dark = mode === 'dark';
   const { settings } = useApp();
   const t = STRINGS[settings.language];
   const { contribution } = route.params;
@@ -58,14 +60,26 @@ export function HistoryDetailsScreen({ route }: Props) {
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <ScrollView contentContainerStyle={styles.content}>
-        <Card style={styles.identity}>
-          <View style={[styles.icon, { backgroundColor: colors.softGreen }]}>
+        <Card style={[styles.identity, !dark && styles.identityLight]}>
+          <View
+            style={[
+              styles.icon,
+              {
+                backgroundColor: dark ? colors.softGreen : colors.softWarning,
+              },
+              !dark && styles.iconLightBorder,
+            ]}
+          >
             <Landmark color={colors.primary} size={20} />
           </View>
           <View style={styles.identityText}>
             <Text
               accessibilityRole="header"
-              style={[styles.name, { color: colors.text }]}
+              style={[
+                styles.name,
+                { color: dark ? colors.text : '#084B31' },
+                !dark && styles.nameSerif,
+              ]}
             >
               {mosque.name || schedule.mosqueName}
             </Text>
@@ -225,6 +239,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
   identity: { flexDirection: 'row', gap: 12 },
+  identityLight: {
+    backgroundColor: '#FCF8EE',
+    borderColor: '#DEC687',
+  },
   icon: {
     width: 40,
     height: 40,
@@ -232,8 +250,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconLightBorder: {
+    borderWidth: 1,
+    borderColor: 'rgba(220, 198, 146, 0.65)',
+  },
   identityText: { flex: 1, gap: 5 },
   name: { fontSize: 21, fontWeight: '800' },
+  nameSerif: {
+    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    fontWeight: '700',
+  },
   imageCard: { padding: 0, overflow: 'hidden' },
   thumbnail: { width: '100%', aspectRatio: 1.65, maxHeight: 280 },
   imageError: { padding: 16 },

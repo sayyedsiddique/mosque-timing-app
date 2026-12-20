@@ -61,16 +61,17 @@ type Props = CompositeScreenProps<
 
 export function HomeScreen({ navigation }: Props) {
   const { colors, mode } = useAppTheme();
+  const dark = mode === 'dark';
   const insets = React.useContext(SafeAreaInsetsContext) ?? {
     top: 0,
     bottom: 0,
     left: 0,
     right: 0,
   };
-  const screenBg = mode === 'dark' ? '#000000' : colors.background;
+  const screenBg = dark ? '#000000' : colors.background;
   const s = React.useMemo(
-    () => createStyles(colors, screenBg),
-    [colors, screenBg],
+    () => createStyles(colors, dark, screenBg),
+    [colors, dark, screenBg],
   );
 
   const {
@@ -155,24 +156,26 @@ export function HomeScreen({ navigation }: Props) {
 
   const header = (
     <View style={s.heroHeader}>
-      <View pointerEvents="none" style={s.heroSky}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <RadialGradient
-              id="headerEmeraldGlow"
-              cx="50%"
-              cy="0%"
-              rx="75%"
-              ry="95%"
-            >
-              <Stop offset="0" stopColor="#062B1E" />
-              <Stop offset="0.6" stopColor="#021911" />
-              <Stop offset="1" stopColor="#010F0A" />
-            </RadialGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#headerEmeraldGlow)" />
-        </Svg>
-      </View>
+      {dark && (
+        <View pointerEvents="none" style={s.heroSky}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <RadialGradient
+                id="headerEmeraldGlow"
+                cx="50%"
+                cy="0%"
+                rx="75%"
+                ry="95%"
+              >
+                <Stop offset="0" stopColor="#062B1E" />
+                <Stop offset="0.6" stopColor="#021911" />
+                <Stop offset="1" stopColor="#010F0A" />
+              </RadialGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#headerEmeraldGlow)" />
+          </Svg>
+        </View>
+      )}
 
       <View style={[s.headerContent, { paddingTop: headerTopPadding }]}>
         <View style={s.headerRow}>
@@ -191,15 +194,19 @@ export function HomeScreen({ navigation }: Props) {
               style={({ pressed }) => [s.location, pressed && s.pressed]}
             >
               <MapPin
-                size={13}
-                color="#031810"
-                fill="#E8EEEA"
+                size={14}
+                color={dark ? '#031810' : '#FFFFFF'}
+                fill={dark ? '#E8EEEA' : '#14825A'}
                 strokeWidth={1.6}
               />
               <Text numberOfLines={1} style={s.locText}>
                 {addressLabel}
               </Text>
-              <ChevronDown size={13} color="#DCE5DF" strokeWidth={2} />
+              <ChevronDown
+                size={14}
+                color={dark ? '#DCE5DF' : '#1D2C26'}
+                strokeWidth={2}
+              />
             </Pressable>
           </View>
 
@@ -209,7 +216,11 @@ export function HomeScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('Notifications')}
             style={({ pressed }) => [s.alertsButton, pressed && s.pressed]}
           >
-            <Bell size={21} color="#F2F6F3" strokeWidth={1.8} />
+            <Bell
+              size={22}
+              color={dark ? '#F2F6F3' : '#0E261E'}
+              strokeWidth={1.8}
+            />
             {settings.notificationsEnabled && (
               <View pointerEvents="none" style={s.bellDot} />
             )}
@@ -230,18 +241,22 @@ export function HomeScreen({ navigation }: Props) {
         )}
       </View>
 
-      <View pointerEvents="none" style={s.headerBottomFade}>
-        <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="heroBottomFade" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#010F0A" stopOpacity={1} />
-              <Stop offset="0.65" stopColor="#010A07" stopOpacity={0.92} />
-              <Stop offset="1" stopColor={screenBg} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#heroBottomFade)" />
-        </Svg>
-      </View>
+      {dark ? (
+        <View pointerEvents="none" style={s.headerBottomFade}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="heroBottomFade" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#010F0A" stopOpacity={1} />
+                <Stop offset="0.65" stopColor="#010A07" stopOpacity={0.92} />
+                <Stop offset="1" stopColor={screenBg} stopOpacity={1} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#heroBottomFade)" />
+          </Svg>
+        </View>
+      ) : (
+        <View style={s.headerSpacerLight} />
+      )}
     </View>
   );
 
@@ -296,9 +311,15 @@ export function HomeScreen({ navigation }: Props) {
                         {t(expanded ? 'showLess' : 'viewAll')}
                       </Text>
                       {expanded ? (
-                        <ArrowUp size={15} color={colors.warning} />
+                        <ArrowUp
+                          size={15}
+                          color={dark ? colors.warning : '#8F620E'}
+                        />
                       ) : (
-                        <ArrowRight size={15} color={colors.warning} />
+                        <ArrowRight
+                          size={15}
+                          color={dark ? colors.warning : '#8F620E'}
+                        />
                       )}
                     </Pressable>
                   )}
@@ -393,14 +414,14 @@ export function HomeScreen({ navigation }: Props) {
   );
 }
 
-const createStyles = (colors: Palette, screenBg: string) =>
+const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
   StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor: screenBg,
     },
     heroHeader: {
-      backgroundColor: '#010F0A',
+      backgroundColor: dark ? '#010F0A' : screenBg,
       overflow: 'visible',
     },
     heroSky: {
@@ -422,9 +443,9 @@ const createStyles = (colors: Palette, screenBg: string) =>
     },
     greeting: {
       fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
-      fontSize: 25,
+      fontSize: dark ? 25 : 26,
       fontWeight: '700',
-      color: '#F5F7F5',
+      color: dark ? '#F5F7F5' : '#08291E',
       letterSpacing: 0.1,
     },
     location: {
@@ -436,17 +457,17 @@ const createStyles = (colors: Palette, screenBg: string) =>
     },
     locText: {
       flexShrink: 1,
-      fontSize: 12,
+      fontSize: dark ? 12 : 12.5,
       fontWeight: '500',
-      color: '#DCE5DF',
+      color: dark ? '#DCE5DF' : '#1E2C26',
     },
     alertsButton: {
       width: 46,
       height: 46,
       borderRadius: 14,
-      backgroundColor: 'rgba(13, 46, 34, 0.78)',
+      backgroundColor: dark ? 'rgba(13, 46, 34, 0.78)' : '#FFFCF5',
       borderWidth: 1,
-      borderColor: 'rgba(170, 200, 180, 0.28)',
+      borderColor: dark ? 'rgba(170, 200, 180, 0.28)' : '#DEC687',
       alignItems: 'center',
       justifyContent: 'center',
       position: 'relative',
@@ -458,18 +479,22 @@ const createStyles = (colors: Palette, screenBg: string) =>
       width: 8,
       height: 8,
       borderRadius: 4,
-      backgroundColor: '#F6C853',
+      backgroundColor: dark ? '#F6C853' : '#E8B038',
       shadowColor: '#F6C853',
       shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.95,
+      shadowOpacity: dark ? 0.95 : 0.45,
       shadowRadius: 4,
-      elevation: 4,
+      elevation: dark ? 4 : 2,
     },
     selectorWrap: {
       marginTop: 14,
     },
     headerBottomFade: {
       height: 14,
+      width: '100%',
+    },
+    headerSpacerLight: {
+      height: 10,
       width: '100%',
     },
     body: {
@@ -491,13 +516,22 @@ const createStyles = (colors: Palette, screenBg: string) =>
       width: 24,
       height: 24,
       borderRadius: 12,
-      backgroundColor: colors.softGreen,
+      backgroundColor: dark ? colors.softGreen : '#D9EEE3',
       alignItems: 'center',
       justifyContent: 'center',
     },
-    title: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
+    title: {
+      flex: 1,
+      fontSize: dark ? 15 : 15.5,
+      fontWeight: '700',
+      color: dark ? colors.text : '#0B2219',
+    },
     more: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-    moreText: { fontSize: 12, fontWeight: '600', color: colors.warning },
+    moreText: {
+      fontSize: 12.5,
+      fontWeight: '600',
+      color: dark ? colors.warning : '#8F620E',
+    },
     arrival: { gap: 10, marginBottom: 12 },
     arrivalTitle: { color: colors.text, fontWeight: '700', fontSize: 15 },
     arrivalInfo: { color: colors.muted, fontSize: 13 },

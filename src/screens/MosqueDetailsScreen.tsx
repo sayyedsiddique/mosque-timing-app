@@ -941,7 +941,7 @@ const createStyles = (colors: Palette) =>
     },
     green: {
       backgroundColor: '#00683e',
-      borderColor: '#009c63',
+      borderColor: colors.background === '#09090B' ? '#009c63' : '#C8AE63',
       experimental_backgroundImage:
         'linear-gradient(165deg, #0aaa6e 0%, #00683e 50%, #004327 100%)',
     },
@@ -963,9 +963,11 @@ const createStyles = (colors: Palette) =>
       paddingHorizontal: 14,
       paddingVertical: 12,
       borderRadius: 16,
-      backgroundColor: colors.softGreen,
+      backgroundColor:
+        colors.background === '#09090B' ? colors.softGreen : '#FCF8EE',
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor:
+        colors.background === '#09090B' ? colors.border : '#DEC687',
       alignItems: 'center',
       gap: 4,
     },
@@ -1082,7 +1084,7 @@ const createStyles = (colors: Palette) =>
       backgroundColor: '#004329',
       borderWidth: 1,
       borderBottomWidth: 1,
-      borderColor: '#008958',
+      borderColor: colors.background === '#09090B' ? '#008958' : '#C8AE63',
       borderRadius: 12,
       experimental_backgroundImage: 'linear-gradient(145deg, #00331f, #006438)',
     },

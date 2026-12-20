@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Heart, MapPin, ChevronRight } from 'lucide-react-native';
 import { Mosque } from '../types';
 import { useAppTheme, type Palette } from '../theme';
@@ -76,21 +76,33 @@ const createStyles = (colors: Palette, dark: boolean) =>
     card: {
       backgroundColor: colors.surface,
       padding: 15,
-      borderRadius: 18,
+      borderRadius: dark ? 18 : 20,
       borderWidth: 1,
       borderColor: colors.border,
       marginBottom: 11,
+      shadowColor: '#8B7344',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: dark ? 0 : 0.06,
+      shadowRadius: 8,
+      elevation: dark ? 0 : 1,
     },
     top: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
     pin: {
       width: 40,
       height: 40,
       borderRadius: 13,
-      backgroundColor: colors.softGreen,
+      backgroundColor: dark ? colors.softGreen : colors.softWarning,
+      borderWidth: dark ? 0 : 1,
+      borderColor: dark ? 'transparent' : 'rgba(220, 198, 146, 0.65)',
       alignItems: 'center',
       justifyContent: 'center',
     },
-    name: { fontSize: 16, fontWeight: '800', color: colors.text },
+    name: {
+      fontFamily: dark ? undefined : Platform.OS === 'ios' ? 'Georgia' : 'serif',
+      fontSize: 16,
+      fontWeight: dark ? '800' : '700',
+      color: colors.text,
+    },
     address: { fontSize: 12, color: colors.muted, marginTop: 4 },
     jamaat: { alignItems: 'flex-end', gap: 6, maxWidth: '48%' },
     jamaatTime: {
@@ -100,7 +112,7 @@ const createStyles = (colors: Palette, dark: boolean) =>
       textAlign: 'right',
     },
     jamaatStatus: {
-      backgroundColor: dark ? '#383838' : '#ECECEC',
+      backgroundColor: dark ? '#383838' : colors.subtle,
       borderRadius: 999,
       color: colors.text,
       fontSize: 12,
@@ -110,7 +122,7 @@ const createStyles = (colors: Palette, dark: boolean) =>
       textAlign: 'center',
     },
     upcomingStatus: {
-      backgroundColor: dark ? '#25392B' : '#E7F4EE',
+      backgroundColor: dark ? '#25392B' : colors.softGreen,
       color: dark ? '#00C75A' : colors.primary,
     },
     bottom: {

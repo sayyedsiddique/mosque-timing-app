@@ -116,14 +116,14 @@ function Tile({
         box: {
           width: size === 'sm' ? 36 : 42,
           height: size === 'sm' ? 36 : 42,
-          borderRadius: size === 'sm' ? 11 : 12,
+          borderRadius: size === 'sm' ? 11 : 13,
           borderWidth: 1,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: dark ? '#081C15' : '#DEF3E8',
+          backgroundColor: dark ? '#081C15' : '#F7EBD0',
           borderColor: dark
             ? 'rgba(46, 138, 98, 0.42)'
-            : 'rgba(128, 190, 160, 0.42)',
+            : 'rgba(220, 198, 146, 0.65)',
         },
       }),
     [dark, size],
@@ -134,7 +134,7 @@ function Tile({
       <Icon
         size={iconSize}
         strokeWidth={1.85}
-        color={dark ? '#F6C853' : '#084E34'}
+        color={dark ? '#F6C853' : '#0B5D3C'}
       />
     </View>
   );
@@ -205,7 +205,7 @@ export function ProfileScreen() {
     left: 0,
     right: 0,
   };
-  const screenBg = dark ? '#000000' : '#F4F9F6';
+  const screenBg = dark ? '#000000' : '#FBF6EC';
   const s = React.useMemo(
     () => createStyles(colors, dark, screenBg),
     [colors, dark, screenBg],
@@ -285,8 +285,8 @@ export function ProfileScreen() {
                     x2="0"
                     y2="1"
                   >
-                    <Stop offset="0" stopColor="#F4F9F6" stopOpacity={0} />
-                    <Stop offset="0.68" stopColor="#F4F9F6" stopOpacity={0.08} />
+                    <Stop offset="0" stopColor="#F9F4EB" stopOpacity={0} />
+                    <Stop offset="0.65" stopColor="#F9F4EB" stopOpacity={0.14} />
                     <Stop offset="1" stopColor={screenBg} stopOpacity={1} />
                   </LinearGradient>
                 </Defs>
@@ -386,9 +386,9 @@ export function ProfileScreen() {
                       x2="1"
                       y2="1"
                     >
-                      <Stop offset="0" stopColor="#FFFFFF" />
-                      <Stop offset="0.55" stopColor="#FEFCF6" />
-                      <Stop offset="1" stopColor="#FFFFFF" />
+                      <Stop offset="0" stopColor="#FCF8EE" />
+                      <Stop offset="0.55" stopColor="#FAF3E5" />
+                      <Stop offset="1" stopColor="#F7EFE0" />
                     </LinearGradient>
                   </Defs>
                   <Rect
@@ -399,8 +399,10 @@ export function ProfileScreen() {
                 </Svg>
               </View>
             )}
-            <GoldShimmerLine position="top" id="profileTopShimmer" />
-            <GoldShimmerLine position="bottom" id="profileBottomShimmer" />
+            {dark && <GoldShimmerLine position="top" id="profileTopShimmer" />}
+            {dark && (
+              <GoldShimmerLine position="bottom" id="profileBottomShimmer" />
+            )}
 
             <View style={s.avatar}>
               <View pointerEvents="none" style={s.avatarFillClip}>
@@ -479,17 +481,17 @@ export function ProfileScreen() {
                   >
                     <Stop
                       offset="0"
-                      stopColor={dark ? '#D9B85B' : '#0D7B52'}
-                      stopOpacity={dark ? 0.5 : 0.85}
+                      stopColor={dark ? '#D9B85B' : '#D5B05A'}
+                      stopOpacity={dark ? 0.5 : 0.9}
                     />
                     <Stop
                       offset="0.48"
-                      stopColor={dark ? '#28D994' : '#10895B'}
+                      stopColor={dark ? '#28D994' : '#DEC074'}
                       stopOpacity={dark ? 0.85 : 0.72}
                     />
                     <Stop
                       offset="1"
-                      stopColor={dark ? '#0D4730' : '#CBE2D6'}
+                      stopColor={dark ? '#0D4730' : '#EFE2BE'}
                       stopOpacity={0}
                     />
                   </LinearGradient>
@@ -1249,14 +1251,14 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     },
     title: {
       fontFamily: SERIF_FONT,
-      fontSize: 31,
+      fontSize: dark ? 31 : 33,
       fontWeight: '700',
-      color: dark ? '#F7F9F8' : '#063B28',
+      color: dark ? '#F7F9F8' : '#084B31',
       letterSpacing: 0.2,
     },
     subtitle: {
       fontSize: 13.5,
-      color: dark ? '#D4DDD8' : '#1E2F28',
+      color: dark ? '#D4DDD8' : '#242926',
       marginTop: 4,
     },
     body: {
@@ -1267,17 +1269,17 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       paddingVertical: 15,
       borderRadius: 20,
       borderWidth: 1,
-      borderColor: dark ? 'rgba(216, 178, 90, 0.72)' : '#DFBF67',
-      backgroundColor: dark ? '#0A110E' : '#FFFFFF',
+      borderColor: dark ? 'rgba(216, 178, 90, 0.72)' : '#DEC687',
+      backgroundColor: dark ? '#0A110E' : '#FAF4E6',
       flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
       position: 'relative',
       overflow: 'visible',
-      shadowColor: '#D4AF5A',
+      shadowColor: dark ? '#D4AF5A' : '#B5964A',
       shadowOffset: { width: 0, height: dark ? 0 : 3 },
-      shadowOpacity: dark ? 0.22 : 0.18,
-      shadowRadius: dark ? 10 : 12,
+      shadowOpacity: dark ? 0.22 : 0.14,
+      shadowRadius: dark ? 10 : 10,
       elevation: 3,
     },
     profileBgClip: {
@@ -1289,9 +1291,9 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       width: 50,
       height: 50,
       borderRadius: 14,
-      backgroundColor: dark ? '#06402B' : colors.filled,
+      backgroundColor: dark ? '#06402B' : '#05442C',
       borderWidth: 1,
-      borderColor: dark ? 'rgba(42, 168, 118, 0.55)' : colors.primaryDark,
+      borderColor: dark ? 'rgba(42, 168, 118, 0.55)' : '#C8AE63',
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden',
@@ -1307,12 +1309,12 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     user: {
       fontSize: 17,
       fontWeight: '700',
-      color: dark ? '#F7F9F8' : colors.text,
+      color: dark ? '#F7F9F8' : '#141916',
     },
     sub: {
-      fontSize: 12,
-      lineHeight: 16,
-      color: dark ? '#C4CCC8' : colors.muted,
+      fontSize: 12.5,
+      lineHeight: 16.5,
+      color: dark ? '#C4CCC8' : '#5B615C',
       marginTop: 2,
     },
     sectionHeader: {
@@ -1325,9 +1327,9 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     },
     heading: {
       fontFamily: SERIF_FONT,
-      fontSize: 19,
+      fontSize: dark ? 19 : 20,
       fontWeight: '700',
-      color: dark ? '#F7F9F8' : colors.text,
+      color: dark ? '#F7F9F8' : '#084B31',
       letterSpacing: 0.15,
     },
     headingLineWrap: {
@@ -1337,18 +1339,18 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       marginStart: 4,
     },
     prefCard: {
-      borderRadius: 18,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: dark
         ? 'rgba(182, 206, 194, 0.16)'
-        : 'rgba(160, 198, 179, 0.56)',
-      backgroundColor: dark ? '#0A0D0C' : '#FFFFFF',
+        : '#ECE2CE',
+      backgroundColor: dark ? '#0A0D0C' : '#FFFCF5',
       paddingHorizontal: 14,
       paddingVertical: 14,
       marginBottom: 12,
-      shadowColor: '#0A4D33',
+      shadowColor: '#8B7344',
       shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: dark ? 0 : 0.045,
+      shadowOpacity: dark ? 0 : 0.06,
       shadowRadius: 8,
       elevation: dark ? 0 : 1,
     },
@@ -1433,8 +1435,8 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       paddingHorizontal: 16,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: dark ? 'rgba(200, 215, 207, 0.16)' : '#CFDCD5',
-      backgroundColor: dark ? '#141917' : '#FFFFFF',
+      borderColor: dark ? 'rgba(200, 215, 207, 0.16)' : '#E4DBC6',
+      backgroundColor: dark ? '#141917' : '#FBF6EA',
       overflow: 'hidden',
       position: 'relative',
       alignItems: 'center',
@@ -1448,14 +1450,14 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     optionText: {
       fontSize: 13,
       fontWeight: '600',
-      color: dark ? '#E4ECE8' : '#1A2D25',
+      color: dark ? '#E4ECE8' : '#1E2420',
     },
     selected: {
       backgroundColor: dark ? '#063B27' : '#05442C',
-      borderColor: dark ? '#C7AC57' : '#7CA374',
+      borderColor: dark ? '#C7AC57' : '#C8AE63',
       shadowColor: dark ? '#2EE69D' : '#065536',
       shadowOffset: { width: 0, height: dark ? 0 : 2 },
-      shadowOpacity: dark ? 0.35 : 0.2,
+      shadowOpacity: dark ? 0.35 : 0.18,
       shadowRadius: 6,
       elevation: 2,
     },
@@ -1554,7 +1556,7 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     },
     branchDivider: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: dark ? 'rgba(182, 206, 194, 0.14)' : colors.border,
+      backgroundColor: dark ? 'rgba(182, 206, 194, 0.14)' : '#EAE1CE',
       marginBottom: 12,
     },
     dim: {

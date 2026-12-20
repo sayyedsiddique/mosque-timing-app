@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Bell, Clock3 } from 'lucide-react-native';
 import { Screen, Card } from '../components/ui';
 import {
@@ -12,8 +12,9 @@ import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
 export function NotificationsScreen() {
-  const { colors } = useAppTheme();
-  const s = React.useMemo(() => createStyles(colors), [colors]);
+  const { colors, mode } = useAppTheme();
+  const dark = mode === 'dark';
+  const s = React.useMemo(() => createStyles(colors, dark), [colors, dark]);
   const { settings, notificationMosque, alarmSettings } = useApp();
   const unread = React.useSyncExternalStore(subscribeInbox, getUnread);
   React.useEffect(() => {
@@ -71,24 +72,32 @@ export function NotificationsScreen() {
     </Screen>
   );
 }
-const createStyles = (colors: Palette) =>
+const createStyles = (colors: Palette, dark: boolean) =>
   StyleSheet.create({
     content: { paddingTop: 12, paddingBottom: 16 },
     empty: { textAlign: 'center', color: colors.muted, marginTop: 24 },
     source: {
-      backgroundColor: colors.softGreen,
-      borderColor: colors.greenBorder,
+      backgroundColor: dark ? colors.softGreen : '#FCF8EE',
+      borderColor: dark ? colors.greenBorder : '#DEC687',
       marginBottom: 18,
     },
     label: { fontSize: 11, color: colors.primary, fontWeight: '700' },
-    name: { fontSize: 15, color: colors.text, fontWeight: '800', marginTop: 6 },
-    note: { fontSize: 10, color: colors.muted, marginTop: 5 },
+    name: {
+      fontFamily: dark ? undefined : Platform.OS === 'ios' ? 'Georgia' : 'serif',
+      fontSize: 16,
+      color: dark ? colors.text : '#084B31',
+      fontWeight: dark ? '800' : '700',
+      marginTop: 6,
+    },
+    note: { fontSize: 10.5, color: colors.muted, marginTop: 5 },
     item: { flexDirection: 'row', gap: 12, marginBottom: 10 },
     icon: {
-      width: 36,
-      height: 36,
+      width: 38,
+      height: 38,
       borderRadius: 12,
-      backgroundColor: colors.softGreen,
+      backgroundColor: dark ? colors.softGreen : colors.softWarning,
+      borderWidth: dark ? 0 : 1,
+      borderColor: dark ? 'transparent' : 'rgba(220, 198, 146, 0.65)',
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -3,16 +3,15 @@ import {
   AccessibilityInfo,
   ActivityIndicator,
   Easing,
+  Platform,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import {
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
-  getFocusedRouteNameFromRoute,
   type LinkingOptions,
 } from '@react-navigation/native';
 import {
@@ -32,9 +31,8 @@ import {
   Heart,
   History,
   UserRound,
-  MapPin,
-  Navigation,
 } from 'lucide-react-native';
+import { LocationPermissionScreen } from '../screens/LocationPermissionScreen';
 import { RootStackParamList, TabParamList } from './types';
 import { HomeScreen } from '../screens/HomeScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
@@ -48,7 +46,7 @@ import { MosqueTabBar } from '../components/navigation/MosqueTabBar';
 import { useAppTheme, type Palette } from '../theme';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
-import { Screen, Button } from '../components/ui';
+import { Screen } from '../components/ui';
 const Stack = createNativeStackNavigator<RootStackParamList>(),
   Tabs = createBottomTabNavigator<TabParamList>();
 const tabTransition = {
@@ -123,55 +121,7 @@ function TabNav() {
   );
 }
 function LocationGate() {
-  const { colors } = useAppTheme();
-  const gate = React.useMemo(() => createGateStyles(colors), [colors]);
-  const { gateState, locationError, allowLocation, openLocationSettings } =
-    useApp();
-  const pending = gateState === 'checking';
-  const services = gateState === 'services';
-  return (
-    <Screen>
-      <View style={gate.art}>
-        <View style={gate.icon}>
-          <MapPin size={42} color={colors.primary} />
-          <Navigation size={20} color={colors.primaryDark} style={gate.arrow} />
-        </View>
-      </View>
-      <View style={gate.content}>
-        <Text style={gate.title}>Find Masjids Near You</Text>
-        <Text style={gate.copy}>
-          We need your location to show nearby Masjids, accurate Jamat timings,
-          and relevant prayer notifications.
-        </Text>
-        {pending ? (
-          <View style={gate.pending}>
-            <ActivityIndicator color={colors.primary} />
-            <Text style={gate.hint}>Getting your location…</Text>
-          </View>
-        ) : null}
-        {!!locationError && (
-          <Text accessibilityRole="alert" style={gate.error}>
-            {locationError}
-          </Text>
-        )}
-        {!pending && (
-          <Button
-            title={services ? 'Try Again' : 'Allow Location Access'}
-            onPress={allowLocation}
-          />
-        )}
-        {!pending && (services || gateState === 'permission') && (
-          <View style={gate.settings}>
-            <Button
-              title={services ? 'Open Location Settings' : 'Open Settings'}
-              onPress={openLocationSettings}
-              outline
-            />
-          </View>
-        )}
-      </View>
-    </Screen>
-  );
+  return <LocationPermissionScreen />;
 }
 const LINKING: LinkingOptions<RootStackParamList> = {
   prefixes: ['chatmosquefinder://'],
@@ -247,9 +197,15 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
           headerBackVisible: false,
           headerTitleAlign: 'center',
           headerTitleStyle: {
-            color: colors.text,
-            fontSize: 18,
-            fontWeight: '800',
+            color: mode === 'light' ? '#084B31' : colors.text,
+            fontSize: mode === 'light' ? 20 : 18,
+            fontFamily:
+              mode === 'light'
+                ? Platform.OS === 'ios'
+                  ? 'Georgia'
+                  : 'serif'
+                : undefined,
+            fontWeight: mode === 'light' ? '700' : '800',
           },
           headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false,
@@ -262,7 +218,11 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
                 onPress={() => navigation.goBack()}
                 style={({ pressed }) => [
                   header.back,
-                  { backgroundColor: colors.softGreen },
+                  {
+                    backgroundColor:
+                      mode === 'light' ? colors.softWarning : colors.softGreen,
+                  },
+                  mode === 'light' && header.backLightBorder,
                   pressed && header.pressed,
                 ]}
               >
@@ -274,13 +234,9 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
         <Stack.Screen
           name="Tabs"
           component={TabNav}
-          options={({ route }) => {
-            const activeTab = getFocusedRouteNameFromRoute(route) ?? 'Home';
-            return {
-              headerShown: false,
-              statusBarStyle:
-                activeTab === 'Home' || mode === 'dark' ? 'light' : 'dark',
-            };
+          options={{
+            headerShown: false,
+            statusBarStyle: mode === 'dark' ? 'light' : 'dark',
           }}
         />
         <Stack.Screen
@@ -314,6 +270,10 @@ const header = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  backLightBorder: {
+    borderWidth: 1,
+    borderColor: '#DEC687',
   },
   pressed: { opacity: 0.7 },
 });

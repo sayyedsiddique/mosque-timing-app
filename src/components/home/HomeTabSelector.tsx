@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { MapPin, MoonStar } from 'lucide-react-native';
+import { useAppTheme } from '../../theme';
 
 const tabs = [
   { id: 'nearby', Icon: MapPin },
@@ -39,6 +40,8 @@ export function HomeTabSelector({
   onChange: (value: HomeTab) => void;
   labels: Record<HomeTab, string>;
 }) {
+  const { mode } = useAppTheme();
+  const light = mode === 'light';
   const [width, setWidth] = useState(0);
   const position = useRef(
     new Animated.Value(value === 'ramazan' ? 1 : 0),
@@ -64,22 +67,24 @@ export function HomeTabSelector({
     <View
       accessibilityRole="tablist"
       onLayout={event => setWidth(event.nativeEvent.layout.width)}
-      style={s.container}
+      style={[s.container, light && s.containerLight]}
     >
       {/* 3-slice dark emerald track so semicircular ends never distort at any width */}
-      <View pointerEvents="none" style={s.track}>
-        <Image source={trackLeft} resizeMode="stretch" style={s.cap} />
-        <Image source={trackMid} resizeMode="stretch" style={s.mid} />
-        <Image source={trackRight} resizeMode="stretch" style={s.cap} />
-      </View>
+      {!light && (
+        <View pointerEvents="none" style={s.track}>
+          <Image source={trackLeft} resizeMode="stretch" style={s.cap} />
+          <Image source={trackMid} resizeMode="stretch" style={s.mid} />
+          <Image source={trackRight} resizeMode="stretch" style={s.cap} />
+        </View>
+      )}
 
       {width > 0 && (
         <Animated.View
           pointerEvents="none"
           style={[
-            s.indicator,
+            light ? s.indicatorLight : s.indicator,
             {
-              width: segmentWidth,
+              width: light ? segmentWidth - 6 : segmentWidth,
               transform: [
                 {
                   translateX: Animated.multiply(
@@ -91,23 +96,31 @@ export function HomeTabSelector({
             },
           ]}
         >
-          <Image
-            source={activePill}
-            resizeMode="stretch"
-            style={[
-              s.activeImage,
-              {
-                width: segmentWidth + ACTIVE_GLOW_H * 2,
-                height: TRACK_HEIGHT + ACTIVE_GLOW_V * 2,
-              },
-            ]}
-          />
+          {!light && (
+            <Image
+              source={activePill}
+              resizeMode="stretch"
+              style={[
+                s.activeImage,
+                {
+                  width: segmentWidth + ACTIVE_GLOW_H * 2,
+                  height: TRACK_HEIGHT + ACTIVE_GLOW_V * 2,
+                },
+              ]}
+            />
+          )}
         </Animated.View>
       )}
 
       {tabs.map(({ id, Icon }) => {
         const selected = id === value;
-        const color = selected ? '#FFFFFF' : '#E2ECE6';
+        const color = light
+          ? selected
+            ? '#FFFFFF'
+            : '#1A3429'
+          : selected
+          ? '#FFFFFF'
+          : '#E2ECE6';
         return (
           <Pressable
             key={id}
@@ -143,6 +156,24 @@ const s = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
     overflow: 'visible',
+  },
+  containerLight: {
+    backgroundColor: '#F1ECDF',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#DCD2BA',
+    padding: 3,
+  },
+  indicatorLight: {
+    position: 'absolute',
+    top: 3,
+    bottom: 3,
+    start: 3,
+    borderRadius: 999,
+    backgroundColor: '#0A5E3E',
+    borderWidth: 1,
+    borderColor: '#CEAE63',
+    zIndex: 2,
   },
   track: {
     ...StyleSheet.absoluteFill,
