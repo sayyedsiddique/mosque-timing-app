@@ -13,7 +13,7 @@ import { Button, Card, Loader } from '../ui';
 import { RamazanProgress, useRamazanUi } from './RamazanUI';
 
 export function RozaTracker({ config }: { config: RamazanConfig }) {
-  const { colors, t, language } = useRamazanUi();
+  const { colors, dark, t, language } = useRamazanUi();
   const client = useQueryClient();
   const saving = React.useRef(false);
   const key = ['rozaTracker', config.seasonId, config.totalDays];
@@ -65,7 +65,7 @@ export function RozaTracker({ config }: { config: RamazanConfig }) {
   const completed = query.data.completedDays;
   const number = new Intl.NumberFormat(language);
   return (
-    <Card style={s.card}>
+    <Card style={[s.card, dark ? s.cardDark : s.cardLight]}>
       <Text style={[s.title, { color: colors.text }]}>
         {t.ramazanCompleted
           .replace('{done}', number.format(completed.length))
@@ -101,8 +101,20 @@ export function RozaTracker({ config }: { config: RamazanConfig }) {
               style={[
                 s.day,
                 {
-                  borderColor: done ? colors.greenBorder : colors.border,
-                  backgroundColor: done ? colors.filled : colors.surface,
+                  borderColor: done
+                    ? dark
+                      ? '#D7B257'
+                      : colors.greenBorder
+                    : dark
+                    ? 'rgba(130, 180, 155, 0.26)'
+                    : colors.border,
+                  backgroundColor: done
+                    ? dark
+                      ? '#0A5E3E'
+                      : colors.filled
+                    : dark
+                    ? '#04140E'
+                    : colors.surface,
                 },
               ]}
             >
@@ -123,6 +135,14 @@ export function RozaTracker({ config }: { config: RamazanConfig }) {
 
 const s = StyleSheet.create({
   card: { gap: 10 },
+  cardDark: {
+    backgroundColor: '#051A12',
+    borderColor: 'rgba(130, 180, 155, 0.28)',
+  },
+  cardLight: {
+    backgroundColor: '#FFFCF5',
+    borderColor: '#E5DAC2',
+  },
   title: { fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   day: {

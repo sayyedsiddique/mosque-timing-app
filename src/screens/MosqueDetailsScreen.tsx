@@ -24,7 +24,6 @@ import {
   Camera,
   CalendarDays,
   Share2,
-  Ellipsis,
   Pencil,
   X,
 } from 'lucide-react-native';
@@ -748,23 +747,6 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
               <Text style={s.actionText}>{t('share')}</Text>
             </Pressable>
           )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('details')}
-            style={[s.action, s.more]}
-            onPress={() =>
-              Alert.alert(
-                mosque.name,
-                [
-                  t(mosque.isVerified ? 'verified' : 'unverified'),
-                  t('updated') + ': ' + (mosque.effectiveFrom ?? '—'),
-                  mosque.address,
-                ].join('\n'),
-              )
-            }
-          >
-            <Ellipsis size={22} color={colors.text} />
-          </Pressable>
         </View>
         {renderTable(true)}
         {!imageUri ? (
@@ -955,7 +937,6 @@ const createStyles = (colors: Palette) =>
     },
     directions: { flex: 1.3 },
     share: { flex: 1 },
-    more: { width: 49 },
     white: { color: 'white', fontWeight: '600', flexShrink: 1 },
     actionText: { color: colors.text, fontWeight: '500', flexShrink: 1 },
     update: { marginTop: 0, minHeight: 48 },

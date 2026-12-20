@@ -2,13 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   AppState,
+  Image,
   ScrollView,
   Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+
+const bgPattern = require('../../assets/ramazan/pattern-bg.png');
 import { Button, Card, Loader } from '../../components/ui';
 import { DailyDuaCard } from '../../components/ramazan/DailyDuaCard';
 import { RamazanCalendar } from '../../components/ramazan/RamazanCalendar';
@@ -23,9 +27,7 @@ import {
   useRamazanUi,
 } from '../../components/ramazan/RamazanUI';
 import {
-  EidNamazSection,
   IftarArrangementSection,
-  KhatmEQuranSection,
   TaraweehSection,
 } from '../../components/ramazan/RamazanVenues';
 import { RozaTracker } from '../../components/ramazan/RozaTracker';
@@ -64,10 +66,10 @@ export function RamazanScreen({
   onMosque,
   onDirections,
 }: Props) {
-  const { colors, language, t } = useRamazanUi();
+  const { colors, dark, language, t } = useRamazanUi();
   const [modal, setModal] = useState<ModalKey>();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const positions = useRef({ ramazanEid: 0, ramazanRoza: 0 });
+  const positions = useRef({ ramazanRoza: 0 });
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: [
       'ramazan',
@@ -163,10 +165,9 @@ export function RamazanScreen({
       case 'ramazanTaraweeh':
         setModal('ramazanNearbyTaraweeh');
         break;
-      case 'ramazanEid':
       case 'ramazanRoza':
         scroll.current?.scrollTo({
-          y: positions.current[feature],
+          y: positions.current.ramazanRoza,
           animated: true,
         });
         break;
@@ -182,25 +183,28 @@ export function RamazanScreen({
   const iftar = (data?.iftar ?? [])
     .filter(item => item.available)
     .sort(compareDistance);
-  const khatm = (data?.khatm ?? [])
-    .filter(
-      item =>
-        item.date > today ||
-        (item.date === today &&
-          (item.time === undefined || item.time >= Date.now())),
-    )
-    .sort(
-      (a, b) => a.date.localeCompare(b.date) || (a.time ?? 0) - (b.time ?? 0),
-    );
-  const eid = (data?.eid ?? [])
-    .map(item => ({
-      ...item,
-      jamaats: item.jamaats.filter(Number.isFinite).sort((a, b) => a - b),
-    }))
-    .filter(item => item.jamaats.length)
-    .sort(compareDistance);
   return (
-    <>
+    <View style={s.root}>
+      {dark && (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="ramazanScreenBg" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#02130D" />
+                <Stop offset="0.35" stopColor="#020D09" />
+                <Stop offset="1" stopColor="#010705" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#ramazanScreenBg)" />
+          </Svg>
+          <Image
+            source={bgPattern}
+            resizeMode="cover"
+            style={s.screenPattern}
+            accessibilityIgnoresInvertColors
+          />
+        </View>
+      )}
       <ScrollView
         ref={scroll}
         showsVerticalScrollIndicator={false}
@@ -223,48 +227,14 @@ export function RamazanScreen({
           <RamazanTimingCard calendar={calendar} today={today} />
         )}
         <RamazanEssentials onSelect={select} />
-        {!isPending && !isError && (
-          <>
-            <TaraweehSection
-              items={taraweeh}
-              onViewAll={() => setModal('ramazanNearbyTaraweeh')}
-              {...venueProps}
-            />
-            <IftarArrangementSection
-              items={iftar}
-              onViewAll={() => setModal('ramazanArrangements')}
-              {...venueProps}
-            />
-            <KhatmEQuranSection items={khatm} {...venueProps} />
-            <View
-              onLayout={event => {
-                positions.current.ramazanEid = event.nativeEvent.layout.y;
-              }}
-            >
-              <EidNamazSection
-                items={eid}
-                origin={coordinates}
-                timeZone={timeZone}
-                directions={venue =>
-                  mock
-                    ? undefined
-                    : {
-                        label: t.ramazanDirections,
-                        run: () => onDirections(venue),
-                      }
-                }
-              />
-            </View>
-          </>
-        )}
-        <RamazanSectionHeader title={t.ramazanDailyDua} />
+        <RamazanSectionHeader title={t.ramazanDailyDua} ornate />
         <DailyDuaCard dua={dua} />
         <View
           onLayout={event => {
             positions.current.ramazanRoza = event.nativeEvent.layout.y;
           }}
         >
-          <RamazanSectionHeader title={t.ramazanRoza} />
+          <RamazanSectionHeader title={t.ramazanRoza} ornate />
           <RozaTracker key={config.seasonId} config={config} />
         </View>
       </ScrollView>
@@ -301,8 +271,20 @@ export function RamazanScreen({
           )}
         </RamazanModal>
       )}
-    </>
+    </View>
   );
 }
 
-const s = StyleSheet.create({ content: { paddingBottom: 18 } });
+const s = StyleSheet.create({
+  root: { flex: 1 },
+  screenPattern: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    width: '100%',
+    height: 220,
+    opacity: 0.16,
+  },
+  content: { paddingBottom: 20 },
+});

@@ -13,7 +13,7 @@ import { Button, Card } from '../ui';
 import { useRamazanUi } from './RamazanUI';
 
 export function DailyDuaCard({ dua }: { dua: RamazanDua }) {
-  const { colors, language, t } = useRamazanUi();
+  const { colors, dark, language, t } = useRamazanUi();
   const message = [
     dua.title[language],
     dua.arabic,
@@ -24,7 +24,7 @@ export function DailyDuaCard({ dua }: { dua: RamazanDua }) {
   ].join('\n\n');
   const onError = () => Alert.alert(t.ramazanActionError);
   return (
-    <Card style={s.card}>
+    <Card style={[s.card, dark ? s.cardDark : s.cardLight]}>
       <Text style={[s.title, { color: colors.text }]}>
         {dua.title[language]}
       </Text>
@@ -77,6 +77,14 @@ export function DailyDuaCard({ dua }: { dua: RamazanDua }) {
 
 const s = StyleSheet.create({
   card: { gap: 9 },
+  cardDark: {
+    backgroundColor: '#051A12',
+    borderColor: 'rgba(130, 180, 155, 0.28)',
+  },
+  cardLight: {
+    backgroundColor: '#FFFCF5',
+    borderColor: '#E5DAC2',
+  },
   title: { fontSize: 16, fontWeight: '700' },
   arabic: {
     fontSize: 24,
