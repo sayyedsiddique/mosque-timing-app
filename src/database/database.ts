@@ -46,6 +46,41 @@ export function initializeDatabase(): Promise<NitroSQLiteConnection> {
         {
           query: 'CREATE INDEX IF NOT EXISTS idx_area_cache_fetched ON area_cache(last_fetched_at)',
         },
+        {
+          query: `CREATE TABLE IF NOT EXISTS city_prayer_timings (
+            id TEXT PRIMARY KEY NOT NULL,
+            cacheKey TEXT NOT NULL,
+            cityName TEXT NOT NULL,
+            latitude REAL NOT NULL,
+            longitude REAL NOT NULL,
+            date TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            month INTEGER NOT NULL,
+            timezone TEXT NOT NULL,
+            calculationMethod INTEGER NOT NULL,
+            school INTEGER NOT NULL,
+            fajr TEXT NOT NULL,
+            sunrise TEXT NOT NULL,
+            zawal TEXT NOT NULL,
+            dhuhr TEXT NOT NULL,
+            asr TEXT NOT NULL,
+            maghrib TEXT NOT NULL,
+            isha TEXT NOT NULL,
+            updatedAt TEXT NOT NULL
+          )`,
+        },
+        {
+          query:
+            'CREATE UNIQUE INDEX IF NOT EXISTS idx_city_prayer_unique ON city_prayer_timings(cacheKey, date, calculationMethod, school)',
+        },
+        {
+          query:
+            'CREATE INDEX IF NOT EXISTS idx_city_prayer_lookup ON city_prayer_timings(date, calculationMethod, school)',
+        },
+        {
+          query:
+            'CREATE INDEX IF NOT EXISTS idx_city_prayer_month ON city_prayer_timings(cacheKey, year, month, calculationMethod, school)',
+        },
       ]);
       database = connection;
       console.info('[MosqueDB] SQLite initialized; schema is ready.');

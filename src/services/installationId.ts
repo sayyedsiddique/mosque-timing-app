@@ -32,3 +32,10 @@ export function getInstallationId() {
   });
   return pending;
 }
+
+export async function resetInstallationId() {
+  if (pending) {
+    await pending.catch(() => {});
+  }
+  await AsyncStorage.removeItem(key);
+}

@@ -132,6 +132,8 @@ export function LoadingState({
     return (
       <View
         accessibilityViewIsModal
+        accessibilityLiveRegion="polite"
+        onStartShouldSetResponder={() => true}
         style={s.overlayBackdrop}
       >
         {card}

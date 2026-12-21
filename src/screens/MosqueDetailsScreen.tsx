@@ -5,6 +5,7 @@ import {
   Alert,
   Image,
   Linking,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -13,6 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import Share from 'react-native-share';
 import { captureRef } from 'react-native-view-shot';
@@ -36,6 +38,7 @@ import {
   SuccessModal,
 } from '../components/states';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
+import { useReduceMotion } from '../hooks/useReduceMotion';
 import { useApp } from '../store/AppContext';
 import { UserRegistrationModal } from '../components/UserRegistrationModal';
 import type {
@@ -46,7 +49,7 @@ import { queryClient } from '../config/queryClient';
 import { contributionHistoryKey } from '../services/contributionHistory';
 import { buildPrayerTimingPayload } from '../utils/prayerTimingSubmission';
 import { Mosque, UpdateMosquePrayerTimingsPayload } from '../types';
-import { useAppTheme, type Palette } from '../theme';
+import { useAppTheme, RADIUS, type Palette } from '../theme';
 import { RootStackParamList } from '../navigation/types';
 import { STRINGS } from '../i18n/translations';
 import { useJamaatClock } from '../hooks/useJamaatClock';
@@ -69,6 +72,8 @@ import {
 import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
 
+const ERROR_ILLUSTRATION = require('../assets/images/states/error_warning.png');
+
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route, navigation }: Props) {
   const { colors, mode } = useAppTheme();
@@ -84,6 +89,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     registration,
   } = useApp();
   const { isOffline, checkConnection } = useNetworkStatus();
+  const reduceMotion = useReduceMotion();
   const params = route.params;
   const mosqueDetails =
     params && 'mosqueDetails' in params
@@ -94,6 +100,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string>();
   const [isOcrLoading, setIsOcrLoading] = useState(false);
   const [ocrError, setOcrError] = useState<string>();
+  const [noTimingsModalVisible, setNoTimingsModalVisible] = useState(false);
   const [extractedTimings, setExtractedTimings] = useState<
     ExtractedPrayerTiming[]
   >([]);
@@ -199,6 +206,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       setIsEditingTimings(false);
       setEditedTimings([]);
       setOcrError(undefined);
+      setNoTimingsModalVisible(false);
       setExtractedTimings([]);
       setImageUri(uri);
 
@@ -247,9 +255,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       );
       const timings = text ? parsePrayerTimings(getOcrLines({ text })) : [];
       if (!timings.length) {
-        setOcrError(
-          'Photo uploaded, but no prayer times were detected. Try a clearer photo.',
-        );
+        setNoTimingsModalVisible(true);
         return;
       }
       setExtractedTimings(applyAzaanDefaults(timings));
@@ -297,6 +303,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     setImageUri(undefined);
     setUploadedImageUrl(undefined);
     setOcrError(undefined);
+    setNoTimingsModalVisible(false);
     setExtractedTimings([]);
     setEditedTimings(rows);
     setIsEditingTimings(true);
@@ -325,6 +332,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     );
 
   const showImageOptions = () => {
+    if (operationInProgress.current || isOcrLoading) return;
     const canEditExisting = Boolean(
       mosque?.timingAvailable && mosque.prayerTimings.length > 0,
     );
@@ -346,9 +354,11 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   };
 
   const removeImage = () => {
+    if (operationInProgress.current || isOcrLoading) return;
     setImageUri(undefined);
     setUploadedImageUrl(undefined);
     setOcrError(undefined);
+    setNoTimingsModalVisible(false);
     setExtractedTimings([]);
   };
 
@@ -689,11 +699,12 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     </View>
   );
   return (
-    <Screen>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={s.content}
-      >
+    <View style={s.root}>
+      <Screen>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={s.content}
+        >
         {isOffline && (
           <OfflineState variant="banner" onRetry={handleRetryDetails} />
         )}
@@ -764,6 +775,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             </View>
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ disabled: isOcrLoading }}
+              disabled={isOcrLoading}
               onPress={showImageOptions}
               style={[s.action, s.green, s.update]}
             >
@@ -780,6 +793,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             />
             <Pressable
               disabled={isOcrLoading}
+              accessibilityState={{ disabled: isOcrLoading }}
               style={s.removeBtn}
               onPress={removeImage}
             >
@@ -788,6 +802,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             </Pressable>
             <Pressable
               disabled={isOcrLoading}
+              accessibilityState={{ disabled: isOcrLoading }}
               style={s.changeBtn}
               onPress={showImageOptions}
             >
@@ -796,9 +811,6 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             </Pressable>
           </View>
         )}
-        {isOcrLoading ? (
-          <LoadingState compact title="Uploading timetable…" />
-        ) : null}
         {ocrError ? <Text style={s.ocrError}>{ocrError}</Text> : null}
         {extractedTimings.length > 0 && !isOcrLoading ? (
           <>
@@ -882,11 +894,65 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
         requiresReview={successModal.requiresReview}
         onDone={handleSuccessDone}
       />
-    </Screen>
+      <Modal
+        visible={noTimingsModalVisible && !isOcrLoading}
+        transparent
+        animationType={reduceMotion ? 'none' : 'fade'}
+        statusBarTranslucent
+        onRequestClose={() => setNoTimingsModalVisible(false)}
+      >
+        <SafeAreaView style={s.modalBackdrop}>
+          <View
+            testID="ocr-no-timings-modal"
+            accessibilityViewIsModal
+            accessibilityRole="alert"
+            accessibilityLabel={`${t('ocrNoTimingsTitle')}. ${t(
+              'ocrNoTimingsDesc',
+            )}`}
+            style={s.modalCard}
+          >
+            <View style={s.modalIllustrationHalo}>
+              <View style={s.modalIllustrationFrame}>
+                <Image
+                  source={ERROR_ILLUSTRATION}
+                  style={s.modalIllustrationImage}
+                  resizeMode="cover"
+                  accessibilityIgnoresInvertColors
+                />
+              </View>
+            </View>
+            <View style={s.modalAccentRule} />
+            <Text style={s.modalTitle}>{t('ocrNoTimingsTitle')}</Text>
+            <Text style={s.modalDescription}>{t('ocrNoTimingsDesc')}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('ocrNoTimingsAction')}
+              onPress={() => setNoTimingsModalVisible(false)}
+              style={({ pressed }) => [
+                s.modalButton,
+                pressed && s.modalButtonPressed,
+              ]}
+            >
+              <Text style={s.modalButtonText}>{t('ocrNoTimingsAction')}</Text>
+            </Pressable>
+          </View>
+        </SafeAreaView>
+      </Modal>
+      </Screen>
+      {isOcrLoading ? (
+        <LoadingState
+          variant="overlay"
+          title={t('ocrAnalyzingTitle')}
+          description={t('ocrAnalyzingDesc')}
+          testID="ocr-loading-overlay"
+        />
+      ) : null}
+    </View>
   );
 }
 const createStyles = (colors: Palette) =>
   StyleSheet.create({
+    root: { flex: 1 },
     content: { paddingTop: 8, paddingBottom: 34 },
     centeredState: { flex: 1, justifyContent: 'center' },
     photo: {
@@ -1173,4 +1239,93 @@ const createStyles = (colors: Palette) =>
       textAlign: 'center',
     },
     prayer: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.text },
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor:
+        colors.background === '#09090B'
+          ? 'rgba(0,0,0,0.72)'
+          : 'rgba(15,28,23,0.48)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 22,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 360,
+      backgroundColor: colors.surface,
+      borderColor:
+        colors.background === '#09090B' ? colors.warningBorder : colors.border,
+      borderWidth: 1,
+      borderRadius: 26,
+      paddingHorizontal: 24,
+      paddingTop: 26,
+      paddingBottom: 24,
+      alignItems: 'center',
+      elevation: 12,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 12 },
+      shadowOpacity: colors.background === '#09090B' ? 0.55 : 0.22,
+      shadowRadius: 24,
+    },
+    modalIllustrationHalo: {
+      padding: 8,
+      borderRadius: 36,
+      backgroundColor:
+        colors.background === '#09090B' ? colors.softWarning : colors.subtle,
+      borderWidth: 1,
+      borderColor: colors.warningBorder,
+      marginBottom: 16,
+    },
+    modalIllustrationFrame: {
+      width: 140,
+      height: 140,
+      borderRadius: 26,
+      overflow: 'hidden',
+      backgroundColor: colors.background,
+    },
+    modalIllustrationImage: {
+      width: '100%',
+      height: '100%',
+    },
+    modalAccentRule: {
+      width: 36,
+      height: 2,
+      borderRadius: RADIUS.pill,
+      backgroundColor: colors.warning,
+      opacity: colors.background === '#09090B' ? 0.85 : 0.65,
+      marginBottom: 14,
+    },
+    modalTitle: {
+      fontSize: 20,
+      fontWeight: '800',
+      color: colors.text,
+      textAlign: 'center',
+      letterSpacing: 0.1,
+    },
+    modalDescription: {
+      fontSize: 13.5,
+      lineHeight: 20,
+      color: colors.muted,
+      textAlign: 'center',
+      marginTop: 8,
+    },
+    modalButton: {
+      marginTop: 22,
+      width: '100%',
+      minHeight: 50,
+      borderRadius: RADIUS.md,
+      backgroundColor: colors.filled,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 20,
+    },
+    modalButtonPressed: {
+      opacity: 0.85,
+    },
+    modalButtonText: {
+      color: colors.onFilled,
+      fontSize: 15,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
   });

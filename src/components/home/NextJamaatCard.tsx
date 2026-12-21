@@ -3,27 +3,30 @@ import {
   Image,
   ImageBackground,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { Clock3, Megaphone, Users } from 'lucide-react-native';
+import { Clock3, MapPin, Megaphone, Users } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useJamaatClock } from '../../hooks/useJamaatClock';
 import { useAppTheme } from '../../theme';
+import type { Mosque } from '../../types';
+import { formatPrayerTime, prayerTimestamp } from '../../utils/nextJamaat';
 import {
-  formatPrayerTime,
-  prayerTimestamp,
-  type nearestJamaat,
-} from '../../utils/nextJamaat';
+  formatMosqueDistance,
+  type SmartUpcomingJamaat,
+} from '../../utils/smartUpcomingJamaat';
 
 const darkBg = require('../../assets/jamaat.jpg');
 const lightArch = require('../../assets/jamaat-light-arch.png');
 const lightLattice = require('../../assets/jamaat-light-lattice.png');
 
 type Props = {
-  next: ReturnType<typeof nearestJamaat>;
+  next: SmartUpcomingJamaat | null;
   t: (key: string) => string;
+  onPress?: (mosque: Mosque) => void;
 };
 
 function Countdown({
@@ -61,14 +64,25 @@ function Countdown({
   );
 }
 
-export function NextJamaatCard({ next, t }: Props) {
+export function NextJamaatCard({ next, t, onPress }: Props) {
   const { mode } = useAppTheme();
   const light = mode === 'light';
   const target =
     next && prayerTimestamp(next.date, next.minutes, next.mosque.timezone);
+  const distanceLabel = next ? formatMosqueDistance(next.mosque.distanceKm) : null;
+  const mosqueMeta = next
+    ? [next.mosque.name, distanceLabel].filter(Boolean).join(' · ')
+    : null;
+  const handlePress =
+    next && onPress ? () => onPress(next.mosque) : undefined;
+  const cardAccessibilityLabel = next
+    ? `${t('upcomingPrayer')}: ${next.prayer}, ${mosqueMeta}, ${t('jamaat')} ${
+        next.time
+      }`
+    : t('unavailable');
 
   if (light) {
-    return (
+    const content = (
       <View style={lightWrap.shadow}>
         <View style={lightStyles.card}>
           {/* Seamless warm cream-champagne background gradient */}
@@ -123,6 +137,18 @@ export function NextJamaatCard({ next, t }: Props) {
               >
                 {next?.prayer ?? t('unavailable')}
               </Text>
+              {mosqueMeta ? (
+                <View style={lightStyles.mosqueRow}>
+                  <MapPin size={12} color="#0E6F49" strokeWidth={2} />
+                  <Text
+                    style={lightStyles.mosqueMeta}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    {mosqueMeta}
+                  </Text>
+                </View>
+              ) : null}
               <Text style={lightStyles.label}>{t('jamaatIn')}</Text>
               <Countdown target={target} t={t} light />
             </View>
@@ -164,15 +190,40 @@ export function NextJamaatCard({ next, t }: Props) {
         </View>
       </View>
     );
+    return handlePress ? (
+      <Pressable
+        testID="next-jamaat-card"
+        accessibilityRole="button"
+        accessibilityLabel={cardAccessibilityLabel}
+        onPress={handlePress}
+        style={({ pressed }) => pressed && pressedStyle.pressed}
+      >
+        {content}
+      </Pressable>
+    ) : (
+      <View testID="next-jamaat-card">{content}</View>
+    );
   }
 
-  return (
+  const darkContent = (
     <ImageBackground source={darkBg} resizeMode="stretch" style={darkStyles.card}>
       <View style={darkStyles.content}>
         <Text style={darkStyles.heading}>{t('upcomingPrayer')}</Text>
         <Text style={darkStyles.prayer} numberOfLines={1} adjustsFontSizeToFit>
           {next?.prayer ?? t('unavailable')}
         </Text>
+        {mosqueMeta ? (
+          <View style={darkStyles.mosqueRow}>
+            <MapPin size={12} color="#00da89" strokeWidth={2} />
+            <Text
+              style={darkStyles.mosqueMeta}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {mosqueMeta}
+            </Text>
+          </View>
+        ) : null}
         <Text style={darkStyles.label}>{t('jamaatIn')}</Text>
         <Countdown target={target} t={t} light={false} />
       </View>
@@ -199,7 +250,25 @@ export function NextJamaatCard({ next, t }: Props) {
       </View>
     </ImageBackground>
   );
+
+  return handlePress ? (
+    <Pressable
+      testID="next-jamaat-card"
+      accessibilityRole="button"
+      accessibilityLabel={cardAccessibilityLabel}
+      onPress={handlePress}
+      style={({ pressed }) => pressed && pressedStyle.pressed}
+    >
+      {darkContent}
+    </Pressable>
+  ) : (
+    <View testID="next-jamaat-card">{darkContent}</View>
+  );
 }
+
+const pressedStyle = StyleSheet.create({
+  pressed: { opacity: 0.9 },
+});
 
 const darkDigits = {
   color: '#00da89',
@@ -272,6 +341,19 @@ const darkStyles = StyleSheet.create({
     lineHeight: 44,
     color: '#fff',
     marginVertical: 3,
+  },
+  mosqueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 4,
+  },
+  mosqueMeta: {
+    flexShrink: 1,
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontWeight: '600',
+    color: '#DCE5DF',
   },
   label: { fontSize: 15, lineHeight: 20, color: '#fff' },
   timer: { flexDirection: 'row', alignItems: 'flex-start' },
@@ -360,6 +442,19 @@ const lightStyles = StyleSheet.create({
     lineHeight: 33,
     color: '#092218',
     marginBottom: 4,
+  },
+  mosqueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 4,
+  },
+  mosqueMeta: {
+    flexShrink: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+    color: '#19382C',
   },
   label: {
     fontSize: 14,

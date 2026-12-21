@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ActivityIndicator,
   Alert,
   AppState,
   I18nManager,
@@ -22,6 +23,7 @@ import {
   ChevronRight,
   Clock,
   Globe,
+  LogOut,
   MapPin,
   Moon,
   Orbit,
@@ -222,9 +224,39 @@ export function ProfileScreen() {
   } = useApp();
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const { user, status } = registration;
+  const [loggingOut, setLoggingOut] = React.useState(false);
+  const logoutBusy = React.useRef(false);
   const isRtl = settings.language === 'ur' || I18nManager.isRTL;
   const Chevron = isRtl ? ChevronLeft : ChevronRight;
   const headerTopPadding = Math.max(insets.top + 18, 32);
+
+  const performLogout = async () => {
+    if (logoutBusy.current) return;
+    logoutBusy.current = true;
+    setLoggingOut(true);
+    try {
+      await registration.logout();
+    } catch {
+      Alert.alert(t('logoutErrorTitle'), t('logoutErrorDesc'));
+    } finally {
+      logoutBusy.current = false;
+      setLoggingOut(false);
+    }
+  };
+
+  const confirmLogout = () => {
+    if (logoutBusy.current || !user) return;
+    Alert.alert(t('logoutConfirmTitle'), t('logoutConfirmBody'), [
+      { text: t('cancel'), style: 'cancel' },
+      {
+        text: t('logout'),
+        style: 'destructive',
+        onPress: () => {
+          performLogout().catch(() => {});
+        },
+      },
+    ]);
+  };
 
   return (
     <View style={s.screen}>
@@ -574,6 +606,45 @@ export function ProfileScreen() {
           />
 
           <NotificationPreferences />
+
+          {status === 'ready' && user ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('logout')}
+              accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
+              disabled={loggingOut}
+              onPress={confirmLogout}
+              style={({ pressed }) => [
+                s.logoutCard,
+                loggingOut && s.dim,
+                pressed && s.pressed,
+              ]}
+            >
+              <View style={s.permissionRow}>
+                <View style={s.logoutTile}>
+                  {loggingOut ? (
+                    <ActivityIndicator size="small" color={colors.danger} />
+                  ) : (
+                    <LogOut
+                      size={20}
+                      strokeWidth={1.85}
+                      color={colors.danger}
+                      style={isRtl ? s.flipHorizontal : undefined}
+                    />
+                  )}
+                </View>
+                <View style={s.permissionText}>
+                  <Text style={s.logoutText}>{t('logout')}</Text>
+                  <Text style={s.sub}>{t('logoutDesc')}</Text>
+                </View>
+                <Chevron
+                  size={18}
+                  strokeWidth={2}
+                  color={colors.danger}
+                />
+              </View>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
     </View>
@@ -1569,5 +1640,35 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
     },
     pressed: {
       opacity: 0.78,
+    },
+    logoutCard: {
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: dark
+        ? 'rgba(255, 164, 156, 0.24)'
+        : 'rgba(163, 58, 50, 0.22)',
+      backgroundColor: dark ? '#140E0E' : '#FFF7F6',
+      paddingHorizontal: 14,
+      paddingVertical: 14,
+      marginTop: 18,
+    },
+    logoutTile: {
+      width: 42,
+      height: 42,
+      borderRadius: 13,
+      borderWidth: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: dark
+        ? 'rgba(255, 164, 156, 0.1)'
+        : 'rgba(163, 58, 50, 0.08)',
+      borderColor: dark
+        ? 'rgba(255, 164, 156, 0.24)'
+        : 'rgba(163, 58, 50, 0.2)',
+    },
+    logoutText: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.danger,
     },
   });

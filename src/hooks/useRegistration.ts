@@ -5,7 +5,12 @@ import {
   createUserSession,
   getUserByDeviceId,
 } from '../api/userApis/registration';
-import { getInstallationId } from '../services/installationId';
+import { queryClient } from '../config/queryClient';
+import { contributionHistoryKey } from '../services/contributionHistory';
+import {
+  getInstallationId,
+  resetInstallationId,
+} from '../services/installationId';
 
 export function useRegistration() {
   const [status, setStatus] = useState<'checking' | 'ready' | 'error'>(
@@ -16,20 +21,26 @@ export function useRegistration() {
   const device = useRef<string | null>(null);
   const creating = useRef<Promise<RegistrationSession> | null>(null);
   const reading = useRef<Promise<void> | null>(null);
+  const loggingOut = useRef<Promise<void> | null>(null);
+  const generation = useRef(0);
 
   const load = useCallback(() => {
     if (reading.current) return reading.current;
+    const currentGen = ++generation.current;
     setStatus('checking');
     device.current = null;
     reading.current = (async () => {
       const id = await getInstallationId();
       const found = await getUserByDeviceId(id);
+      if (generation.current !== currentGen) return;
       device.current = id;
       session.current = found;
       setUser(found?.user ?? null);
       setStatus('ready');
     })()
-      .catch(() => setStatus('error'))
+      .catch(() => {
+        if (generation.current === currentGen) setStatus('error');
+      })
       .finally(() => {
         reading.current = null;
       });
@@ -44,8 +55,9 @@ export function useRegistration() {
   const register = useCallback(async (input: RegistrationInput) => {
     if (creating.current) return creating.current;
     if (session.current) return session.current;
-    if (!device.current) throw new Error('Profile lookup required');
-    creating.current = createUserSession(input, device.current)
+    const id = device.current ?? (await getInstallationId());
+    device.current = id;
+    creating.current = createUserSession(input, id)
       .then(created => {
         session.current = created;
         setUser(created.user);
@@ -57,5 +69,27 @@ export function useRegistration() {
     return creating.current;
   }, []);
 
-  return { status, user, load, register, getSession };
+  const logout = useCallback(() => {
+    if (loggingOut.current) return loggingOut.current;
+    if (creating.current) return creating.current.then(() => undefined);
+    const previousUserId = session.current?.user.id;
+    generation.current += 1;
+    loggingOut.current = (async () => {
+      await resetInstallationId();
+      device.current = null;
+      session.current = null;
+      setUser(null);
+      setStatus('ready');
+      if (previousUserId) {
+        queryClient.removeQueries({
+          queryKey: contributionHistoryKey(previousUserId),
+        });
+      }
+    })().finally(() => {
+      loggingOut.current = null;
+    });
+    return loggingOut.current;
+  }, []);
+
+  return { status, user, load, register, logout, getSession };
 }

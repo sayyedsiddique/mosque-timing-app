@@ -262,6 +262,13 @@ Object.assign(STRINGS.en, {
   profileChecking: 'Checking your profile…',
   profileReadError: 'Could not read your saved profile. Please try again.',
   profileSessionExpired: 'Your session is no longer valid. Please try saving again.',
+  logout: 'Log out',
+  logoutDesc: 'Sign out of this profile on this device',
+  logoutConfirmTitle: 'Log out?',
+  logoutConfirmBody:
+    'Are you sure you want to log out? You can create a profile again when contributing timings.',
+  logoutErrorTitle: 'Could not log out',
+  logoutErrorDesc: 'Something went wrong while logging out. Please try again.',
   timingsSave: 'Save timings',
   timingsSaving: 'Saving prayer timings…',
   timingsIncompleteTitle: 'Timings incomplete',
@@ -301,6 +308,12 @@ Object.assign(STRINGS.en, {
   stateErrorHistoryDesc: "We couldn't load your contribution history right now. Please try again.",
   stateLoadingTitle: 'Loading...',
   stateLoadingDesc: 'Please wait while we fetch the latest information.',
+  ocrAnalyzingTitle: 'Analyzing Your Image...',
+  ocrAnalyzingDesc: 'Please wait while we extract the prayer timings.',
+  ocrNoTimingsTitle: 'No Timings Detected',
+  ocrNoTimingsDesc:
+    'No prayer timings were detected. Please crop the photo to focus on the prayer timetable and try again.',
+  ocrNoTimingsAction: 'OK',
   stateOfflineTitle: "You're Offline",
   stateOfflineDesc:
     'No internet connection. Please check your connection and try again.',
@@ -369,6 +382,12 @@ Object.assign(STRINGS.en, {
   testReminderFailed: 'Could not schedule test reminder.',
   stopActiveReminder: 'Stop Reminder',
   reminderStopped: 'Active reminder stopped.',
+  cityPrayerTimingsTitle: 'Daily Prayer Timings',
+  cityPrayerOfflineBanner: 'Offline · Showing cached timings',
+  cityPrayerError: 'Could not load daily prayer timings.',
+  cityPrayerUnavailable: 'Prayer timings are unavailable offline for this location.',
+  cityPrayerLocationMissing: 'Enable location to view daily prayer timings.',
+  cityPrayerRetry: 'Retry',
 });
 
 Object.assign(STRINGS.hi, {
@@ -400,6 +419,13 @@ Object.assign(STRINGS.hi, {
   profileChecking: 'आपकी प्रोफ़ाइल की जाँच हो रही है…',
   profileReadError: 'सहेजी गई प्रोफ़ाइल नहीं मिली। फिर से कोशिश करें।',
   profileSessionExpired: 'आपका सत्र अब मान्य नहीं है। फिर से सहेजने की कोशिश करें।',
+  logout: 'लॉग आउट',
+  logoutDesc: 'इस डिवाइस से अपनी प्रोफ़ाइल लॉग आउट करें',
+  logoutConfirmTitle: 'लॉग आउट करें?',
+  logoutConfirmBody:
+    'क्या आप वाकई लॉग आउट करना चाहते हैं? समय जोड़ते समय आप फिर से प्रोफ़ाइल बना सकते हैं।',
+  logoutErrorTitle: 'लॉग आउट नहीं हो सका',
+  logoutErrorDesc: 'लॉग आउट करते समय कुछ गलत हो गया। कृपया फिर से कोशिश करें।',
   timingsSave: 'समय सहेजें',
   timingsSaving: 'नमाज़ के समय सहेजे जा रहे हैं…',
   timingsIncompleteTitle: 'समय अधूरे हैं',
@@ -439,6 +465,12 @@ Object.assign(STRINGS.hi, {
   stateErrorHistoryDesc: 'अभी आपका योगदान इतिहास लोड नहीं हो सका। कृपया फिर कोशिश करें।',
   stateLoadingTitle: 'लोड हो रहा है...',
   stateLoadingDesc: 'ताज़ा जानकारी लाने तक कृपया प्रतीक्षा करें।',
+  ocrAnalyzingTitle: 'आपकी इमेज का विश्लेषण हो रहा है...',
+  ocrAnalyzingDesc: 'कृपया प्रतीक्षा करें जब तक हम नमाज़ के समय निकालते हैं।',
+  ocrNoTimingsTitle: 'कोई समय नहीं मिला',
+  ocrNoTimingsDesc:
+    'नमाज़ के कोई समय नहीं मिल सके। कृपया फ़ोटो को क्रॉप करके केवल टाइमटेबल पर फ़ोकस करें और फिर से कोशिश करें।',
+  ocrNoTimingsAction: 'ठीक है',
   stateOfflineTitle: 'आप ऑफ़लाइन हैं',
   stateOfflineDesc:
     'इंटरनेट कनेक्शन नहीं है। कृपया अपना कनेक्शन जाँचें और फिर कोशिश करें।',
@@ -506,6 +538,12 @@ Object.assign(STRINGS.hi, {
   testReminderFailed: 'टेस्ट रिमाइंडर सेट नहीं हो सका।',
   stopActiveReminder: 'रिमाइंडर रोकें',
   reminderStopped: 'सक्रिय रिमाइंडर रोक दिया गया।',
+  cityPrayerTimingsTitle: 'दैनिक नमाज़ के समय',
+  cityPrayerOfflineBanner: 'ऑफ़लाइन · सहेजे गए समय दिखाए जा रहे हैं',
+  cityPrayerError: 'दैनिक नमाज़ के समय लोड नहीं हो सके।',
+  cityPrayerUnavailable: 'इस स्थान के लिए ऑफ़लाइन नमाज़ के समय उपलब्ध नहीं हैं।',
+  cityPrayerLocationMissing: 'दैनिक नमाज़ के समय देखने के लिए लोकेशन चालू करें।',
+  cityPrayerRetry: 'फिर कोशिश करें',
 });
 
 Object.assign(STRINGS.ur, {
@@ -537,6 +575,13 @@ Object.assign(STRINGS.ur, {
   profileChecking: 'آپ کا پروفائل چیک کیا جا رہا ہے…',
   profileReadError: 'محفوظ پروفائل پڑھا نہیں جا سکا۔ دوبارہ کوشش کریں۔',
   profileSessionExpired: 'آپ کا سیشن اب درست نہیں ہے۔ دوبارہ محفوظ کرنے کی کوشش کریں۔',
+  logout: 'لاگ آؤٹ',
+  logoutDesc: 'اس ڈیوائس سے اپنا پروفائل لاگ آؤٹ کریں',
+  logoutConfirmTitle: 'لاگ آؤٹ کریں؟',
+  logoutConfirmBody:
+    'کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں؟ اوقات شامل کرتے وقت آپ دوبارہ پروفائل بنا سکتے ہیں۔',
+  logoutErrorTitle: 'لاگ آؤٹ نہیں ہو سکا',
+  logoutErrorDesc: 'لاگ آؤٹ کے دوران کچھ غلط ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔',
   timingsSave: 'اوقات محفوظ کریں',
   timingsSaving: 'نماز کے اوقات محفوظ کیے جا رہے ہیں…',
   timingsIncompleteTitle: 'اوقات نامکمل ہیں',
@@ -576,6 +621,12 @@ Object.assign(STRINGS.ur, {
   stateErrorHistoryDesc: 'ابھی آپ کا تاریخچہ لوڈ نہیں ہو سکا۔ براہ کرم دوبارہ کوشش کریں۔',
   stateLoadingTitle: 'لوڈ ہو رہا ہے...',
   stateLoadingDesc: 'تازہ ترین معلومات حاصل کی جا رہی ہیں، براہ کرم انتظار کریں۔',
+  ocrAnalyzingTitle: 'آپ کی تصویر کا تجزیہ کیا جا رہا ہے...',
+  ocrAnalyzingDesc: 'براہ کرم انتظار کریں جب تک ہم نماز کے اوقات اخذ کرتے ہیں۔',
+  ocrNoTimingsTitle: 'کوئی اوقات نہیں ملے',
+  ocrNoTimingsDesc:
+    'نماز کے کوئی اوقات نہیں مل سکے۔ براہ کرم تصویر کو کراپ کر کے صرف ٹائم ٹیبل پر فوکس کریں اور دوبارہ کوشش کریں۔',
+  ocrNoTimingsAction: 'ٹھیک ہے',
   stateOfflineTitle: 'آپ آف لائن ہیں',
   stateOfflineDesc:
     'انٹرنیٹ کنکشن نہیں ہے۔ براہ کرم اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔',
@@ -643,4 +694,10 @@ Object.assign(STRINGS.ur, {
   testReminderFailed: 'ٹیسٹ یاددہانی مقرر نہیں ہو سکی۔',
   stopActiveReminder: 'یاددہانی روکیں',
   reminderStopped: 'فعال یاددہانی روک دی گئی۔',
+  cityPrayerTimingsTitle: 'روزانہ نماز کے اوقات',
+  cityPrayerOfflineBanner: 'آف لائن · محفوظ شدہ اوقات دکھائے جا رہے ہیں',
+  cityPrayerError: 'روزانہ نماز کے اوقات لوڈ نہیں ہو سکے۔',
+  cityPrayerUnavailable: 'اس مقام کے لیے آف لائن نماز کے اوقات دستیاب نہیں ہیں۔',
+  cityPrayerLocationMissing: 'روزانہ نماز کے اوقات دیکھنے کے لیے لوکیشن آن کریں۔',
+  cityPrayerRetry: 'دوبارہ کوشش کریں',
 });

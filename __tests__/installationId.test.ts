@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getInstallationId } from '../src/services/installationId';
+import {
+  getInstallationId,
+  resetInstallationId,
+} from '../src/services/installationId';
 
 const mockExecute = jest.fn(async () => ({
   rows: { item: () => ({ randomId: '0123456789abcdef0123456789abcdef' }) },
@@ -19,4 +22,19 @@ test('generates one installation ID and reuses it on subsequent reads', async ()
   expect(concurrent).toBe(first);
   expect(await getInstallationId()).toBe(first);
   expect(mockExecute).toHaveBeenCalledTimes(1);
+});
+
+test('resetInstallationId removes stored ID so the next call generates a new one', async () => {
+  await AsyncStorage.clear();
+  mockExecute
+    .mockResolvedValueOnce({
+      rows: { item: () => ({ randomId: '0123456789abcdef0123456789abcdef' }) },
+    })
+    .mockResolvedValueOnce({
+      rows: { item: () => ({ randomId: 'fedcba9876543210fedcba9876543210' }) },
+    });
+  const first = await getInstallationId();
+  await resetInstallationId();
+  const second = await getInstallationId();
+  expect(second).not.toBe(first);
 });

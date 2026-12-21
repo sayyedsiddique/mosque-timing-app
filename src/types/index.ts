@@ -44,6 +44,10 @@ export type AppSettings = {
   reminderDurationSeconds?: 5 | 15 | 30;
   remindBeforeMinutes?: 5 | 10 | 15;
   criticalAlertsEnabled?: boolean;
+  /** Optional AlAdhan calculation method preference (defaults to 1 = Karachi). */
+  prayerCalculationMethod?: number;
+  /** Optional AlAdhan Asr school preference (defaults to 1 = Hanafi). */
+  prayerSchool?: number;
 };
 export interface NearbyMosqueParams {
   lat: number;

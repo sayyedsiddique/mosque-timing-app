@@ -1,6 +1,9 @@
 import { NextJamaatCard } from '../components/home/NextJamaatCard';
-import { nearestJamaat } from '../utils/nextJamaat';
+import { CityPrayerTimings } from '../components/prayerTimings';
+import { useCityPrayerTimings } from '../hooks/useCityPrayerTimings';
 import { useJamaatClock } from '../hooks/useJamaatClock';
+import { useSmartUpcomingJamaat } from '../hooks/useSmartUpcomingJamaat';
+import { toPrayerPeriodMap } from '../utils/smartUpcomingJamaat';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
@@ -123,7 +126,26 @@ export function HomeScreen({ navigation }: Props) {
       refetchAddress().catch(() => {});
     }
   }, [checkConnection, coordinates, refetch, refetchAddress]);
-  const next = React.useMemo(() => nearestJamaat(nearby, now), [nearby, now]);
+  const cityTimings = useCityPrayerTimings({
+    cityName: location?.city,
+    locationLabel: location?.address,
+  });
+  const prayerPeriods = React.useMemo(
+    () => toPrayerPeriodMap(cityTimings.record),
+    [cityTimings.record],
+  );
+  const [focusNow, setFocusNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const unsubscribe = navigation.addListener?.('focus', () => {
+      setFocusNow(new Date());
+    });
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [navigation]);
+  const clockNow =
+    focusNow && focusNow.getTime() > now.getTime() ? focusNow : now;
+  const next = useSmartUpcomingJamaat(nearby, clockNow, prayerPeriods);
 
   const [expanded, setExpanded] = useState(false);
   const [tab, setTab] = useState<HomeTab>('nearby');
@@ -288,7 +310,15 @@ export function HomeScreen({ navigation }: Props) {
                 />
               }
             >
-              <NextJamaatCard next={next} t={t} />
+              <NextJamaatCard
+                next={next}
+                t={t}
+                onPress={mosque =>
+                  navigation.navigate('MosqueDetails', {
+                    mosqueDetails: mosque,
+                  })
+                }
+              />
               <View style={s.section}>
                 <View style={s.pin}>
                   <MapPin size={18} color={colors.primary} />
@@ -383,6 +413,11 @@ export function HomeScreen({ navigation }: Props) {
                   ))}
                 </>
               )}
+              <CityPrayerTimings
+                cityName={location?.city}
+                locationLabel={location?.address}
+                timingsState={cityTimings}
+              />
             </ScrollView>
           </View>
           {showRamazan && (
