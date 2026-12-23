@@ -19,6 +19,7 @@ import {
   JAMAAT_ACTION_VIEW_MOSQUE,
   JAMAAT_CATEGORY_ID,
   JAMAAT_REMINDER_PREFIX,
+  JAMAAT_TEST_PREFIX,
   buildIosSettingsSignature,
   buildReminderId,
   buildTestReminderId,
@@ -69,12 +70,6 @@ async function ensureIosCategories(): Promise<void> {
             id: JAMAAT_ACTION_VIEW_MOSQUE,
             title: 'View Mosque',
             foreground: true,
-          },
-          {
-            id: JAMAAT_ACTION_STOP,
-            title: 'Stop Reminder',
-            destructive: true,
-            foreground: false,
           },
         ],
       },
@@ -137,7 +132,13 @@ export type JamaatPermission =
   | 'channel-blocked'
   | 'allowed';
 
-export async function getJamaatPermission(): Promise<JamaatPermission> {
+function fallbackChannel({ soundEnabled, vibrationEnabled }: JamaatAlarmSettings) {
+  if (soundEnabled && vibrationEnabled) return CHANNEL;
+  const variant = soundEnabled ? 'sound' : vibrationEnabled ? 'vibration' : 'silent';
+  return `${CHANNEL}-${variant}`;
+}
+
+export async function getJamaatPermission(config = DEFAULT_JAMAAT_ALARM_SETTINGS): Promise<JamaatPermission> {
   const settings = await notifee.getNotificationSettings();
   if (settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) {
     if (
@@ -151,25 +152,30 @@ export async function getJamaatPermission(): Promise<JamaatPermission> {
     return 'blocked';
   }
   if (Platform.OS === 'android') {
-    if (settings.android.alarm === AndroidNotificationSetting.DISABLED) {
+    const fallback = settings.android.alarm === AndroidNotificationSetting.DISABLED;
+    const channel = fallback ? fallbackChannel(config) : CHANNEL + '-alarm';
+    if (await notifee.isChannelBlocked(CHANNEL) ||
+        (channel !== CHANNEL && await notifee.isChannelBlocked(channel))) {
+      return 'channel-blocked';
+    }
+    if (fallback) {
       return 'exact-alarm';
     }
-    if (await notifee.isChannelBlocked(CHANNEL)) return 'channel-blocked';
   }
   return 'allowed';
 }
 
 let permissionRequest: Promise<JamaatPermission> | undefined;
 
-export function requestJamaatPermission(): Promise<JamaatPermission> {
+export function requestJamaatPermission(config = DEFAULT_JAMAAT_ALARM_SETTINGS): Promise<JamaatPermission> {
   permissionRequest ??= (async () => {
-    if ((await getJamaatPermission()) === 'requestable') {
+    if ((await getJamaatPermission(config)) === 'requestable') {
       await notifee.requestPermission();
       if (Platform.OS === 'android') {
         await AsyncStorage.setItem(ANDROID_PERMISSION_KEY, 'true');
       }
     }
-    return getJamaatPermission();
+    return getJamaatPermission(config);
   })().finally(() => {
     permissionRequest = undefined;
   });
@@ -187,9 +193,7 @@ export async function openJamaatPermissionSettings(
     }
     await notifee.openAlarmPermissionSettings();
   } else if (Platform.OS === 'android') {
-    await notifee.openNotificationSettings(
-      permission === 'channel-blocked' ? CHANNEL : undefined,
-    );
+    await notifee.openNotificationSettings();
   } else {
     await Linking.openSettings();
   }
@@ -232,16 +236,16 @@ export async function stopActiveJamaatReminder(): Promise<void> {
 async function resolveIosNotificationConfig(
   alarmSettings: JamaatAlarmSettings,
 ): Promise<NotificationIOS> {
+  const capabilities = await getIosAlarmCapabilities();
   const config: NotificationIOS = {
     categoryId: JAMAAT_CATEGORY_ID,
     sound: alarmSettings.soundEnabled
       ? getIosSoundName(alarmSettings.durationSeconds)
       : undefined,
-    interruptionLevel: 'timeSensitive',
+    interruptionLevel: capabilities?.timeSensitiveEnabled ? 'timeSensitive' : 'active',
   };
   if (alarmSettings.criticalAlertsEnabled) {
-    const capabilities = await getIosAlarmCapabilities();
-    if (capabilities?.criticalAlertAuthorized) {
+    if (capabilities?.criticalAlertSupported && capabilities.criticalAlertAuthorized) {
       config.interruptionLevel = 'critical';
       if (alarmSettings.soundEnabled) {
         config.criticalVolume = 1.0;
@@ -256,7 +260,7 @@ function buildFallbackAndroidNotification(
   alarmSettings: JamaatAlarmSettings,
 ) {
   return {
-    channelId: CHANNEL,
+    channelId: fallbackChannel(alarmSettings),
     sound: alarmSettings.soundEnabled ? 'jamaat_reminder' : undefined,
     pressAction: { id: 'default' },
     actions: [
@@ -288,26 +292,28 @@ export function updateMosqueNotifications(
 ): Promise<void> {
   const request = ++revision;
   const next = pending.then(async () => {
-    if (request !== revision) return;
+    if (!masterOff && request !== revision) return;
 
     const androidAlarm = getAndroidAlarmModule();
     await syncNativeAlarmSettings(alarmSettings, {
       masterEnabled: !masterOff,
-      reminderEnabled: !!mosque,
+      reminderEnabled: !masterOff && !!mosque,
     });
-    if (request !== revision) return;
+    if (!masterOff && request !== revision) return;
 
-    const pendingIds = await notifee.getTriggerNotificationIds();
     if (masterOff) {
-      if (pendingIds.length)
-        await notifee.cancelTriggerNotifications(pendingIds);
-      if (androidAlarm) await androidAlarm.cancelAllReminders();
-      await AsyncStorage.removeItem(SCHEDULE_KEY);
+      // Cancel both backends even if listing triggers or reading the cache fails.
+      await Promise.all([
+        notifee.cancelTriggerNotifications(),
+        androidAlarm?.cancelAllReminders(),
+        AsyncStorage.removeItem(SCHEDULE_KEY),
+      ]);
       return;
     }
 
+    const pendingIds = await notifee.getTriggerNotificationIds();
     const existing = pendingIds.filter(id =>
-      id.startsWith(JAMAAT_REMINDER_PREFIX),
+      id.startsWith(JAMAAT_REMINDER_PREFIX) || (!mosque && id.startsWith(JAMAAT_TEST_PREFIX)),
     );
     // Leave room for other features' triggers under the conservative app-wide limit.
     const available = Math.max(0, 50 - (pendingIds.length - existing.length));
@@ -327,7 +333,7 @@ export function updateMosqueNotifications(
 
     // Native Android AlarmManager path: avoids duplicate Notifee triggers when active.
     if (androidAlarm) {
-      const permission = await getJamaatPermission();
+      const permission = await getJamaatPermission(alarmSettings);
       if (request !== revision) return;
 
       if (permission === 'allowed') {
@@ -345,7 +351,7 @@ export function updateMosqueNotifications(
           jamaatTime: r.jamaatTime,
         }));
         const result = await androidAlarm.scheduleReminders(payloads);
-        if (result.canScheduleExactAlarms) {
+        if (result.canScheduleExactAlarms && result.usedExactAlarm) {
           const state = JSON.stringify({
             activeMosqueId: mosque.placeId,
             ids: reminders.map(r => r.id).sort(),
@@ -358,13 +364,14 @@ export function updateMosqueNotifications(
           return;
         }
         // If native reports exact alarm revoked mid-flight, fall through to Notifee inexact fallback.
-      } else if (permission === 'exact-alarm') {
+      }
+      if (permission === 'exact-alarm' || permission === 'allowed') {
         // Exact alarm denied: cancel native alarms and fall back cleanly to Notifee inexact triggers.
         await androidAlarm.cancelAllReminders();
         await scheduleWithNotifee(
           mosque,
           reminders,
-          existing,
+          permission === 'allowed' ? [] : existing,
           alarmSettings,
           request,
           { useExactAlarm: false },
@@ -415,21 +422,20 @@ async function scheduleWithNotifee(
   request: number,
   options: { useExactAlarm: boolean },
 ): Promise<void> {
-  const signature =
-    Platform.OS === 'ios' ? buildIosSettingsSignature(alarmSettings) : undefined;
+  const ios = Platform.OS === 'ios';
+  if (ios) await ensureIosCategories();
+  const iosConfig = ios ? await resolveIosNotificationConfig(alarmSettings) : undefined;
+  const signature = ios
+    ? `${buildIosSettingsSignature(alarmSettings)}:${iosConfig?.interruptionLevel}`
+    : fallbackChannel(alarmSettings);
+  const signatureKey = ios ? 'iosSignature' : 'androidChannel';
   let forceRecreate = false;
-  if (Platform.OS === 'ios') {
-    await ensureIosCategories();
+  if (existingForMosque.length) {
     const savedRaw = await AsyncStorage.getItem(SCHEDULE_KEY);
-    if (savedRaw) {
-      try {
-        const parsed = JSON.parse(savedRaw) as { iosSignature?: string };
-        if (parsed.iosSignature && parsed.iosSignature !== signature) {
-          forceRecreate = true;
-        }
-      } catch {
-        // Ignore malformed schedule cache
-      }
+    try {
+      forceRecreate = JSON.parse(savedRaw ?? '{}')?.[signatureKey] !== signature;
+    } catch {
+      forceRecreate = true;
     }
   }
 
@@ -444,16 +450,13 @@ async function scheduleWithNotifee(
   const missing = reminders.filter(r => !ids.has(r.id));
   if (missing.length && Platform.OS === 'android') {
     await notifee.createChannel({
-      id: CHANNEL,
+      id: fallbackChannel(alarmSettings),
       name: 'Jamaat reminders',
+      sound: alarmSettings.soundEnabled ? 'jamaat_reminder' : undefined,
+      vibration: alarmSettings.vibrationEnabled,
       importance: AndroidImportance.HIGH,
     });
   }
-  const iosConfig =
-    Platform.OS === 'ios'
-      ? await resolveIosNotificationConfig(alarmSettings)
-      : undefined;
-
   for (const { id, timestamp, prayer, title, body } of missing) {
     if (request !== revision) return;
     if (timestamp <= Date.now()) continue;
@@ -485,7 +488,7 @@ async function scheduleWithNotifee(
   const state = JSON.stringify({
     activeMosqueId: mosque.placeId,
     ids: [...ids].sort(),
-    ...(signature ? { iosSignature: signature } : {}),
+    [signatureKey]: signature,
     ...(Platform.OS === 'android' && !options.useExactAlarm
       ? { mode: 'notifee-inexact' }
       : {}),
@@ -499,7 +502,18 @@ async function scheduleWithNotifee(
  * Schedules a development-only test reminder 10 seconds from now.
  * Uses an isolated ID prefix so it never interferes with real Jamaat reminders.
  */
-export async function scheduleTestJamaatReminder(
+export function scheduleTestJamaatReminder(
+  alarmSettings: JamaatAlarmSettings,
+  mosque?: Mosque | null,
+  delayMs = 10_000,
+) {
+  // Serialize test creation with OFF so cancellation cannot miss an in-flight trigger.
+  const task = pending.then(() => createTestReminder(alarmSettings, mosque, delayMs));
+  pending = task.then(() => undefined, () => undefined);
+  return task;
+}
+
+async function createTestReminder(
   alarmSettings: JamaatAlarmSettings,
   mosque?: Mosque | null,
   delayMs = 10_000,
@@ -512,10 +526,6 @@ export async function scheduleTestJamaatReminder(
 
   const androidAlarm = getAndroidAlarmModule();
   if (androidAlarm) {
-    await syncNativeAlarmSettings(alarmSettings, {
-      masterEnabled: true,
-      reminderEnabled: true,
-    });
     const res = await androidAlarm.scheduleTestReminder({
       id,
       delayMs,
@@ -533,8 +543,10 @@ export async function scheduleTestJamaatReminder(
   const timestamp = Date.now() + delayMs;
   if (Platform.OS === 'android') {
     await notifee.createChannel({
-      id: CHANNEL,
+      id: fallbackChannel(alarmSettings),
       name: 'Jamaat reminders',
+      sound: alarmSettings.soundEnabled ? 'jamaat_reminder' : undefined,
+      vibration: alarmSettings.vibrationEnabled,
       importance: AndroidImportance.HIGH,
     });
   } else {
@@ -556,7 +568,7 @@ export async function scheduleTestJamaatReminder(
         isTest: 'true',
       },
       android: {
-        channelId: CHANNEL,
+        channelId: fallbackChannel(alarmSettings),
         sound: alarmSettings.soundEnabled ? 'jamaat_reminder' : undefined,
         pressAction: { id: 'default' },
         actions: [

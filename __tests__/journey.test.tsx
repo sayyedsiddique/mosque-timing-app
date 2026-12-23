@@ -128,7 +128,7 @@ test('background travel cancels alarms and only fetches after five stable minute
         id: expect.stringContaining('jamaat:sheikhpet:'),
       }),
       expect.objectContaining({
-        timestamp: Date.parse('2026-12-17T13:25:00+05:30'),
+        timestamp: Date.parse('2026-12-17T13:20:00+05:30'),
       }),
     );
 

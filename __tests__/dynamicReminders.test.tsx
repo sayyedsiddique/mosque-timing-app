@@ -1,3 +1,4 @@
+import { saveSettings } from '../src/services/storageService';
 import { AppState } from 'react-native';
 import * as location from '../src/services/locationService';
 import React from 'react';
@@ -6,6 +7,10 @@ import notifee from '@notifee/react-native';
 import apiInstance from '../src/api/apiInstance';
 import { AppProvider } from '../src/store/AppContext';
 import { queryClient } from '../src/config/queryClient';
+
+beforeEach(async () => {
+  await saveSettings({ notificationsEnabled: true, radiusKm: 1, language: 'en' });
+});
 
 test('nearest API schedule triggers ten minutes early in India, including Friday and expiry', async () => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-17T16:34:00+05:30'));

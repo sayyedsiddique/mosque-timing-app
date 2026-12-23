@@ -1,13 +1,16 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { updateMosqueNotifications } from '../services/notificationService';
+import {
+  updateMosqueNotifications,
+  type JamaatPermission,
+} from '../services/notificationService';
 import type { JamaatAlarmSettings } from '../utils/jamaatSettings';
 import type { Mosque } from '../types';
 
 // Undefined means the existing location/list flow is still resolving.
 export function useJamaatNotifications(
   source: { mosque: Mosque | null } | undefined,
-  permissionAllowed: boolean,
+  permission: JamaatPermission | 'checking' | 'unavailable',
   masterOff = false,
   alarmSettings?: JamaatAlarmSettings,
 ): void {
@@ -46,7 +49,7 @@ export function useJamaatNotifications(
       });
       if (
         mosque &&
-        permissionAllowed &&
+        (permission === 'allowed' || permission === 'exact-alarm') &&
         (AppState.currentState == null || AppState.currentState === 'active')
       ) {
         const tomorrow = new Date();
@@ -66,7 +69,7 @@ export function useJamaatNotifications(
     };
   }, [
     source,
-    permissionAllowed,
+    permission,
     masterOff,
     soundEnabled,
     vibrationEnabled,

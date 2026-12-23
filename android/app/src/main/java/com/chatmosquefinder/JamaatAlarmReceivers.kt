@@ -23,7 +23,7 @@ class JamaatAlarmReceiver : BroadcastReceiver() {
     val timestamp = intent.getLongExtra(JamaatAlarmScheduler.EXTRA_TIMESTAMP, System.currentTimeMillis())
 
     val config = JamaatAlarmStore.loadConfig(context)
-    if (!isTest && (!config.masterEnabled || !config.reminderEnabled)) {
+    if (!JamaatAlarmScheduler.canDeliver(context, config)) {
       Log.i("JamaatAlarmReceiver", "Reminder disabled; skipping $id")
       return
     }

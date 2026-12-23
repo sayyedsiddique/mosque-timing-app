@@ -101,6 +101,36 @@ object JamaatAlarmScheduler {
     }
   }
 
+  // Android keeps channel behavior after creation. Never reset user overrides.
+  fun ensureFallbackChannel(context: Context, config: JamaatAlarmConfig) {
+    ensureChannels(context)
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    if (config.soundEnabled && config.vibrationEnabled) return
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return
+    val variant = when {
+      config.soundEnabled -> "sound"
+      config.vibrationEnabled -> "vibration"
+      else -> "silent"
+    }
+    val id = "$CHANNEL_STANDARD-$variant"
+    if (manager.getNotificationChannel(id) != null) return
+    val channel = NotificationChannel(id, "Jamaat reminders ($variant)", NotificationManager.IMPORTANCE_HIGH)
+    if (config.soundEnabled) {
+      channel.setSound(
+        Uri.parse("android.resource://${context.packageName}/${R.raw.jamaat_reminder}"),
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build(),
+      )
+    } else {
+      channel.setSound(null, null)
+    }
+    channel.enableVibration(config.vibrationEnabled)
+    manager.createNotificationChannel(channel)
+  }
+
+  fun canDeliver(context: Context, config: JamaatAlarmConfig): Boolean =
+    config.masterEnabled && config.reminderEnabled && areNotificationsEnabled(context) &&
+      !isChannelBlocked(context, CHANNEL_ALARM) && !isChannelBlocked(context, CHANNEL_STANDARD)
+
   fun isChannelBlocked(context: Context, channelId: String): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
@@ -114,7 +144,7 @@ object JamaatAlarmScheduler {
   private fun buildAlarmIntent(context: Context, alarm: ScheduledJamaatAlarm): Intent =
     Intent(context, JamaatAlarmReceiver::class.java).apply {
       action = if (alarm.isTest) ACTION_TEST_TRIGGER else ACTION_TRIGGER
-      data = Uri.parse("jamaat://reminder/${Uri.encode(alarm.id)}")
+      data = if (alarm.isTest) Uri.parse("jamaat://test") else Uri.parse("jamaat://reminder/${Uri.encode(alarm.id)}")
       putExtra(EXTRA_ALARM_ID, alarm.id)
       putExtra(EXTRA_MOSQUE_ID, alarm.mosqueId)
       putExtra(EXTRA_MOSQUE_NAME, alarm.mosqueName)
@@ -278,11 +308,20 @@ object JamaatAlarmScheduler {
   }
 
   fun cancelAllAlarms(context: Context) {
+    val testIntent = Intent(context, JamaatAlarmReceiver::class.java).apply {
+      action = ACTION_TEST_TRIGGER
+      data = Uri.parse("jamaat://test")
+    }
+    PendingIntent.getBroadcast(context, TEST_REQUEST_CODE, testIntent,
+      PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
+      context.getSystemService(AlarmManager::class.java)?.cancel(it)
+      it.cancel()
+    }
     val existing = JamaatAlarmStore.loadScheduledAlarms(context)
     existing.forEach { cancelSingle(context, it) }
     JamaatAlarmStore.saveScheduledAlarms(context, emptyList())
     val activeId = JamaatAlarmStore.getActiveReminderId(context)
-    if (!activeId.isNullOrEmpty() && !activeId.startsWith("jamaat-test:")) {
+    if (!activeId.isNullOrEmpty()) {
       JamaatAlarmService.stop(context, dismissNotification = true)
     }
   }

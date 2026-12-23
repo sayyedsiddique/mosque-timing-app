@@ -7,25 +7,36 @@ import {
   type JamaatPermission,
 } from '../services/notificationService';
 
-export function useJamaatPermission(enabled: boolean) {
+import type { JamaatAlarmSettings } from '../utils/jamaatSettings';
+
+export function useJamaatPermission(
+  enabled: boolean,
+  config: JamaatAlarmSettings,
+) {
   const [permission, setPermission] = useState<
     JamaatPermission | 'checking' | 'unavailable'
   >('checking');
 
   const readRevision = useRef(0);
 
-  const readPermission = useCallback(async (prompt: boolean) => {
-    const revision = ++readRevision.current;
-    try {
-      const result = await (prompt
-        ? requestJamaatPermission()
-        : getJamaatPermission());
-      if (revision === readRevision.current) setPermission(result);
-    } catch (error) {
-      if (revision === readRevision.current) setPermission('unavailable');
-      console.warn('[Jamaat] Could not check notification permission.', error);
-    }
-  }, []);
+  const readPermission = useCallback(
+    async (prompt: boolean) => {
+      const revision = ++readRevision.current;
+      try {
+        const result = await (prompt
+          ? requestJamaatPermission(config)
+          : getJamaatPermission(config));
+        if (revision === readRevision.current) setPermission(result);
+      } catch (error) {
+        if (revision === readRevision.current) setPermission('unavailable');
+        console.warn(
+          '[Jamaat] Could not check notification permission.',
+          error,
+        );
+      }
+    },
+    [config],
+  );
 
   useEffect(() => {
     const check = () => {

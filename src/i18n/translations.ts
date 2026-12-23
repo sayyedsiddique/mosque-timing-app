@@ -76,7 +76,7 @@ en:{
     ramazanTrackerError: "Could not load or save your tracker.",
     ramazanTrackerPrivate: "Kept on this device",
     ramazanKm: "{distance} km",
-profileSubtitle:'Manage your account and app settings',notificationHeading:'Notifications',appearance:'Appearance',journey:'Travel detection',journeyInfo:'Use precise location in the background to pause reminders during travel. Share location for nearby searches at walking and local travel boundaries. Resume reminders after 5 minutes in one place. May use more battery.',travelling:'Reminders paused during travel',dark:'Dark',light:'Light','reminderOn':'On in app','reminderOff':'Off in app','reminderPhoneStatus':'Phone notification settings','reminderPermission-checking':'Checking…','reminderPermission-allowed':'Allowed','reminderPermission-requestable':'Permission required','reminderPermission-blocked':'Notifications blocked','reminderPermission-exact-alarm':'Exact alarm access required','reminderPermission-channel-blocked':'Jamaat reminder channel is off','reminderPermission-unavailable':'Could not check notification settings','reminderAllow':'Allow notifications','reminderOpenSettings':'Open notification settings','reminderOpenAlarms':'Open Alarms & reminders','reminderRetry':'Check again',home:'Home',favorites:'Favorites',notifications:'Alerts',profile:'Profile',greeting:'Assalamu Alaikum',findingAddress:'Finding your address…',addressUnavailable:'Address unavailable',nearby:'Nearby Mosques',viewAll:'View All',showLess:'Show Less',within:'Within',nextJamaat:'Next Jamaat',viewTimings:'View timings',verified:'Verified timings',unverified:'Pending verification',unavailable:'Timings unavailable',details:'Masjid Overview',azaan:'Azaan',jamaat:'Jamaat',noFavorites:'No favorite mosques yet',noNearby:'No mosques found in this radius',settings:'Preferences',language:'Language',radius:'Search radius',reminders:'Jamaat reminders',demo:'Demo data · Not live mosque information',updated:'Last updated',source:'Notification mosque',noSource:'No nearby mosque available for reminders',favorite:'Add to favorites',removeFavorite:'Remove favorite'},
+profileSubtitle:'Manage your account and app settings',notificationHeading:'Notifications',appearance:'Appearance',journey:'Travel detection',journeyInfo:'Travel detection collects precise location even when the app is closed or not in use. It pauses reminders during travel and sends your location to our server to find nearby mosques when you change areas or arrive. You can turn it off in Profile. This may use more battery.',travelling:'Reminders paused during travel',dark:'Dark',light:'Light','reminderOn':'On in app','reminderOff':'Off in app','reminderPhoneStatus':'Phone notification settings','reminderPermission-checking':'Checking…','reminderPermission-allowed':'Allowed','reminderPermission-requestable':'Permission required','reminderPermission-blocked':'Notifications blocked','reminderPermission-exact-alarm':'Standard reminders active','reminderPermission-channel-blocked':'Jamaat reminder channel is off','reminderPermission-unavailable':'Could not check notification settings','reminderAllow':'Allow notifications','reminderOpenSettings':'Open notification settings','reminderOpenAlarms':'Open Alarms & reminders','reminderRetry':'Check again',home:'Home',favorites:'Favorites',notifications:'Alerts',profile:'Profile',greeting:'Assalamu Alaikum',findingAddress:'Finding your address…',addressUnavailable:'Address unavailable',nearby:'Nearby Mosques',viewAll:'View All',showLess:'Show Less',within:'Within',nextJamaat:'Next Jamaat',viewTimings:'View timings',verified:'Verified timings',unverified:'Pending verification',unavailable:'Timings unavailable',details:'Masjid Overview',azaan:'Azaan',jamaat:'Jamaat',noFavorites:'No favorite mosques yet',noNearby:'No mosques found in this radius',settings:'Preferences',language:'Language',radius:'Search radius',reminders:'Jamaat reminders',demo:'Demo data · Not live mosque information',updated:'Last updated',source:'Notification mosque',noSource:'No nearby mosque available for reminders',favorite:'Add to favorites',removeFavorite:'Remove favorite'},
 hi:{
     directions: 'रास्ता',
     share: 'शेयर करें',
@@ -153,7 +153,7 @@ hi:{
     ramazanTrackerError: "रोज़ा ट्रैकर लोड या सेव नहीं हो सका।",
     ramazanTrackerPrivate: "इस डिवाइस पर सहेजा जाता है",
     ramazanKm: "{distance} किमी",
-profileSubtitle:'अपना खाता और ऐप सेटिंग्स संभालें',notificationHeading:'नोटिफ़िकेशन',appearance:'दिखावट',journey:'सफ़र की पहचान',journeyInfo:'सफ़र में रिमाइंडर रोकने के लिए बैकग्राउंड में सटीक लोकेशन इस्तेमाल करें। पैदल और स्थानीय सफ़र में सीमा पार करने पर मस्जिदें खोजने के लिए लोकेशन भेजें। 5 मिनट रुकने पर रिमाइंडर फिर चालू होंगे। बैटरी ज़्यादा लग सकती है।',travelling:'सफ़र में रिमाइंडर रुके हैं',dark:'डार्क',light:'लाइट','reminderOn':'ऐप में चालू','reminderOff':'ऐप में बंद','reminderPhoneStatus':'फ़ोन की नोटिफ़िकेशन सेटिंग','reminderPermission-checking':'जाँच जारी है…','reminderPermission-allowed':'अनुमति है','reminderPermission-requestable':'अनुमति चाहिए','reminderPermission-blocked':'नोटिफ़िकेशन बंद हैं','reminderPermission-exact-alarm':'सटीक अलार्म की अनुमति चाहिए','reminderPermission-channel-blocked':'जमात रिमाइंडर चैनल बंद है','reminderPermission-unavailable':'नोटिफ़िकेशन सेटिंग की जाँच नहीं हो सकी','reminderAllow':'नोटिफ़िकेशन की अनुमति दें','reminderOpenSettings':'नोटिफ़िकेशन सेटिंग खोलें','reminderOpenAlarms':'अलार्म और रिमाइंडर खोलें','reminderRetry':'फिर से जाँचें',home:'होम',favorites:'पसंदीदा',notifications:'अलर्ट',profile:'प्रोफ़ाइल',greeting:'अस्सलामु अलैकुम',findingAddress:'आपका पता खोज रहे हैं…',addressUnavailable:'पता उपलब्ध नहीं है',nearby:'नज़दीकी मस्जिदें',viewAll:'सभी देखें',showLess:'कम देखें',within:'दायरा',nextJamaat:'अगली जमात',viewTimings:'नमाज़ का समय देखें',verified:'सत्यापित समय',unverified:'जांच बाकी',unavailable:'समय उपलब्ध नहीं',details:'मस्जिद की जानकारी',azaan:'अज़ान',jamaat:'जमात',noFavorites:'अभी कोई पसंदीदा मस्जिद नहीं',noNearby:'इस दायरे में मस्जिद नहीं मिली',settings:'सेटिंग्स',language:'भाषा',radius:'सर्च का दायरा',reminders:'जमात रिमाइंडर',demo:'डेमो डेटा · असली मस्जिद की जानकारी नहीं',updated:'आखिरी अपडेट',source:'रिमाइंडर वाली मस्जिद',noSource:'रिमाइंडर के लिए कोई नज़दीकी मस्जिद उपलब्ध नहीं',favorite:'पसंदीदा में जोड़ें',removeFavorite:'पसंदीदा से हटाएं'},
+profileSubtitle:'अपना खाता और ऐप सेटिंग्स संभालें',notificationHeading:'नोटिफ़िकेशन',appearance:'दिखावट',journey:'सफ़र की पहचान',journeyInfo:'सफ़र की पहचान के लिए ऐप बंद होने या इस्तेमाल में न होने पर भी आपकी सटीक लोकेशन ली जाती है। सफ़र में रिमाइंडर रुकते हैं। इलाका बदलने या पहुँचने पर आस-पास की मस्जिदें खोजने के लिए लोकेशन हमारे सर्वर पर भेजी जाती है। आप इसे प्रोफ़ाइल से बंद कर सकते हैं। बैटरी ज़्यादा लग सकती है।',travelling:'सफ़र में रिमाइंडर रुके हैं',dark:'डार्क',light:'लाइट','reminderOn':'ऐप में चालू','reminderOff':'ऐप में बंद','reminderPhoneStatus':'फ़ोन की नोटिफ़िकेशन सेटिंग','reminderPermission-checking':'जाँच जारी है…','reminderPermission-allowed':'अनुमति है','reminderPermission-requestable':'अनुमति चाहिए','reminderPermission-blocked':'नोटिफ़िकेशन बंद हैं','reminderPermission-exact-alarm':'सामान्य रिमाइंडर चालू हैं','reminderPermission-channel-blocked':'जमात रिमाइंडर चैनल बंद है','reminderPermission-unavailable':'नोटिफ़िकेशन सेटिंग की जाँच नहीं हो सकी','reminderAllow':'नोटिफ़िकेशन की अनुमति दें','reminderOpenSettings':'नोटिफ़िकेशन सेटिंग खोलें','reminderOpenAlarms':'अलार्म और रिमाइंडर खोलें','reminderRetry':'फिर से जाँचें',home:'होम',favorites:'पसंदीदा',notifications:'अलर्ट',profile:'प्रोफ़ाइल',greeting:'अस्सलामु अलैकुम',findingAddress:'आपका पता खोज रहे हैं…',addressUnavailable:'पता उपलब्ध नहीं है',nearby:'नज़दीकी मस्जिदें',viewAll:'सभी देखें',showLess:'कम देखें',within:'दायरा',nextJamaat:'अगली जमात',viewTimings:'नमाज़ का समय देखें',verified:'सत्यापित समय',unverified:'जांच बाकी',unavailable:'समय उपलब्ध नहीं',details:'मस्जिद की जानकारी',azaan:'अज़ान',jamaat:'जमात',noFavorites:'अभी कोई पसंदीदा मस्जिद नहीं',noNearby:'इस दायरे में मस्जिद नहीं मिली',settings:'सेटिंग्स',language:'भाषा',radius:'सर्च का दायरा',reminders:'जमात रिमाइंडर',demo:'डेमो डेटा · असली मस्जिद की जानकारी नहीं',updated:'आखिरी अपडेट',source:'रिमाइंडर वाली मस्जिद',noSource:'रिमाइंडर के लिए कोई नज़दीकी मस्जिद उपलब्ध नहीं',favorite:'पसंदीदा में जोड़ें',removeFavorite:'पसंदीदा से हटाएं'},
 ur:{
     directions: 'راستہ',
     share: 'شیئر کریں',
@@ -230,7 +230,7 @@ ur:{
     ramazanTrackerError: "روزہ ٹریکر لوڈ یا محفوظ نہیں ہو سکا۔",
     ramazanTrackerPrivate: "اس ڈیوائس پر محفوظ",
     ramazanKm: "{distance} کلومیٹر",
-profileSubtitle:'اپنے اکاؤنٹ اور ایپ کی ترتیبات بدلیں',notificationHeading:'اطلاعات',appearance:'ظاہری شکل',journey:'سفر کی شناخت',journeyInfo:'سفر میں یاد دہانی روکنے کے لیے پس منظر میں درست مقام استعمال کریں۔ پیدل اور مقامی سفر میں حد پار کرنے پر مساجد تلاش کرنے کے لیے مقام بھیجیں۔ 5 منٹ رکنے پر یاد دہانی بحال ہوگی۔ بیٹری زیادہ لگ سکتی ہے۔',travelling:'سفر میں یاد دہانی رکی ہوئی ہے',dark:'ڈارک',light:'لائٹ','reminderOn':'ایپ میں آن','reminderOff':'ایپ میں آف','reminderPhoneStatus':'فون کی نوٹیفکیشن سیٹنگز','reminderPermission-checking':'جانچ جاری ہے…','reminderPermission-allowed':'اجازت ہے','reminderPermission-requestable':'اجازت درکار ہے','reminderPermission-blocked':'نوٹیفکیشن بند ہیں','reminderPermission-exact-alarm':'درست وقت کے الارم کی اجازت درکار ہے','reminderPermission-channel-blocked':'جماعت یاددہانی چینل بند ہے','reminderPermission-unavailable':'نوٹیفکیشن سیٹنگز کی جانچ نہیں ہو سکی','reminderAllow':'نوٹیفکیشن کی اجازت دیں','reminderOpenSettings':'نوٹیفکیشن سیٹنگز کھولیں','reminderOpenAlarms':'الارم اور یاددہانیاں کھولیں','reminderRetry':'دوبارہ جانچیں',home:'ہوم',favorites:'پسندیدہ',notifications:'الرٹس',profile:'پروفائل',greeting:'السلام علیکم',findingAddress:'آپ کا پتہ تلاش ہو رہا ہے…',addressUnavailable:'پتہ دستیاب نہیں ہے',nearby:'قریبی مساجد',viewAll:'سب دیکھیں',showLess:'کم دکھائیں',within:'حد',nextJamaat:'اگلی جماعت',viewTimings:'اوقات دیکھیں',verified:'تصدیق شدہ اوقات',unverified:'تصدیق باقی ہے',unavailable:'اوقات دستیاب نہیں',details:'مسجد کی تفصیل',azaan:'اذان',jamaat:'جماعت',noFavorites:'ابھی کوئی پسندیدہ مسجد نہیں',noNearby:'اس حد میں مسجد نہیں ملی',settings:'ترتیبات',language:'زبان',radius:'تلاش کا دائرہ',reminders:'جماعت یاددہانی',demo:'ڈیمو ڈیٹا · حقیقی مسجد کی معلومات نہیں',updated:'آخری اپ ڈیٹ',source:'یاددہانی والی مسجد',noSource:'یاددہانی کے لیے کوئی قریبی مسجد دستیاب نہیں',favorite:'پسندیدہ میں شامل کریں',removeFavorite:'پسندیدہ سے ہٹائیں'}
+profileSubtitle:'اپنے اکاؤنٹ اور ایپ کی ترتیبات بدلیں',notificationHeading:'اطلاعات',appearance:'ظاہری شکل',journey:'سفر کی شناخت',journeyInfo:'سفر کی شناخت کے لیے ایپ بند ہونے یا استعمال میں نہ ہونے پر بھی آپ کا درست مقام لیا جاتا ہے۔ سفر کے دوران یاددہانی رک جاتی ہے۔ علاقہ بدلنے یا پہنچنے پر قریبی مساجد تلاش کرنے کے لیے مقام ہمارے سرور کو بھیجا جاتا ہے۔ آپ اسے پروفائل سے بند کر سکتے ہیں۔ بیٹری زیادہ استعمال ہو سکتی ہے۔',travelling:'سفر میں یاد دہانی رکی ہوئی ہے',dark:'ڈارک',light:'لائٹ','reminderOn':'ایپ میں آن','reminderOff':'ایپ میں آف','reminderPhoneStatus':'فون کی نوٹیفکیشن سیٹنگز','reminderPermission-checking':'جانچ جاری ہے…','reminderPermission-allowed':'اجازت ہے','reminderPermission-requestable':'اجازت درکار ہے','reminderPermission-blocked':'نوٹیفکیشن بند ہیں','reminderPermission-exact-alarm':'عام یاددہانی فعال ہے','reminderPermission-channel-blocked':'جماعت یاددہانی چینل بند ہے','reminderPermission-unavailable':'نوٹیفکیشن سیٹنگز کی جانچ نہیں ہو سکی','reminderAllow':'نوٹیفکیشن کی اجازت دیں','reminderOpenSettings':'نوٹیفکیشن سیٹنگز کھولیں','reminderOpenAlarms':'الارم اور یاددہانیاں کھولیں','reminderRetry':'دوبارہ جانچیں',home:'ہوم',favorites:'پسندیدہ',notifications:'الرٹس',profile:'پروفائل',greeting:'السلام علیکم',findingAddress:'آپ کا پتہ تلاش ہو رہا ہے…',addressUnavailable:'پتہ دستیاب نہیں ہے',nearby:'قریبی مساجد',viewAll:'سب دیکھیں',showLess:'کم دکھائیں',within:'حد',nextJamaat:'اگلی جماعت',viewTimings:'اوقات دیکھیں',verified:'تصدیق شدہ اوقات',unverified:'تصدیق باقی ہے',unavailable:'اوقات دستیاب نہیں',details:'مسجد کی تفصیل',azaan:'اذان',jamaat:'جماعت',noFavorites:'ابھی کوئی پسندیدہ مسجد نہیں',noNearby:'اس حد میں مسجد نہیں ملی',settings:'ترتیبات',language:'زبان',radius:'تلاش کا دائرہ',reminders:'جماعت یاددہانی',demo:'ڈیمو ڈیٹا · حقیقی مسجد کی معلومات نہیں',updated:'آخری اپ ڈیٹ',source:'یاددہانی والی مسجد',noSource:'یاددہانی کے لیے کوئی قریبی مسجد دستیاب نہیں',favorite:'پسندیدہ میں شامل کریں',removeFavorite:'پسندیدہ سے ہٹائیں'}
 };
 
 Object.assign(STRINGS.en, {
@@ -368,8 +368,7 @@ Object.assign(STRINGS.en, {
   remindBeforeDesc: 'Choose how early to notify before Jamaat.',
   durationSecondsUnit: '{n} sec',
   leadMinutesUnit: '{n} min',
-  iosSilentLimitation:
-    'iOS uses Time Sensitive notifications when allowed. Silent mode and custom 30s vibration cannot be overridden without Apple Critical Alerts approval.',
+  iosSilentLimitation: 'iOS controls vibration, silent mode and Focus for reminders.',
   criticalAlerts: 'Critical Alerts',
   criticalAlertsDesc:
     'Allow approved urgent Jamaat alerts in Silent and Focus modes.',
@@ -381,8 +380,7 @@ Object.assign(STRINGS.en, {
   batteryOptWarning:
     'Battery optimization may delay alarms on some devices.',
   openBatterySettings: 'Battery settings',
-  exactAlarmFallbackWarning:
-    'Exact alarm access is off. Using standard fallback notifications; timing may vary slightly.',
+  exactAlarmFallbackWarning: 'Standard reminders may arrive late. Android controls sound duration and silent mode.',
   testReminder: 'Test Reminder (10s)',
   testReminderDesc: 'Development only · Triggers after 10 seconds.',
   testReminderScheduled: 'Test reminder scheduled for 10 seconds from now.',
@@ -532,8 +530,7 @@ Object.assign(STRINGS.hi, {
   remindBeforeDesc: 'जमात से कितना पहले सूचना चाहिए चुनें।',
   durationSecondsUnit: '{n} सेकंड',
   leadMinutesUnit: '{n} मिनट',
-  iosSilentLimitation:
-    'iOS पर अनुमति होने पर Time Sensitive नोटिफ़िकेशन उपयोग होते हैं। साइलेंट मोड को Apple Critical Alerts अनुमति के बिना बदला नहीं जा सकता।',
+  iosSilentLimitation: 'रिमाइंडर का वाइब्रेशन, साइलेंट मोड और फ़ोकस iOS नियंत्रित करता है।',
   criticalAlerts: 'क्रिटिकल अलर्ट',
   criticalAlertsDesc:
     'अनुमोदित होने पर साइलेंट और फ़ोकस मोड में अलर्ट दें।',
@@ -544,8 +541,7 @@ Object.assign(STRINGS.hi, {
   noVibratorWarning: 'यह डिवाइस वाइब्रेशन सपोर्ट नहीं करता।',
   batteryOptWarning: 'बैटरी ऑप्टिमाइज़ेशन कुछ डिवाइस पर अलार्म देर कर सकता है।',
   openBatterySettings: 'बैटरी सेटिंग्स',
-  exactAlarmFallbackWarning:
-    'सटीक अलार्म अनुमति बंद है। सामान्य नोटिफ़िकेशन फ़ॉलबैक उपयोग हो रहा है।',
+  exactAlarmFallbackWarning: 'सामान्य रिमाइंडर देर से आ सकते हैं। आवाज़ की अवधि और साइलेंट मोड Android नियंत्रित करता है।',
   testReminder: 'टेस्ट रिमाइंडर (10s)',
   testReminderDesc: 'केवल डेवलपमेंट · 10 सेकंड बाद चलेगा।',
   testReminderScheduled: 'टेस्ट रिमाइंडर 10 सेकंड बाद के लिए सेट हो गया।',
@@ -695,8 +691,7 @@ Object.assign(STRINGS.ur, {
   remindBeforeDesc: 'جماعت سے کتنے منٹ پہلے اطلاع چاہیے منتخب کریں۔',
   durationSecondsUnit: '{n} سیکنڈ',
   leadMinutesUnit: '{n} منٹ',
-  iosSilentLimitation:
-    'iOS پر اجازت ہونے پر Time Sensitive اطلاعات استعمال ہوتی ہیں۔ ایپل Critical Alerts کے بغیر سائلنٹ موڈ تبدیل نہیں کیا جا سکتا۔',
+  iosSilentLimitation: 'یاددہانی کے لیے وائبریشن، سائلنٹ موڈ اور فوکس iOS کنٹرول کرتا ہے۔',
   criticalAlerts: 'کریٹیکل الرٹس',
   criticalAlertsDesc:
     'منظوری ہونے پر سائلنٹ اور فوکس موڈ میں الرٹ کی اجازت دیں۔',
@@ -707,8 +702,7 @@ Object.assign(STRINGS.ur, {
   noVibratorWarning: 'یہ ڈیوائس وائبریشن سپورٹ نہیں کرتی۔',
   batteryOptWarning: 'بیٹری آپٹیمائزیشن کچھ ڈیوائسز پر الارم تاخیر کر سکتی ہے۔',
   openBatterySettings: 'بیٹری سیٹنگز',
-  exactAlarmFallbackWarning:
-    'درست الارم کی اجازت بند ہے۔ عام نوٹیفکیشن فال بیک استعمال ہو رہا ہے۔',
+  exactAlarmFallbackWarning: 'عام یاددہانی دیر سے آ سکتی ہے۔ آواز کا دورانیہ اور سائلنٹ موڈ اینڈرائیڈ کنٹرول کرتا ہے۔',
   testReminder: 'ٹیسٹ یاددہانی (10s)',
   testReminderDesc: 'صرف ڈیولپمنٹ · 10 سیکنڈ بعد چلے گا۔',
   testReminderScheduled: 'ٹیسٹ یاددہانی 10 سیکنڈ بعد کے لیے مقرر کر دی گئی۔',

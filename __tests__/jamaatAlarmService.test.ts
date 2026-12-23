@@ -270,6 +270,40 @@ describe('Android native JamaatAlarm integration', () => {
     expect(trigger).not.toHaveProperty('alarmManager');
   });
 
+  test.each([
+    [true, false, 'sound'],
+    [false, true, 'vibration'],
+    [false, false, 'silent'],
+  ] as const)('replaces pending fallback alerts on sound=%s vibration=%s', async (soundEnabled, vibrationEnabled, variant) => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    NativeModules.JamaatAlarm = createMockAndroidAlarm();
+    nativeNotifee.getNotificationSettings.mockResolvedValue({
+      authorizationStatus: AuthorizationStatus.AUTHORIZED,
+      android: { alarm: AndroidNotificationSetting.DISABLED },
+    } as Awaited<ReturnType<typeof notifee.getNotificationSettings>>);
+    await updateMosqueNotifications(sampleMosque);
+    const ids = nativeNotifee.createTriggerNotification.mock.calls.map(([n]) => n.id!);
+    nativeNotifee.getTriggerNotificationIds.mockResolvedValue(ids);
+    nativeNotifee.createTriggerNotification.mockClear();
+    await updateMosqueNotifications(sampleMosque, false, {
+      ...DEFAULT_JAMAAT_ALARM_SETTINGS, soundEnabled, vibrationEnabled,
+    });
+    expect(nativeNotifee.cancelTriggerNotifications).toHaveBeenCalledWith(ids);
+    expect(nativeNotifee.createTriggerNotification.mock.calls[0][0].android?.channelId)
+      .toBe('jamaat-reminders-' + variant);
+  });
+
+  test('master OFF clears both backends without depending on trigger enumeration', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const alarm = createMockAndroidAlarm();
+    NativeModules.JamaatAlarm = alarm;
+    await updateMosqueNotifications(null, true);
+    expect(nativeNotifee.getTriggerNotificationIds).not.toHaveBeenCalled();
+    expect(nativeNotifee.cancelTriggerNotifications).toHaveBeenCalledWith();
+    expect(alarm.cancelAllReminders).toHaveBeenCalled();
+    expect(alarm.scheduleReminders).not.toHaveBeenCalled();
+  });
+
   test('cancels native alarms when disabled or when no mosque is available', async () => {
     jest.replaceProperty(Platform, 'OS', 'android');
     const mockAlarm = createMockAndroidAlarm();
@@ -298,7 +332,7 @@ describe('Android native JamaatAlarm integration', () => {
 });
 
 describe('iOS notification behavior', () => {
-  test('uses Time Sensitive interruption, bundled <30s sound, and re-schedules when sound changes', async () => {
+  test('uses standard interruption without special authorization, bundled <30s sound, and re-schedules when sound changes', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
 
     await updateMosqueNotifications(sampleMosque, false, {
@@ -314,7 +348,7 @@ describe('iOS notification behavior', () => {
     expect(firstNotice.ios).toMatchObject({
       categoryId: JAMAAT_CATEGORY_ID,
       sound: 'jamaat_reminder_29s.caf',
-      interruptionLevel: 'timeSensitive',
+      interruptionLevel: 'active',
     });
 
     const ids = nativeNotifee.createTriggerNotification.mock.calls.map(

@@ -36,6 +36,9 @@ class JamaatAlarmModule(private val context: ReactApplicationContext) :
         leadMinutes = if (settings.hasKey("leadMinutes")) settings.getInt("leadMinutes") else 10,
       )
       JamaatAlarmStore.saveConfig(context, config)
+      if (config.masterEnabled && config.reminderEnabled && !JamaatAlarmScheduler.canScheduleExactAlarms(context)) {
+        JamaatAlarmScheduler.ensureFallbackChannel(context, config)
+      }
       if (!config.masterEnabled || !config.reminderEnabled) {
         JamaatAlarmScheduler.cancelAllAlarms(context)
       }

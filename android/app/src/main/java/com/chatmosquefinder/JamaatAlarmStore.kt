@@ -103,8 +103,8 @@ object JamaatAlarmStore {
   fun loadConfig(context: Context): JamaatAlarmConfig {
     val p = prefs(context)
     return JamaatAlarmConfig(
-      masterEnabled = p.getBoolean(KEY_MASTER_ENABLED, true),
-      reminderEnabled = p.getBoolean(KEY_REMINDER_ENABLED, true),
+      masterEnabled = p.getBoolean(KEY_MASTER_ENABLED, false),
+      reminderEnabled = p.getBoolean(KEY_REMINDER_ENABLED, false),
       soundEnabled = p.getBoolean(KEY_SOUND_ENABLED, true),
       vibrationEnabled = p.getBoolean(KEY_VIBRATION_ENABLED, true),
       silentModeAlarmEnabled = p.getBoolean(KEY_SILENT_MODE_ALARM, false),

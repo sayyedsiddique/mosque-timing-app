@@ -73,6 +73,13 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// Keep upload credentials outside source control. No debug signing for release.
+def uploadStore = providers.environmentVariable("MOSQUE_UPLOAD_STORE_FILE").orNull
+def uploadPassword = providers.environmentVariable("MOSQUE_UPLOAD_STORE_PASSWORD").orNull
+def uploadAlias = providers.environmentVariable("MOSQUE_UPLOAD_KEY_ALIAS").orNull
+def uploadKeyPassword = providers.environmentVariable("MOSQUE_UPLOAD_KEY_PASSWORD").orNull
+def hasUploadKey = uploadStore && uploadPassword && uploadAlias && uploadKeyPassword
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -88,6 +95,14 @@ android {
         manifestPlaceholders["googleMapsApiKey"] = project.env.get("GOOGLE_MAPS_ANDROID_API_KEY") ?: ""
     }
     signingConfigs {
+        if (hasUploadKey) {
+            release {
+                storeFile file(uploadStore)
+                storePassword uploadPassword
+                keyAlias uploadAlias
+                keyPassword uploadKeyPassword
+            }
+        }
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'
@@ -100,9 +115,11 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            if (hasUploadKey) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.lifecycle("No upload credentials configured. Release artifacts will be unsigned.")
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }

@@ -94,7 +94,7 @@ const DEFAULT: AppSettings = {
   language: 'en',
   themeMode: 'dark',
   radiusKm: 1,
-  notificationsEnabled: true,
+  notificationsEnabled: false,
 };
 const NO_NOTIFICATION_SOURCE = { mosque: null };
 const Context = createContext<Ctx | undefined>(undefined);
@@ -114,17 +114,22 @@ export function AppProvider({
     [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [travelling, setTravelling] = useState<boolean | null>(null);
+  const alarmSettings = useMemo(
+    () => resolveJamaatSettings(settings),
+    [settings],
+  );
   const {
     permission: notificationPermission,
     managePermission: manageNotificationPermission,
   } = useJamaatPermission(
     launchComplete && settingsLoaded && settings.notificationsEnabled,
+    alarmSettings,
   );
   const monitor =
     settingsLoaded &&
     !!settings.journeyMonitoring &&
     settings.notificationsEnabled &&
-    notificationPermission === 'allowed' &&
+    (notificationPermission === 'allowed' || notificationPermission === 'exact-alarm') &&
     gateState === 'ready';
   const toggleJourneyMonitoring = useCallback((enabled: boolean) => {
     setSettings(s => ({ ...s, journeyMonitoring: enabled }));
@@ -449,10 +454,6 @@ export function AppProvider({
       setSettings(s => ({ ...s, criticalAlertsEnabled: enabled })),
     [],
   );
-  const alarmSettings = useMemo(
-    () => resolveJamaatSettings(settings),
-    [settings],
-  );
   const now = useJamaatClock();
   // Preserve longer-range scheduling when no Jamaat is shown for today or tomorrow.
   const selected = useMemo(
@@ -474,7 +475,7 @@ export function AppProvider({
     : currentSource;
   useJamaatNotifications(
     settingsLoaded ? reminderSource : undefined,
-    notificationPermission === 'allowed',
+    notificationPermission,
     !settings.notificationsEnabled,
     alarmSettings,
   );

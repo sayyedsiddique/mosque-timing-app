@@ -52,7 +52,6 @@ import {
   getAndroidAlarmCapabilities,
   getIosAlarmCapabilities,
   openBatteryOptimizationSettings,
-  requestIosCriticalAlerts,
   type AndroidAlarmCapabilities,
   type IosAlarmCapabilities,
 } from '../services/jamaatAlarmNative';
@@ -792,8 +791,8 @@ function NotificationPreferences() {
     (notificationPermission === 'allowed' ||
       (Platform.OS === 'android' && notificationPermission === 'exact-alarm'));
   const jamaatActive = active && settings.jamaatEnabled !== false;
-  const masterActive =
-    settings.notificationsEnabled && notificationPermission === 'allowed';
+  const masterActive = active;
+  const fallback = notificationPermission === 'exact-alarm';
   const masterStatus =
     settings.notificationsEnabled && notificationPermission !== 'allowed'
       ? t('reminderPermission-' + notificationPermission)
@@ -828,22 +827,8 @@ function NotificationPreferences() {
     );
   };
 
-  const changeCriticalAlerts = async (enabled: boolean) => {
-    if (!enabled) {
-      toggleCriticalAlerts(false);
-      return;
-    }
-    const result = await requestIosCriticalAlerts();
-    if (result.granted) {
-      toggleCriticalAlerts(true);
-    } else {
-      toggleCriticalAlerts(false);
-    }
-    refreshCaps();
-  };
-
   const handleTestReminder = async () => {
-    if (testBusy) return;
+    if (testBusy || !jamaatActive || fallback) return;
     setTestBusy(true);
     try {
       await scheduleTestJamaatReminder(alarmSettings, notificationMosque);
@@ -948,7 +933,9 @@ function NotificationPreferences() {
             )}
           {settings.notificationsEnabled &&
             (notificationPermission === 'blocked' ||
-              notificationPermission === 'channel-blocked') && (
+              notificationPermission === 'channel-blocked' ||
+              notificationPermission === 'requestable' ||
+              notificationPermission === 'unavailable') && (
               <Pressable
                 accessibilityRole="button"
                 onPress={() => manageNotificationPermission()}
@@ -961,13 +948,8 @@ function NotificationPreferences() {
           title={t('notificationHeading')}
           hint={masterStatus ?? t('notificationInfo')}
           disabled={notificationPermission === 'checking'}
-          value={masterActive}
-          onChange={enabled => {
-            if (enabled && settings.notificationsEnabled && !masterActive) {
-              return manageNotificationPermission();
-            }
-            toggleNotifications(enabled);
-          }}
+          value={settings.notificationsEnabled}
+          onChange={toggleNotifications}
         />
       </View>
 
@@ -1025,37 +1007,39 @@ function NotificationPreferences() {
           </View>
         </View>
 
-        <View style={s.branchRow}>
-          <View pointerEvents="none" style={s.branchStem} />
-          <View style={s.branchContent}>
-            <View style={s.branchDivider} />
-            <View style={[s.branchItemRow, !jamaatActive && s.dim]}>
-              <View pointerEvents="none" style={s.branchElbowWrap}>
-                <View style={s.branchElbow} />
+        {Platform.OS === 'android' && (
+          <View style={s.branchRow}>
+            <View pointerEvents="none" style={s.branchStem} />
+            <View style={s.branchContent}>
+              <View style={s.branchDivider} />
+              <View style={[s.branchItemRow, !jamaatActive && s.dim]}>
+                <View pointerEvents="none" style={s.branchElbowWrap}>
+                  <View style={s.branchElbow} />
+                </View>
+                <Tile icon={Vibrate} size="sm" />
+                <View style={s.permissionText}>
+                  <Text style={s.setting}>{t('reminderVibration')}</Text>
+                  <Text style={s.sub}>
+                    {noVibrator
+                      ? t('noVibratorWarning')
+                      : t('reminderVibrationDesc')}
+                  </Text>
+                </View>
+                <NotificationSwitch
+                  title={t('reminderVibration')}
+                  hint={t('reminderVibrationDesc')}
+                  disabled={!jamaatActive || noVibrator}
+                  value={
+                    jamaatActive && !noVibrator && alarmSettings.vibrationEnabled
+                  }
+                  onChange={toggleReminderVibration}
+                />
               </View>
-              <Tile icon={Vibrate} size="sm" />
-              <View style={s.permissionText}>
-                <Text style={s.setting}>{t('reminderVibration')}</Text>
-                <Text style={s.sub}>
-                  {noVibrator
-                    ? t('noVibratorWarning')
-                    : t('reminderVibrationDesc')}
-                </Text>
-              </View>
-              <NotificationSwitch
-                title={t('reminderVibration')}
-                hint={t('reminderVibrationDesc')}
-                disabled={!jamaatActive || noVibrator}
-                value={
-                  jamaatActive && !noVibrator && alarmSettings.vibrationEnabled
-                }
-                onChange={toggleReminderVibration}
-              />
             </View>
           </View>
-        </View>
+        )}
 
-        {Platform.OS === 'android' ? (
+        {fallback ? null : Platform.OS === 'android' ? (
           <View style={s.branchRow}>
             <View pointerEvents="none" style={s.branchStem} />
             <View style={s.branchContent}>
@@ -1089,7 +1073,7 @@ function NotificationPreferences() {
               </View>
             </View>
           </View>
-        ) : iosCaps?.criticalAlertSupported ? (
+        ) : iosCaps?.criticalAlertSupported && iosCaps.criticalAlertAuthorized ? (
           <View style={s.branchRow}>
             <View pointerEvents="none" style={s.branchStem} />
             <View style={s.branchContent}>
@@ -1112,7 +1096,7 @@ function NotificationPreferences() {
                     alarmSettings.criticalAlertsEnabled &&
                     !!iosCaps.criticalAlertAuthorized
                   }
-                  onChange={changeCriticalAlerts}
+                  onChange={toggleCriticalAlerts}
                 />
               </View>
             </View>
@@ -1136,42 +1120,44 @@ function NotificationPreferences() {
           </View>
         )}
 
-        <View style={s.branchRow}>
-          <View pointerEvents="none" style={s.branchStem} />
-          <View style={s.branchContent}>
-            <View style={s.branchDivider} />
-            <View style={[s.branchItemRowTop, !jamaatActive && s.dim]}>
-              <View pointerEvents="none" style={s.branchElbowWrap}>
-                <View style={s.branchElbow} />
-              </View>
-              <Tile icon={Timer} size="sm" />
-              <View style={s.permissionText}>
-                <Text style={s.setting}>{t('reminderDuration')}</Text>
-                <Text style={s.sub}>
-                  {Platform.OS === 'ios'
-                    ? t('reminderDurationIosNote')
-                    : t('reminderDurationDesc')}
-                </Text>
-                <View style={s.options}>
-                  {REMINDER_DURATIONS.map(sec => (
-                    <OptionPill
-                      key={sec}
-                      label={t('durationSecondsUnit').replace('{n}', String(sec))}
-                      selected={alarmSettings.durationSeconds === sec}
-                      onPress={() => {
-                        if (jamaatActive) updateReminderDuration(sec);
-                      }}
-                      dark={dark}
-                      colors={colors}
-                      styles={s}
-                      gradientId={`opt_dur_${sec}`}
-                    />
-                  ))}
+        {!fallback && (
+          <View style={s.branchRow}>
+            <View pointerEvents="none" style={s.branchStem} />
+            <View style={s.branchContent}>
+              <View style={s.branchDivider} />
+              <View style={[s.branchItemRowTop, !jamaatActive && s.dim]}>
+                <View pointerEvents="none" style={s.branchElbowWrap}>
+                  <View style={s.branchElbow} />
+                </View>
+                <Tile icon={Timer} size="sm" />
+                <View style={s.permissionText}>
+                  <Text style={s.setting}>{t('reminderDuration')}</Text>
+                  <Text style={s.sub}>
+                    {Platform.OS === 'ios'
+                      ? t('reminderDurationIosNote')
+                      : t('reminderDurationDesc')}
+                  </Text>
+                  <View style={s.options}>
+                    {REMINDER_DURATIONS.map(sec => (
+                      <OptionPill
+                        key={sec}
+                        label={t('durationSecondsUnit').replace('{n}', String(Platform.OS === 'ios' && sec === 30 ? 29 : sec))}
+                        selected={alarmSettings.durationSeconds === sec}
+                        onPress={() => {
+                          if (jamaatActive) updateReminderDuration(sec);
+                        }}
+                        dark={dark}
+                        colors={colors}
+                        styles={s}
+                        gradientId={`opt_dur_${sec}`}
+                      />
+                    ))}
+                  </View>
                 </View>
               </View>
             </View>
           </View>
-        </View>
+        )}
 
         <View style={s.branchRow}>
           <View pointerEvents="none" style={s.branchStem} />
@@ -1259,7 +1245,7 @@ function NotificationPreferences() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('testReminder')}
-                disabled={testBusy}
+                disabled={testBusy || !jamaatActive || fallback}
                 onPress={handleTestReminder}
                 style={({ pressed }) => [
                   s.option,

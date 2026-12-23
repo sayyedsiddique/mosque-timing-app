@@ -52,6 +52,7 @@ beforeEach(async () => {
     ...triggers,
   ]);
   native.cancelTriggerNotifications.mockImplementation(async ids => {
+    if (!ids) triggers.clear();
     ids?.forEach(id => triggers.delete(id));
   });
   native.getNotificationSettings.mockResolvedValue(

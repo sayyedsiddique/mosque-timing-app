@@ -158,7 +158,7 @@ class JamaatAlarmService : Service() {
     }
 
     fun postFallbackNotification(context: Context, alarm: ScheduledJamaatAlarm) {
-      if (!JamaatAlarmScheduler.areNotificationsEnabled(context)) return
+      if (!JamaatAlarmScheduler.canDeliver(context, JamaatAlarmStore.loadConfig(context))) return
       val notificationId = JamaatAlarmScheduler.notificationIdForId(alarm.id, alarm.isTest)
       val notification = buildNotification(context, alarm, notificationId, ongoing = false)
       try {
@@ -224,7 +224,7 @@ class JamaatAlarmService : Service() {
     }
 
     val config = JamaatAlarmStore.loadConfig(this)
-    if (!alarm.isTest && (!config.masterEnabled || !config.reminderEnabled)) {
+    if (!JamaatAlarmScheduler.canDeliver(this, config)) {
       finishSession(dismissNotification = true)
       return START_NOT_STICKY
     }
