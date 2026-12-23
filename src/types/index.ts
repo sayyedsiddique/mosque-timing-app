@@ -7,7 +7,19 @@ export type PrayerName =
   | 'Maghrib'
   | 'Isha'
   | 'Jummah';
-export type Language = 'en' | 'hi' | 'ur';
+export type Language =
+  | 'en'
+  | 'ur'
+  | 'en-translit'
+  | 'ar'
+  | 'hi'
+  | 'mr'
+  | 'gu'
+  | 'ta'
+  | 'bn'
+  | 'ml'
+  | 'mni'
+  | 'as';
 export type PrayerTiming = {
   prayer: PrayerName;
   azaan: string;

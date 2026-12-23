@@ -1,3 +1,4 @@
+import { getLocaleTag } from '../i18n/languages';
 import type { Language } from '../types';
 import type { RamazanDay } from '../types/ramazan';
 
@@ -23,10 +24,19 @@ export function formatRamazanDate(
   language: Language,
   weekday = false,
 ) {
-  return new Intl.DateTimeFormat(language, {
+  const options: Intl.DateTimeFormatOptions = {
     timeZone: 'UTC',
     ...(weekday ? { weekday: 'short' } : { month: 'short', day: 'numeric' }),
-  }).format(new Date(`${date}T00:00:00Z`));
+  };
+  try {
+    return new Intl.DateTimeFormat(getLocaleTag(language), options).format(
+      new Date(`${date}T00:00:00Z`),
+    );
+  } catch {
+    return new Intl.DateTimeFormat('en-GB', options).format(
+      new Date(`${date}T00:00:00Z`),
+    );
+  }
 }
 
 export function formatRamazanTime(
@@ -40,11 +50,16 @@ export function formatRamazanTime(
     Math.abs(time) > 8.64e15
   )
     return '—';
-  return new Intl.DateTimeFormat(language, {
+  const options: Intl.DateTimeFormatOptions = {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
-  }).format(time);
+  };
+  try {
+    return new Intl.DateTimeFormat(getLocaleTag(language), options).format(time);
+  } catch {
+    return new Intl.DateTimeFormat('en-GB', options).format(time);
+  }
 }
 
 export function nextRamazanEvent(days: RamazanDay[], now: number) {

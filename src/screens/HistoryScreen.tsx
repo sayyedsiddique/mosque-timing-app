@@ -24,6 +24,7 @@ import {
 } from '../components/states';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
+import { getLocaleTag } from '../i18n/languages';
 import { STRINGS } from '../i18n/translations';
 import { useApp } from '../store/AppContext';
 import { RADIUS, useAppTheme } from '../theme';
@@ -83,7 +84,8 @@ export function HistoryScreen({ navigation }: Props) {
   const mosqueCount = new Set(
     entries.map(entry => entry.mosque.placeId || entry.mosque.mosqueId),
   ).size;
-  const dateFormat = new Intl.DateTimeFormat(settings.language, {
+  const locale = getLocaleTag(settings.language);
+  const dateFormat = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
@@ -168,7 +170,7 @@ export function HistoryScreen({ navigation }: Props) {
                         accessibilityLabel={`${label}, ${value}`}
                       >
                         <Text style={[styles.count, { color: colors.primary }]}>
-                          {value.toLocaleString(settings.language)}
+                          {value.toLocaleString(locale)}
                           {history.hasNextPage ? '+' : ''}
                         </Text>
                         <Text style={{ color: colors.muted }}>{label}</Text>

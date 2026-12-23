@@ -1,5 +1,14 @@
-import {Language} from '../types';
-export const STRINGS:Record<Language,Record<string,string>>={
+import { Language } from '../types';
+import { ar } from './locales/ar';
+import { as } from './locales/as';
+import { bn } from './locales/bn';
+import { enTranslit } from './locales/enTranslit';
+import { gu } from './locales/gu';
+import { ml } from './locales/ml';
+import { mni } from './locales/mni';
+import { mr } from './locales/mr';
+import { ta } from './locales/ta';
+export const STRINGS: Record<Language, Record<string, string>> = {
 en:{
     directions: 'Directions',
     share: 'Share',
@@ -230,7 +239,16 @@ ur:{
     ramazanTrackerError: "روزہ ٹریکر لوڈ یا محفوظ نہیں ہو سکا۔",
     ramazanTrackerPrivate: "اس ڈیوائس پر محفوظ",
     ramazanKm: "{distance} کلومیٹر",
-profileSubtitle:'اپنے اکاؤنٹ اور ایپ کی ترتیبات بدلیں',notificationHeading:'اطلاعات',appearance:'ظاہری شکل',journey:'سفر کی شناخت',journeyInfo:'سفر کی شناخت کے لیے ایپ بند ہونے یا استعمال میں نہ ہونے پر بھی آپ کا درست مقام لیا جاتا ہے۔ سفر کے دوران یاددہانی رک جاتی ہے۔ علاقہ بدلنے یا پہنچنے پر قریبی مساجد تلاش کرنے کے لیے مقام ہمارے سرور کو بھیجا جاتا ہے۔ آپ اسے پروفائل سے بند کر سکتے ہیں۔ بیٹری زیادہ استعمال ہو سکتی ہے۔',travelling:'سفر میں یاد دہانی رکی ہوئی ہے',dark:'ڈارک',light:'لائٹ','reminderOn':'ایپ میں آن','reminderOff':'ایپ میں آف','reminderPhoneStatus':'فون کی نوٹیفکیشن سیٹنگز','reminderPermission-checking':'جانچ جاری ہے…','reminderPermission-allowed':'اجازت ہے','reminderPermission-requestable':'اجازت درکار ہے','reminderPermission-blocked':'نوٹیفکیشن بند ہیں','reminderPermission-exact-alarm':'عام یاددہانی فعال ہے','reminderPermission-channel-blocked':'جماعت یاددہانی چینل بند ہے','reminderPermission-unavailable':'نوٹیفکیشن سیٹنگز کی جانچ نہیں ہو سکی','reminderAllow':'نوٹیفکیشن کی اجازت دیں','reminderOpenSettings':'نوٹیفکیشن سیٹنگز کھولیں','reminderOpenAlarms':'الارم اور یاددہانیاں کھولیں','reminderRetry':'دوبارہ جانچیں',home:'ہوم',favorites:'پسندیدہ',notifications:'الرٹس',profile:'پروفائل',greeting:'السلام علیکم',findingAddress:'آپ کا پتہ تلاش ہو رہا ہے…',addressUnavailable:'پتہ دستیاب نہیں ہے',nearby:'قریبی مساجد',viewAll:'سب دیکھیں',showLess:'کم دکھائیں',within:'حد',nextJamaat:'اگلی جماعت',viewTimings:'اوقات دیکھیں',verified:'تصدیق شدہ اوقات',unverified:'تصدیق باقی ہے',unavailable:'اوقات دستیاب نہیں',details:'مسجد کی تفصیل',azaan:'اذان',jamaat:'جماعت',noFavorites:'ابھی کوئی پسندیدہ مسجد نہیں',noNearby:'اس حد میں مسجد نہیں ملی',settings:'ترتیبات',language:'زبان',radius:'تلاش کا دائرہ',reminders:'جماعت یاددہانی',demo:'ڈیمو ڈیٹا · حقیقی مسجد کی معلومات نہیں',updated:'آخری اپ ڈیٹ',source:'یاددہانی والی مسجد',noSource:'یاددہانی کے لیے کوئی قریبی مسجد دستیاب نہیں',favorite:'پسندیدہ میں شامل کریں',removeFavorite:'پسندیدہ سے ہٹائیں'}
+profileSubtitle:'اپنے اکاؤنٹ اور ایپ کی ترتیبات بدلیں',notificationHeading:'اطلاعات',appearance:'ظاہری شکل',journey:'سفر کی شناخت',journeyInfo:'سفر کی شناخت کے لیے ایپ بند ہونے یا استعمال میں نہ ہونے پر بھی آپ کا درست مقام لیا جاتا ہے۔ سفر کے دوران یاددہانی رک جاتی ہے۔ علاقہ بدلنے یا پہنچنے پر قریبی مساجد تلاش کرنے کے لیے مقام ہمارے سرور کو بھیجا جاتا ہے۔ آپ اسے پروفائل سے بند کر سکتے ہیں۔ بیٹری زیادہ استعمال ہو سکتی ہے۔',travelling:'سفر میں یاد دہانی رکی ہوئی ہے',dark:'ڈارک',light:'لائٹ','reminderOn':'ایپ میں آن','reminderOff':'ایپ میں آف','reminderPhoneStatus':'فون کی نوٹیفکیشن سیٹنگز','reminderPermission-checking':'جانچ جاری ہے…','reminderPermission-allowed':'اجازت ہے','reminderPermission-requestable':'اجازت درکار ہے','reminderPermission-blocked':'نوٹیفکیشن بند ہیں','reminderPermission-exact-alarm':'عام یاددہانی فعال ہے','reminderPermission-channel-blocked':'جماعت یاددہانی چینل بند ہے','reminderPermission-unavailable':'نوٹیفکیشن سیٹنگز کی جانچ نہیں ہو سکی','reminderAllow':'نوٹیفکیشن کی اجازت دیں','reminderOpenSettings':'نوٹیفکیشن سیٹنگز کھولیں','reminderOpenAlarms':'الارم اور یاددہانیاں کھولیں','reminderRetry':'دوبارہ جانچیں',home:'ہوم',favorites:'پسندیدہ',notifications:'الرٹس',profile:'پروفائل',greeting:'السلام علیکم',findingAddress:'آپ کا پتہ تلاش ہو رہا ہے…',addressUnavailable:'پتہ دستیاب نہیں ہے',nearby:'قریبی مساجد',viewAll:'سب دیکھیں',showLess:'کم دکھائیں',within:'حد',nextJamaat:'اگلی جماعت',viewTimings:'اوقات دیکھیں',verified:'تصدیق شدہ اوقات',unverified:'تصدیق باقی ہے',unavailable:'اوقات دستیاب نہیں',details:'مسجد کی تفصیل',azaan:'اذان',jamaat:'جماعت',noFavorites:'ابھی کوئی پسندیدہ مسجد نہیں',noNearby:'اس حد میں مسجد نہیں ملی',settings:'ترتیبات',language:'زبان',radius:'تلاش کا دائرہ',reminders:'جماعت یاددہانی',demo:'ڈیمو ڈیٹا · حقیقی مسجد کی معلومات نہیں',updated:'آخری اپ ڈیٹ',source:'یاددہانی والی مسجد',noSource:'یاددہانی کے لیے کوئی قریبی مسجد دستیاب نہیں',favorite:'پسندیدہ میں شامل کریں',removeFavorite:'پسندیدہ سے ہٹائیں'},
+  'en-translit': enTranslit,
+  ar,
+  mr,
+  gu,
+  ta,
+  bn,
+  ml,
+  mni,
+  as,
 };
 
 Object.assign(STRINGS.en, {
@@ -716,3 +734,7 @@ Object.assign(STRINGS.ur, {
   cityPrayerLocationMissing: 'روزانہ نماز کے اوقات دیکھنے کے لیے لوکیشن آن کریں۔',
   cityPrayerRetry: 'دوبارہ کوشش کریں',
 });
+
+export function translate(language: Language, key: string): string {
+  return STRINGS[language]?.[key] ?? STRINGS.en[key] ?? key;
+}

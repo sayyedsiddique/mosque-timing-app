@@ -1,11 +1,12 @@
 import { NativeModules } from 'react-native';
+import { getLocaleTag } from '../i18n/languages';
 import type { Language } from '../types';
 
 type LocationDetails = { address: string | null; city: string | null };
 type Lookup<T> = (
   latitude: number,
   longitude: number,
-  language: Language,
+  language: string,
 ) => Promise<T | null>;
 type ReverseGeocoder = {
   lookup: Lookup<string>;
@@ -17,11 +18,12 @@ export async function getLocationDetails(
   longitude: number,
   language: Language,
 ): Promise<LocationDetails> {
+  const locale = getLocaleTag(language);
   const geocoder: ReverseGeocoder | undefined = NativeModules.ReverseGeocoder;
   const details = geocoder?.lookupDetails
-    ? await geocoder.lookupDetails(latitude, longitude, language)
+    ? await geocoder.lookupDetails(latitude, longitude, locale)
     : {
-        address: await geocoder?.lookup(latitude, longitude, language),
+        address: await geocoder?.lookup(latitude, longitude, locale),
         city: null,
       };
   return {

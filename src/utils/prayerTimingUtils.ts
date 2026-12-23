@@ -1,3 +1,4 @@
+import { getLocaleTag } from '../i18n/languages';
 import type { Language } from '../types';
 import type {
   CityPrayerKey,
@@ -276,7 +277,7 @@ export function formatDisplayDate(dateStr: string, language: Language = 'en'): s
   const date = new Date(
     Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
   );
-  const locale = language === 'hi' ? 'hi-IN' : language === 'ur' ? 'ur-PK' : 'en-GB';
+  const locale = getLocaleTag(language);
   try {
     return new Intl.DateTimeFormat(locale, {
       timeZone: 'UTC',

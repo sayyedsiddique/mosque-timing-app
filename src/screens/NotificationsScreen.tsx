@@ -10,6 +10,7 @@ import {
 } from '../services/notificationInbox';
 import { DEFAULT_JAMAAT_ALARM_SETTINGS } from '../utils/jamaatSettings';
 import { useApp } from '../store/AppContext';
+import { getLocaleTag } from '../i18n/languages';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
 export function NotificationsScreen() {
@@ -60,12 +61,15 @@ export function NotificationsScreen() {
                 <View style={s.time}>
                   <Clock3 size={11} color={colors.muted} />
                   <Text style={s.note}>
-                    {new Date(n.timestamp).toLocaleString(settings.language, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
+                    {new Date(n.timestamp).toLocaleString(
+                      getLocaleTag(settings.language),
+                      {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      },
+                    )}
                   </Text>
                 </View>
               </View>

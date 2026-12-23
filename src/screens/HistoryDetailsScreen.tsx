@@ -15,6 +15,7 @@ import { Landmark, Maximize, X } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Card, SectionTitle } from '../components/ui';
 import { formatPrayerTime } from '../utils/nextJamaat';
+import { getLocaleTag } from '../i18n/languages';
 import { STRINGS } from '../i18n/translations';
 import type { RootStackParamList } from '../navigation/types';
 import { useApp } from '../store/AppContext';
@@ -36,7 +37,7 @@ export function HistoryDetailsScreen({ route }: Props) {
     setImageFailed(true);
     closePreview();
   };
-  const date = new Intl.DateTimeFormat(settings.language, {
+  const date = new Intl.DateTimeFormat(getLocaleTag(settings.language), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(new Date(contribution.updatedAt));

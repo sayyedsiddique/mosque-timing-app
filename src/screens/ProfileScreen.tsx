@@ -42,6 +42,8 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { useApp } from '../store/AppContext';
+import { LanguagePickerModal } from '../components/LanguagePickerModal';
+import { getLanguageMeta, isRtlLanguage } from '../i18n/languages';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
 import {
@@ -224,8 +226,9 @@ export function ProfileScreen() {
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
   const { user, status } = registration;
   const [loggingOut, setLoggingOut] = React.useState(false);
+  const [languageModalOpen, setLanguageModalOpen] = React.useState(false);
   const logoutBusy = React.useRef(false);
-  const isRtl = settings.language === 'ur' || I18nManager.isRTL;
+  const isRtl = isRtlLanguage(settings.language) || I18nManager.isRTL;
   const Chevron = isRtl ? ChevronLeft : ChevronRight;
   const headerTopPadding = Math.max(insets.top + 18, 32);
 
@@ -261,7 +264,9 @@ export function ProfileScreen() {
     <View style={s.screen}>
       <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
       <ScrollView
-        contentContainerStyle={settings.language === 'ur' ? s.rtl : s.ltr}
+        contentContainerStyle={
+          isRtlLanguage(settings.language) ? s.rtl : s.ltr
+        }
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
@@ -571,15 +576,36 @@ export function ProfileScreen() {
             </View>
           </Pressable>
 
-          <PreferenceOptionGroup
-            icon={Globe}
-            title={t('language')}
-            description={t('languageDesc')}
-            options={['en', 'hi', 'ur'] as const}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('language')}, ${getLanguageMeta(settings.language).label}`}
+            onPress={() => setLanguageModalOpen(true)}
+            style={({ pressed }) => [s.prefCard, pressed && s.pressed]}
+          >
+            <View style={s.permissionRow}>
+              <Tile icon={Globe} />
+              <View style={s.permissionText}>
+                <Text style={s.setting}>{t('language')}</Text>
+                <Text style={s.sub}>{t('languageDesc')}</Text>
+              </View>
+              <Text
+                numberOfLines={1}
+                style={[s.sub, { maxWidth: 128, textAlign: 'right' }]}
+              >
+                {getLanguageMeta(settings.language).nativeName}
+              </Text>
+              <Chevron size={18} color={colors.muted} />
+            </View>
+          </Pressable>
+
+          <LanguagePickerModal
+            visible={languageModalOpen}
             value={settings.language}
-            label={id => STRINGS[id].nativeLanguage}
-            onChange={updateLanguage}
-            groupKey="lang"
+            onConfirm={nextLanguage => {
+              updateLanguage(nextLanguage);
+              setLanguageModalOpen(false);
+            }}
+            onCancel={() => setLanguageModalOpen(false)}
           />
 
           <PreferenceOptionGroup
