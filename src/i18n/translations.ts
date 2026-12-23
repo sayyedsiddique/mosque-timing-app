@@ -287,9 +287,13 @@ Object.assign(STRINGS.en, {
   editTimingsOption: 'Edit Existing Timings',
   editTimingsHint: 'Update any time (e.g. 5:15 AM or 13:30) and save.',
   cancel: 'Cancel',
-  sawaabeJariyaTitle: 'Sawaabe Jariya',
+  sawaabeJariyaTitle: 'Help others for namaz and earn countless sawab.',
   sawaabeJariyaMessage:
     'Help others pray on time — updating accurate timings is a Sawaabe Jariya (ongoing charity).',
+  lastUpdated: 'Last Updated',
+  outdatedTimingsTitle: 'Timings may be outdated',
+  outdatedTimingsMessage:
+    'These timings may be outdated. If you are near this masjid, upload a photo of its clock so thousands can pray Jamaat on time.',
   stateEmptyTitle: 'No Mosques Found',
   stateEmptyDesc:
     "We couldn't find any mosques in this area. Try increasing your search radius or changing your location.",
@@ -444,9 +448,13 @@ Object.assign(STRINGS.hi, {
   editTimingsOption: 'मौजूदा समय बदलें',
   editTimingsHint: 'कोई भी समय बदलें (जैसे 5:15 AM या 13:30) और सहेजें।',
   cancel: 'रद्द करें',
-  sawaabeJariyaTitle: 'सवाब-ए-जारिया',
+  sawaabeJariyaTitle: 'दूसरों की नमाज़ में मदद करें और बेशुमार सवाब कमाएँ।',
   sawaabeJariyaMessage:
     'दूसरों को वक़्त पर नमाज़ पढ़ने में मदद करें — सही समय अपडेट करना सवाब-ए-जारिया है।',
+  lastUpdated: 'अंतिम अपडेट',
+  outdatedTimingsTitle: 'ये समय पुराने हो सकते हैं',
+  outdatedTimingsMessage:
+    'ये समय पुराने हो सकते हैं। अगर आप इस मस्जिद के पास हैं, तो इसकी घड़ी की फ़ोटो अपलोड करें ताकि हज़ारों लोग समय पर जमाअत के साथ नमाज़ पढ़ सकें।',
   stateEmptyTitle: 'कोई मस्जिद नहीं मिली',
   stateEmptyDesc:
     'इस इलाके में कोई मस्जिद नहीं मिली। खोज का दायरा बढ़ाने या अपनी लोकेशन बदलने की कोशिश करें।',
@@ -600,9 +608,13 @@ Object.assign(STRINGS.ur, {
   editTimingsOption: 'موجودہ اوقات میں ترمیم کریں',
   editTimingsHint: 'کوئی بھی وقت تبدیل کریں (مثلاً 5:15 AM یا 13:30) اور محفوظ کریں۔',
   cancel: 'منسوخ کریں',
-  sawaabeJariyaTitle: 'ثوابِ جاریہ',
+  sawaabeJariyaTitle: 'دوسروں کی نماز میں مدد کریں اور بے شمار ثواب کمائیں۔',
   sawaabeJariyaMessage:
     'دوسروں کو وقت پر نماز پڑھنے میں مدد دیں — درست اوقات اپ ڈیٹ کرنا ثوابِ جاریہ ہے۔',
+  lastUpdated: 'آخری اپ ڈیٹ',
+  outdatedTimingsTitle: 'یہ اوقات پرانے ہو سکتے ہیں',
+  outdatedTimingsMessage:
+    'یہ اوقات پرانے ہو سکتے ہیں۔ اگر آپ اس مسجد کے قریب ہیں، تو اس کی گھڑی کی تصویر اپ لوڈ کریں تاکہ ہزاروں لوگ وقت پر جماعت کے ساتھ نماز پڑھ سکیں۔',
   stateEmptyTitle: 'کوئی مسجد نہیں ملی',
   stateEmptyDesc:
     'اس علاقے میں کوئی مسجد نہیں ملی۔ تلاش کا دائرہ بڑھانے یا اپنا مقام تبدیل کرنے کی کوشش کریں۔',

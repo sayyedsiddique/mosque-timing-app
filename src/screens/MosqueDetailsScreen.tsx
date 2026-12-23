@@ -27,6 +27,7 @@ import {
   CalendarDays,
   Share2,
   Pencil,
+  AlertTriangle,
   X,
 } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -55,6 +56,7 @@ import { STRINGS } from '../i18n/translations';
 import { useJamaatClock } from '../hooks/useJamaatClock';
 import {
   formatPrayerTime,
+  localTime,
   nextJamaat,
   prayerMinutes,
 } from '../utils/nextJamaat';
@@ -73,6 +75,53 @@ import { openGoogleMapsDirections } from '../utils/openGoogleMapsDirections';
 import { validCoordinates } from '../api/routeApis/drivingRoute';
 
 const ERROR_ILLUSTRATION = require('../assets/images/states/error_warning.png');
+const OUTDATED_TIMINGS_DAYS = 10;
+const MS_PER_DAY = 86_400_000;
+
+function parseEffectiveDate(effectiveFrom?: string) {
+  const match = effectiveFrom?.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const utcDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    utcDate.getUTCFullYear() !== year ||
+    utcDate.getUTCMonth() !== month - 1 ||
+    utcDate.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day, utcDate };
+}
+
+function formatEffectiveDate(effectiveFrom?: string): string | null {
+  const parsed = parseEffectiveDate(effectiveFrom);
+  if (!parsed) return null;
+  const dd = String(parsed.day).padStart(2, '0');
+  const mm = String(parsed.month).padStart(2, '0');
+  const yy = String(parsed.year).slice(-2);
+  return `${dd}-${mm}-${yy}`;
+}
+
+function isEffectiveDateOutdated(
+  effectiveFrom: string | undefined,
+  now: Date,
+  timezone?: string,
+): boolean {
+  const parsed = parseEffectiveDate(effectiveFrom);
+  if (!parsed) return false;
+  let todayUtc: Date;
+  try {
+    todayUtc = localTime(now, timezone).date;
+  } catch {
+    todayUtc = localTime(now).date;
+  }
+  const diffDays = Math.floor(
+    (todayUtc.getTime() - parsed.utcDate.getTime()) / MS_PER_DAY,
+  );
+  return diffDays >= OUTDATED_TIMINGS_DAYS;
+}
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route, navigation }: Props) {
@@ -123,7 +172,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const operationInProgress = useRef(false);
   const latestRefresh = useRef(refresh);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
-
+  console.log('mosque ', mosque);
   const now = useJamaatClock();
   const [failedPhoto, setFailedPhoto] = useState<string>();
   const fav = !!mosque && favorites.includes(mosque.placeId);
@@ -288,7 +337,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   };
 
   const startEditingTimings = () => {
-    if (!mosque || operationInProgress.current || saveInProgress.current) return;
+    if (!mosque || operationInProgress.current || saveInProgress.current)
+      return;
     const rows: ExtractedPrayerTiming[] = PRAYERS.map(({ name }) => {
       const existing = mosque.prayerTimings.find(item => item.prayer === name);
       return {
@@ -414,6 +464,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           ? {
               ...current,
               timingAvailable: true,
+              effectiveFrom: payload.effectiveFrom,
               lastUpdated: payload.effectiveFrom,
               prayerTimings: updatedTimings,
             }
@@ -584,6 +635,10 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     );
   const photo = mosque.photoUrl?.trim() || mosque.imageUrl?.trim();
   const hasTimes = mosque.timingAvailable && mosque.prayerTimings.length > 0;
+  const formattedLastUpdated = formatEffectiveDate(mosque.effectiveFrom);
+  const isOutdatedTimings =
+    hasTimes &&
+    isEffectiveDateOutdated(mosque.effectiveFrom, now, mosque.timezone);
   const next = nextJamaat(mosque, now);
   const highlighted = mosque.prayerTimings.findIndex(
     row =>
@@ -595,7 +650,14 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       <View style={s.titleRow}>
         <View style={s.titleMain}>
           <CalendarDays size={23} color={colors.warning} />
-          <Text style={s.title}>{t('prayerTimings')}</Text>
+          <View style={s.titleTextWrap}>
+            <Text style={s.title}>{t('prayerTimings')}</Text>
+            {formattedLastUpdated ? (
+              <Text style={s.lastUpdated}>
+                {t('lastUpdated')}: {formattedLastUpdated}
+              </Text>
+            ) : null}
+          </View>
         </View>
         {interactive &&
           hasTimes &&
@@ -705,239 +767,285 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={s.content}
         >
-        {isOffline && (
-          <OfflineState variant="banner" onRetry={handleRetryDetails} />
-        )}
-        <View style={s.photo}>
-          <Image
-            accessibilityLabel={mosque.name}
-            resizeMode="cover"
-            style={s.photoImage}
-            source={
-              photo && photo !== failedPhoto
-                ? { uri: photo }
-                : require('../assets/mosque-default.png')
-            }
-            onError={() => setFailedPhoto(photo)}
-          />
-        </View>
-        <View style={s.identity}>
-          <View style={s.info}>
-            <Text accessibilityRole="header" style={s.name}>
-              {mosque.name}
-            </Text>
-            <View style={s.location}>
-              <MapPin size={16} color={colors.primary} />
-              <Text style={s.address}>{mosque.address}</Text>
-            </View>
-          </View>
-          <Text style={s.distance}>{mosque.distanceKm.toFixed(1)} km</Text>
-        </View>
-        <View style={s.actions}>
-          <Pressable
-            accessibilityRole="button"
-            style={[s.action, s.green, s.directions]}
-            onPress={() => showDirections(mosque)}
-          >
-            <Navigation size={18} color="white" />
-            <Text style={s.white}>{t('directions')}</Text>
-          </Pressable>
-          {hasTimes && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('timingsShareWhatsApp')}
-              style={[s.action, s.share]}
-              disabled={isSharing}
-              onPress={sharePrayerTimings}
-            >
-              {isSharing ? (
-                <ActivityIndicator color={colors.text} />
-              ) : (
-                <Share2 size={18} color={colors.text} />
-              )}
-              <Text style={s.actionText}>{t('share')}</Text>
-            </Pressable>
+          {isOffline && (
+            <OfflineState variant="banner" onRetry={handleRetryDetails} />
           )}
-        </View>
-        {renderTable(true)}
-        {!imageUri ? (
-          <>
-            <View style={s.sawaabCard}>
-              <View style={s.sawaabHeader}>
-                <Heart
-                  size={15}
-                  color={colors.primary}
-                  fill={colors.softGreen}
-                />
-                <Text style={s.sawaabTitle}>{t('sawaabeJariyaTitle')}</Text>
+          <View style={s.photo}>
+            <Image
+              accessibilityLabel={mosque.name}
+              resizeMode="cover"
+              style={s.photoImage}
+              source={
+                photo && photo !== failedPhoto
+                  ? { uri: photo }
+                  : require('../assets/mosque-default.png')
+              }
+              onError={() => setFailedPhoto(photo)}
+            />
+          </View>
+          <View style={s.identity}>
+            <View style={s.info}>
+              <Text accessibilityRole="header" style={s.name}>
+                {mosque.name}
+              </Text>
+              <View style={s.location}>
+                <MapPin size={16} color={colors.primary} />
+                <Text style={s.address}>{mosque.address}</Text>
               </View>
-              <Text style={s.sawaabText}>{t('sawaabeJariyaMessage')}</Text>
             </View>
+            <Text style={s.distance}>{mosque.distanceKm.toFixed(1)} km</Text>
+          </View>
+          <View style={s.actions}>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: isOcrLoading }}
-              disabled={isOcrLoading}
-              onPress={showImageOptions}
-              style={[s.action, s.green, s.update]}
+              style={[s.action, s.green, s.directions]}
+              onPress={() => showDirections(mosque)}
             >
-              <Camera size={22} color="white" />
-              <Text style={s.updateText}>{t('updatePrayerTimings')}</Text>
+              <Navigation size={18} color="white" />
+              <Text style={s.white}>{t('directions')}</Text>
             </Pressable>
-          </>
-        ) : (
-          <View style={s.imagePreview}>
-            <Image
-              source={{ uri: imageUri }}
-              style={s.previewImage}
-              resizeMode="contain"
-            />
-            <Pressable
-              disabled={isOcrLoading}
-              accessibilityState={{ disabled: isOcrLoading }}
-              style={s.removeBtn}
-              onPress={removeImage}
+            {hasTimes && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('timingsShareWhatsApp')}
+                style={[s.action, s.share]}
+                disabled={isSharing}
+                onPress={sharePrayerTimings}
+              >
+                {isSharing ? (
+                  <ActivityIndicator color={colors.text} />
+                ) : (
+                  <Share2 size={18} color={colors.text} />
+                )}
+                <Text style={s.actionText}>{t('share')}</Text>
+              </Pressable>
+            )}
+          </View>
+          {isOutdatedTimings && (
+            <View testID="outdated-timings-card" style={s.outdatedCard}>
+              <View style={s.outdatedIconWrap}>
+                <AlertTriangle size={18} color={colors.warning} />
+              </View>
+              <View style={s.outdatedBody}>
+                <Text style={s.outdatedTitle}>{t('outdatedTimingsTitle')}</Text>
+                <Text style={s.outdatedText}>
+                  {t('outdatedTimingsMessage')}
+                </Text>
+              </View>
+            </View>
+          )}
+          {hasTimes && renderTable(true)}
+          {!imageUri ? (
+            <>
+              {hasTimes ? (
+                <View style={s.sawaabCard}>
+                  <View style={s.sawaabHeader}>
+                    <Heart
+                      size={15}
+                      color={colors.primary}
+                      fill={colors.softGreen}
+                    />
+                    <Text style={s.sawaabTitle}>{t('sawaabeJariyaTitle')}</Text>
+                  </View>
+                  <Text style={s.sawaabText}>{t('sawaabeJariyaMessage')}</Text>
+                </View>
+              ) : (
+                <View style={s.sawaabHeroCard}>
+                  <View style={s.sawaabHeroHalo}>
+                    <View style={s.sawaabHeroIcon}>
+                      <Heart
+                        size={26}
+                        color={colors.primary}
+                        fill={
+                          colors.background === '#09090B'
+                            ? '#17664D'
+                            : '#D5EAD9'
+                        }
+                      />
+                    </View>
+                  </View>
+                  <View style={s.sawaabStatusPill}>
+                    <CalendarDays size={13} color={colors.warning} />
+                    <Text style={s.sawaabStatusText}>{t('unavailable')}</Text>
+                  </View>
+                  <Text style={s.sawaabHeroTitle}>
+                    {t('sawaabeJariyaTitle')}
+                  </Text>
+                  <View style={s.sawaabHeroRule} />
+                  <Text style={s.sawaabHeroText}>
+                    {t('sawaabeJariyaMessage')}
+                  </Text>
+                </View>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isOcrLoading }}
+                disabled={isOcrLoading}
+                onPress={showImageOptions}
+                style={[s.action, s.green, s.update]}
+              >
+                <Camera size={22} color="white" />
+                <Text style={s.updateText}>{t('updatePrayerTimings')}</Text>
+              </Pressable>
+            </>
+          ) : (
+            <View style={s.imagePreview}>
+              <Image
+                source={{ uri: imageUri }}
+                style={s.previewImage}
+                resizeMode="contain"
+              />
+              <Pressable
+                disabled={isOcrLoading}
+                accessibilityState={{ disabled: isOcrLoading }}
+                style={s.removeBtn}
+                onPress={removeImage}
+              >
+                <X size={16} color={colors.warning} />
+                <Text style={s.removeBtnText}>Remove image</Text>
+              </Pressable>
+              <Pressable
+                disabled={isOcrLoading}
+                accessibilityState={{ disabled: isOcrLoading }}
+                style={s.changeBtn}
+                onPress={showImageOptions}
+              >
+                <Upload size={14} color={colors.primary} />
+                <Text style={s.changeBtnText}>Change image</Text>
+              </Pressable>
+            </View>
+          )}
+          {ocrError ? <Text style={s.ocrError}>{ocrError}</Text> : null}
+          {extractedTimings.length > 0 && !isOcrLoading ? (
+            <>
+              <Text style={s.heading}>Review extracted timings</Text>
+              <Text style={s.ocrDescription}>
+                Check and correct the detected values before saving.
+              </Text>
+              <Card style={{ padding: 0, overflow: 'hidden' }}>
+                <View style={s.tableHead}>
+                  <Text style={s.head}>Prayer</Text>
+                  <Text style={s.head}>{t('azaan')}</Text>
+                  <Text style={s.head}>{t('jamaat')}</Text>
+                </View>
+                {extractedTimings.map(row => (
+                  <View key={row.prayer} style={s.editRow}>
+                    <Text style={s.prayer}>
+                      {PRAYERS.find(p => p.name === row.prayer)?.label}
+                    </Text>
+                    <TextInput
+                      style={s.timeInput}
+                      value={row.azaan}
+                      placeholder="Azaan"
+                      placeholderTextColor={colors.muted}
+                      onChangeText={v =>
+                        updateExtracted(row.prayer, 'azaan', v)
+                      }
+                    />
+                    <TextInput
+                      style={s.timeInput}
+                      value={row.jamaat}
+                      placeholder="Jamaat"
+                      placeholderTextColor={colors.muted}
+                      onChangeText={v =>
+                        updateExtracted(row.prayer, 'jamaat', v)
+                      }
+                    />
+                  </View>
+                ))}
+              </Card>
+              <Button
+                title={t(
+                  isSaving
+                    ? 'timingsSaving'
+                    : registration.status === 'checking'
+                    ? 'profileChecking'
+                    : 'timingsSave',
+                )}
+                disabled={
+                  isSaving ||
+                  registration.status === 'checking' ||
+                  Boolean(pendingTimings)
+                }
+                onPress={() => saveTimings('ocr')}
+              />
+            </>
+          ) : null}
+        </ScrollView>
+        {hasTimes && (
+          <View
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={s.offscreen}
+          >
+            <View
+              testID="prayer-timings-image"
+              ref={prayerCard}
+              collapsable={false}
+              style={s.capture}
             >
-              <X size={16} color={colors.warning} />
-              <Text style={s.removeBtnText}>Remove image</Text>
-            </Pressable>
-            <Pressable
-              disabled={isOcrLoading}
-              accessibilityState={{ disabled: isOcrLoading }}
-              style={s.changeBtn}
-              onPress={showImageOptions}
-            >
-              <Upload size={14} color={colors.primary} />
-              <Text style={s.changeBtnText}>Change image</Text>
-            </Pressable>
+              <Text style={s.captureTitle}>{mosque.name}</Text>
+              {renderTable(false)}
+            </View>
           </View>
         )}
-        {ocrError ? <Text style={s.ocrError}>{ocrError}</Text> : null}
-        {extractedTimings.length > 0 && !isOcrLoading ? (
-          <>
-            <Text style={s.heading}>Review extracted timings</Text>
-            <Text style={s.ocrDescription}>
-              Check and correct the detected values before saving.
-            </Text>
-            <Card style={{ padding: 0, overflow: 'hidden' }}>
-              <View style={s.tableHead}>
-                <Text style={s.head}>Prayer</Text>
-                <Text style={s.head}>{t('azaan')}</Text>
-                <Text style={s.head}>{t('jamaat')}</Text>
-              </View>
-              {extractedTimings.map(row => (
-                <View key={row.prayer} style={s.editRow}>
-                  <Text style={s.prayer}>
-                    {PRAYERS.find(p => p.name === row.prayer)?.label}
-                  </Text>
-                  <TextInput
-                    style={s.timeInput}
-                    value={row.azaan}
-                    placeholder="Azaan"
-                    placeholderTextColor={colors.muted}
-                    onChangeText={v => updateExtracted(row.prayer, 'azaan', v)}
-                  />
-                  <TextInput
-                    style={s.timeInput}
-                    value={row.jamaat}
-                    placeholder="Jamaat"
-                    placeholderTextColor={colors.muted}
-                    onChangeText={v => updateExtracted(row.prayer, 'jamaat', v)}
+        {pendingTimings && (
+          <UserRegistrationModal
+            language={settings.language}
+            onCancel={() => setPendingTimings(null)}
+            onSubmit={registerAndSave}
+          />
+        )}
+        <SuccessModal
+          visible={successModal.visible}
+          requiresReview={successModal.requiresReview}
+          onDone={handleSuccessDone}
+        />
+        <Modal
+          visible={noTimingsModalVisible && !isOcrLoading}
+          transparent
+          animationType={reduceMotion ? 'none' : 'fade'}
+          statusBarTranslucent
+          onRequestClose={() => setNoTimingsModalVisible(false)}
+        >
+          <SafeAreaView style={s.modalBackdrop}>
+            <View
+              testID="ocr-no-timings-modal"
+              accessibilityViewIsModal
+              accessibilityRole="alert"
+              accessibilityLabel={`${t('ocrNoTimingsTitle')}. ${t(
+                'ocrNoTimingsDesc',
+              )}`}
+              style={s.modalCard}
+            >
+              <View style={s.modalIllustrationHalo}>
+                <View style={s.modalIllustrationFrame}>
+                  <Image
+                    source={ERROR_ILLUSTRATION}
+                    style={s.modalIllustrationImage}
+                    resizeMode="cover"
+                    accessibilityIgnoresInvertColors
                   />
                 </View>
-              ))}
-            </Card>
-            <Button
-              title={t(
-                isSaving
-                  ? 'timingsSaving'
-                  : registration.status === 'checking'
-                  ? 'profileChecking'
-                  : 'timingsSave',
-              )}
-              disabled={
-                isSaving ||
-                registration.status === 'checking' ||
-                Boolean(pendingTimings)
-              }
-              onPress={() => saveTimings('ocr')}
-            />
-          </>
-        ) : null}
-      </ScrollView>
-      {hasTimes && (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={s.offscreen}
-        >
-          <View
-            testID="prayer-timings-image"
-            ref={prayerCard}
-            collapsable={false}
-            style={s.capture}
-          >
-            <Text style={s.captureTitle}>{mosque.name}</Text>
-            {renderTable(false)}
-          </View>
-        </View>
-      )}
-      {pendingTimings && (
-        <UserRegistrationModal
-          language={settings.language}
-          onCancel={() => setPendingTimings(null)}
-          onSubmit={registerAndSave}
-        />
-      )}
-      <SuccessModal
-        visible={successModal.visible}
-        requiresReview={successModal.requiresReview}
-        onDone={handleSuccessDone}
-      />
-      <Modal
-        visible={noTimingsModalVisible && !isOcrLoading}
-        transparent
-        animationType={reduceMotion ? 'none' : 'fade'}
-        statusBarTranslucent
-        onRequestClose={() => setNoTimingsModalVisible(false)}
-      >
-        <SafeAreaView style={s.modalBackdrop}>
-          <View
-            testID="ocr-no-timings-modal"
-            accessibilityViewIsModal
-            accessibilityRole="alert"
-            accessibilityLabel={`${t('ocrNoTimingsTitle')}. ${t(
-              'ocrNoTimingsDesc',
-            )}`}
-            style={s.modalCard}
-          >
-            <View style={s.modalIllustrationHalo}>
-              <View style={s.modalIllustrationFrame}>
-                <Image
-                  source={ERROR_ILLUSTRATION}
-                  style={s.modalIllustrationImage}
-                  resizeMode="cover"
-                  accessibilityIgnoresInvertColors
-                />
               </View>
+              <View style={s.modalAccentRule} />
+              <Text style={s.modalTitle}>{t('ocrNoTimingsTitle')}</Text>
+              <Text style={s.modalDescription}>{t('ocrNoTimingsDesc')}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('ocrNoTimingsAction')}
+                onPress={() => setNoTimingsModalVisible(false)}
+                style={({ pressed }) => [
+                  s.modalButton,
+                  pressed && s.modalButtonPressed,
+                ]}
+              >
+                <Text style={s.modalButtonText}>{t('ocrNoTimingsAction')}</Text>
+              </Pressable>
             </View>
-            <View style={s.modalAccentRule} />
-            <Text style={s.modalTitle}>{t('ocrNoTimingsTitle')}</Text>
-            <Text style={s.modalDescription}>{t('ocrNoTimingsDesc')}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('ocrNoTimingsAction')}
-              onPress={() => setNoTimingsModalVisible(false)}
-              style={({ pressed }) => [
-                s.modalButton,
-                pressed && s.modalButtonPressed,
-              ]}
-            >
-              <Text style={s.modalButtonText}>{t('ocrNoTimingsAction')}</Text>
-            </Pressable>
-          </View>
-        </SafeAreaView>
-      </Modal>
+          </SafeAreaView>
+        </Modal>
       </Screen>
       {isOcrLoading ? (
         <LoadingState
@@ -1021,25 +1129,106 @@ const createStyles = (colors: Palette) =>
       backgroundColor:
         colors.background === '#09090B' ? colors.softGreen : '#FCF8EE',
       borderWidth: 1,
-      borderColor:
-        colors.background === '#09090B' ? colors.border : '#DEC687',
+      borderColor: colors.background === '#09090B' ? colors.border : '#DEC687',
       alignItems: 'center',
       gap: 4,
     },
     sawaabHeader: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
       gap: 6,
+      maxWidth: '100%',
     },
     sawaabTitle: {
       color: colors.primary,
       fontSize: 13,
       fontWeight: '700',
+      flexShrink: 1,
+      textAlign: 'center',
     },
     sawaabText: {
       color: colors.muted,
       fontSize: 12.5,
       lineHeight: 18,
+      textAlign: 'center',
+    },
+    sawaabHeroCard: {
+      marginTop: 2,
+      marginBottom: 16,
+      paddingHorizontal: 22,
+      paddingTop: 26,
+      paddingBottom: 24,
+      borderRadius: 22,
+      backgroundColor:
+        colors.background === '#09090B' ? colors.softGreen : '#FCF8EE',
+      borderWidth: 1,
+      borderColor:
+        colors.background === '#09090B' ? colors.greenBorder : '#DEC687',
+      experimental_backgroundImage:
+        colors.background === '#09090B'
+          ? 'linear-gradient(160deg, #10372A 0%, #0b241b 55%, #0d1613 100%)'
+          : 'linear-gradient(160deg, #F2F8F3 0%, #FCF8EE 65%, #F8F0DC 100%)',
+      alignItems: 'center',
+    },
+    sawaabHeroHalo: {
+      padding: 6,
+      borderRadius: RADIUS.pill,
+      backgroundColor:
+        colors.background === '#09090B'
+          ? 'rgba(53, 246, 189, 0.08)'
+          : 'rgba(11, 99, 64, 0.06)',
+      borderWidth: 1,
+      borderColor:
+        colors.background === '#09090B'
+          ? 'rgba(53, 246, 189, 0.22)'
+          : 'rgba(11, 99, 64, 0.16)',
+      marginBottom: 14,
+    },
+    sawaabHeroIcon: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: colors.background === '#09090B' ? '#0d2b21' : '#E7F3EB',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    sawaabStatusPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: RADIUS.pill,
+      backgroundColor: colors.softWarning,
+      borderWidth: 1,
+      borderColor: colors.warningBorder,
+      marginBottom: 14,
+    },
+    sawaabStatusText: {
+      color: colors.warning,
+      fontSize: 11.5,
+      fontWeight: '700',
+    },
+    sawaabHeroTitle: {
+      color: colors.primary,
+      fontSize: 18,
+      lineHeight: 25,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    sawaabHeroRule: {
+      width: 38,
+      height: 2,
+      borderRadius: RADIUS.pill,
+      backgroundColor: colors.warning,
+      opacity: colors.background === '#09090B' ? 0.8 : 0.65,
+      marginVertical: 12,
+    },
+    sawaabHeroText: {
+      color: colors.muted,
+      fontSize: 14,
+      lineHeight: 21,
       textAlign: 'center',
     },
     panel: {
@@ -1064,7 +1253,54 @@ const createStyles = (colors: Palette) =>
       alignItems: 'center',
       flex: 1,
     },
+    titleTextWrap: {
+      flex: 1,
+      gap: 2,
+    },
     title: { fontSize: 18, fontWeight: '600', color: colors.text },
+    lastUpdated: {
+      fontSize: 12,
+      fontWeight: '500',
+      color: colors.muted,
+    },
+    outdatedCard: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
+      marginBottom: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 13,
+      borderRadius: 16,
+      backgroundColor: colors.softWarning,
+      borderWidth: 1,
+      borderColor: colors.warningBorder,
+    },
+    outdatedIconWrap: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor:
+        colors.background === '#09090B'
+          ? 'rgba(255, 211, 78, 0.14)'
+          : 'rgba(154, 104, 13, 0.12)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginTop: 1,
+    },
+    outdatedBody: {
+      flex: 1,
+      gap: 3,
+    },
+    outdatedTitle: {
+      color: colors.warning,
+      fontSize: 13.5,
+      fontWeight: '700',
+    },
+    outdatedText: {
+      color: colors.warningText,
+      fontSize: 12.5,
+      lineHeight: 18,
+    },
     editChip: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, TextInput } from 'react-native';
+import { Alert, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import apiInstance from '../src/api/apiInstance';
 import { updateMosquePrayerTimingsApi } from '../src/api/mosqueApis/mosqueApis';
@@ -102,7 +102,7 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
-test('shows Edit on the table, hides it in the share card, and shows Sawaabe Jariya', async () => {
+test('shows Edit on the table, hides it in the share card, and shows sawab message', async () => {
   await mount();
   expect(pressableWithLabel('Edit')).toBeTruthy();
 
@@ -111,7 +111,9 @@ test('shows Edit on the table, hides it in the share card, and shows Sawaabe Jar
     0,
   );
   expect(
-    renderer.root.findAllByProps({ children: 'Sawaabe Jariya' }).length,
+    renderer.root.findAllByProps({
+      children: 'Help others for namaz and earn countless sawab.',
+    }).length,
   ).toBeGreaterThan(0);
   expect(
     renderer.root.findAllByProps({
@@ -119,6 +121,98 @@ test('shows Edit on the table, hides it in the share card, and shows Sawaabe Jar
         'Help others pray on time — updating accurate timings is a Sawaabe Jariya (ongoing charity).',
     }).length,
   ).toBeGreaterThan(0);
+});
+
+test('replaces the empty timings table with the featured message when timings are unavailable', async () => {
+  await mount({
+    ...mosque,
+    timingAvailable: false,
+    prayerTimings: [],
+  });
+
+  expect(
+    renderer.root.findAllByProps({ children: 'Prayer Timings' }),
+  ).toHaveLength(0);
+  expect(
+    renderer.root
+      .findAllByType(Text)
+      .filter(
+        node =>
+          node.props.children ===
+          'Help others for namaz and earn countless sawab.',
+      ),
+  ).toHaveLength(1);
+  expect(
+    renderer.root
+      .findAllByType(Text)
+      .filter(
+        node =>
+          node.props.children ===
+          'Help others pray on time — updating accurate timings is a Sawaabe Jariya (ongoing charity).',
+      ),
+  ).toHaveLength(1);
+  expect(
+    renderer.root
+      .findAllByType(Text)
+      .filter(node => node.props.children === 'Timings unavailable'),
+  ).toHaveLength(1);
+  expect(
+    renderer.root
+      .findAllByType(Text)
+      .filter(node => node.props.children === 'Update Prayer Timings'),
+  ).toHaveLength(1);
+});
+
+test('displays formatted Last Updated date and hides outdated banner when under 10 days old', async () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-23T06:00:00Z'));
+  try {
+    await mount({
+      ...mosque,
+      timezone: 'UTC',
+      effectiveFrom: '2026-12-14',
+    });
+
+    const lastUpdatedTexts = renderer.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .filter(
+        children =>
+          Array.isArray(children) &&
+          children.join('') === 'Last Updated: 14-12-26',
+      );
+    expect(lastUpdatedTexts.length).toBeGreaterThan(0);
+    expect(
+      renderer.root.findAllByProps({ testID: 'outdated-timings-card' }),
+    ).toHaveLength(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('shows outdated timings banner when effectiveFrom is 10 or more days old', async () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-23T06:00:00Z'));
+  try {
+    await mount({
+      ...mosque,
+      timezone: 'UTC',
+      effectiveFrom: '2026-12-13',
+    });
+
+    expect(
+      renderer.root.findAllByProps({ testID: 'outdated-timings-card' }).length,
+    ).toBeGreaterThan(0);
+    const lastUpdatedTexts = renderer.root
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .filter(
+        children =>
+          Array.isArray(children) &&
+          children.join('') === 'Last Updated: 13-12-26',
+      );
+    expect(lastUpdatedTexts.length).toBeGreaterThan(0);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('edits existing prayer timings inline and saves with USER source', async () => {
