@@ -1,3 +1,4 @@
+import { currentTimingKey } from '../src/utils/prayerTimingUtils';
 import React from 'react';
 import { Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
@@ -321,4 +322,12 @@ test('refreshes cache lookup when calculation method or school changes', async (
   expect(allTexts(renderer)).toContain('3:31');
 
   await act(async () => renderer.unmount());
+});
+
+it('moves the highlight at the city-local timing and ignores stale days', () => {
+  const record = { ...todayRecord, date: '2026-12-21', timezone: 'Asia/Kolkata' };
+  const keyAt = (utc: string) => currentTimingKey(record, new Date(utc));
+  expect(keyAt('2026-12-21T10:31Z')).toBe('zawal');
+  expect(keyAt('2026-12-21T10:32Z')).toBe('asr');
+  expect(keyAt('2026-12-21T19:00Z')).toBeUndefined();
 });

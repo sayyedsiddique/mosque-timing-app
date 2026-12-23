@@ -10,10 +10,11 @@ import { useApp } from '../../store/AppContext';
 import { STRINGS } from '../../i18n/translations';
 import { useAppTheme, type Palette } from '../../theme';
 import { PrayerTimingError } from './PrayerTimingError';
-import { PrayerTimingGrid } from './PrayerTimingGrid';
+import { PrayerTimingGrid, type PrayerTimingGridProps } from './PrayerTimingGrid';
 import { PrayerTimingSkeleton } from './PrayerTimingSkeleton';
 
 export type CityPrayerTimingsProps = UseCityPrayerTimingsOptions & {
+  activeKey?: PrayerTimingGridProps['activeKey'];
   testID?: string;
   /** Optional pre-loaded hook state to share with HomeScreen without duplicate fetches. */
   timingsState?: UseCityPrayerTimingsResult;
@@ -25,7 +26,7 @@ export function CityPrayerTimings({
 }: CityPrayerTimingsProps) {
   if (timingsState) {
     return (
-      <CityPrayerTimingsContent state={timingsState} testID={props.testID} />
+      <CityPrayerTimingsContent state={timingsState} {...props} />
     );
   }
   return <CityPrayerTimingsLoader {...props} />;
@@ -35,6 +36,7 @@ function CityPrayerTimingsLoader({
   coordinates,
   cityName,
   locationLabel,
+  activeKey,
   calculationConfig,
   testID,
 }: Omit<CityPrayerTimingsProps, 'timingsState'>) {
@@ -44,14 +46,16 @@ function CityPrayerTimingsLoader({
     locationLabel,
     calculationConfig,
   });
-  return <CityPrayerTimingsContent state={state} testID={testID} />;
+  return <CityPrayerTimingsContent state={state} activeKey={activeKey} testID={testID} />;
 }
 
 function CityPrayerTimingsContent({
   state,
+  activeKey,
   testID,
 }: {
   state: UseCityPrayerTimingsResult;
+  activeKey?: PrayerTimingGridProps['activeKey'];
   testID?: string;
 }) {
   const { colors, mode } = useAppTheme();
@@ -132,7 +136,7 @@ function CityPrayerTimingsContent({
       {status === 'loading' ? (
         <PrayerTimingSkeleton />
       ) : status === 'success' && record ? (
-        <PrayerTimingGrid items={items} />
+        <PrayerTimingGrid items={items} activeKey={activeKey} />
       ) : locationUnavailable ? (
         <PrayerTimingError
           variant="location"

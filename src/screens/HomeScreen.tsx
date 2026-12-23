@@ -3,6 +3,7 @@ import { CityPrayerTimings } from '../components/prayerTimings';
 import { useCityPrayerTimings } from '../hooks/useCityPrayerTimings';
 import { useJamaatClock } from '../hooks/useJamaatClock';
 import { useSmartUpcomingJamaat } from '../hooks/useSmartUpcomingJamaat';
+import { currentTimingKey } from '../utils/prayerTimingUtils';
 import { toPrayerPeriodMap } from '../utils/smartUpcomingJamaat';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -417,6 +418,7 @@ export function HomeScreen({ navigation }: Props) {
                 cityName={location?.city}
                 locationLabel={location?.address}
                 timingsState={cityTimings}
+                activeKey={currentTimingKey(cityTimings.record, clockNow)}
               />
             </ScrollView>
           </View>

@@ -10,11 +10,12 @@ import {
 
 export type PrayerTimingCardProps = {
   item: PrayerTimingDisplayItem;
+  active?: boolean;
   testID?: string;
 };
 
 export const PrayerTimingCard = React.memo(
-  ({ item, testID }: PrayerTimingCardProps) => {
+  ({ item, active = false, testID }: PrayerTimingCardProps) => {
   const { colors, mode } = useAppTheme();
   const dark = mode === 'dark';
   const s = React.useMemo(() => createStyles(colors, dark), [colors, dark]);
@@ -28,10 +29,11 @@ export const PrayerTimingCard = React.memo(
       testID={testID ?? `prayer-card-${item.key}`}
       accessible
       accessibilityLabel={accessibilityLabel}
-      style={s.shadowWrap}
+      accessibilityState={{ selected: active }}
+      style={[s.shadowWrap, active && s.glow]}
     >
-      <View style={s.card}>
-        <IslamicCardDecoration dark={dark} idPrefix={item.key} />
+      <View style={[s.card, active && s.activeCard]}>
+        <IslamicCardDecoration active={active} dark={dark} idPrefix={item.key} />
 
         {/* 1. Prayer-specific icon */}
         <View style={s.iconWrap}>
@@ -87,18 +89,29 @@ const createStyles = (colors: Palette, dark: boolean) =>
     shadowWrap: {
       flex: 1,
       borderRadius: 14,
-      shadowColor: dark ? '#000000' : '#8A6B27',
+      shadowColor: dark ? '#000000' : '#544933',
       shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: dark ? 0.35 : 0.14,
+      shadowOpacity: dark ? 0.35 : 0.08,
       shadowRadius: 7,
-      elevation: dark ? 2 : 3,
+      elevation: 2,
+    },
+    glow: {
+      shadowColor: dark ? '#FFCE57' : '#007653',
+      shadowOpacity: dark ? 0.38 : 0.23,
+      shadowOffset: { width: 0, height: 0 },
+      shadowRadius: 6,
+      elevation: 5,
+    },
+    activeCard: {
+      borderColor: dark ? '#FFD567' : '#B98720',
+      borderWidth: 1.5,
     },
     card: {
       flex: 1,
       borderRadius: 14,
       borderWidth: 1,
-      borderColor: dark ? '#7E6327' : '#CFA850',
-      backgroundColor: dark ? colors.surface : colors.surface,
+      borderColor: dark ? '#00654D' : '#E4D5B2',
+      backgroundColor: dark ? '#00100C' : colors.surface,
       overflow: 'hidden',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -154,7 +167,7 @@ const createStyles = (colors: Palette, dark: boolean) =>
     },
     nameplateWrap: {
       width: '96%',
-      height: 26,
+      height: 23,
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 8,

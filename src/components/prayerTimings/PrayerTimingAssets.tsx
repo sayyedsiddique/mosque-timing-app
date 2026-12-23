@@ -19,12 +19,17 @@ import type { CityPrayerKey } from '../../types/prayerTiming.types';
  * mosque/minaret silhouette — never any static timings or prayer names.
  */
 export const IslamicCardDecoration = React.memo(
-  ({ dark, idPrefix }: { dark: boolean; idPrefix: string }) => {
+  ({ dark, idPrefix, active }: { dark: boolean; idPrefix: string; active?: boolean }) => {
   const gradId = `prayerCardBg_${idPrefix}_${dark ? 'd' : 'l'}`;
+  const gradient = dark
+    ? [active ? '#007858' : '#00382B', active ? '#004432' : '#001C15', '#00100C']
+    : active
+    ? ['#EFFCF5', '#D6F3E5', '#BDE8D5']
+    : ['#FFFFFD', '#FFFEFA', '#FBF7ED'];
   const goldStroke = dark ? '#C4A254' : '#C89F45';
-  const innerOpacity = dark ? 0.28 : 0.45;
-  const cornerOpacity = dark ? 0.42 : 0.62;
-  const silhouetteColor = dark ? '#1E6A4C' : '#C9A44C';
+  const innerOpacity = dark ? 0.16 : 0.22;
+  const cornerOpacity = dark ? 0.31 : 0.40;
+  const silhouetteColor = dark ? '#40B68D' : '#C9A44C';
   const silhouetteOpacity = dark ? 0.14 : 0.12;
 
   return (
@@ -37,9 +42,9 @@ export const IslamicCardDecoration = React.memo(
       >
         <Defs>
           <LinearGradient id={gradId} x1="0" y1="0" x2="0.4" y2="1">
-            <Stop offset="0" stopColor={dark ? '#161A18' : '#FFFDF7'} />
-            <Stop offset="0.58" stopColor={dark ? '#111714' : '#FBF4E3'} />
-            <Stop offset="1" stopColor={dark ? '#0C1C16' : '#F4E8CA'} />
+            <Stop offset="0" stopColor={gradient[0]} />
+            <Stop offset="0.58" stopColor={gradient[1]} />
+            <Stop offset="1" stopColor={gradient[2]} />
           </LinearGradient>
         </Defs>
 
@@ -86,7 +91,7 @@ export const IslamicCardDecoration = React.memo(
             x2="56"
             y2="92"
             stroke={silhouetteColor}
-            strokeWidth="1.2"
+            strokeWidth={dark ? 0.8 : 1.2}
           />
           <Circle cx="56" cy="84" r="1.4" />
 
@@ -145,7 +150,7 @@ export const IslamicCardDecoration = React.memo(
 export const DecorativeNameplate = React.memo(
   ({ dark, idPrefix }: { dark: boolean; idPrefix: string }) => {
   const gradId = `nameplateBg_${idPrefix}_${dark ? 'd' : 'l'}`;
-  const goldOutline = dark ? '#A9893F' : '#DFBE6B';
+  const goldOutline = dark ? '#94783B' : '#DFBE6B';
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -166,11 +171,11 @@ export const DecorativeNameplate = React.memo(
           d="M7 1.5 H93 L98.5 14 L93 26.5 H7 L1.5 14 Z"
           fill={`url(#${gradId})`}
           stroke={goldOutline}
-          strokeWidth="1.2"
+          strokeWidth={dark ? 1.2 : 0.8}
         />
         {/* Side accent diamonds */}
-        <Polygon points="5,14 6.7,12.2 8.4,14 6.7,15.8" fill={goldOutline} opacity="0.85" />
-        <Polygon points="91.6,14 93.3,12.2 95,14 93.3,15.8" fill={goldOutline} opacity="0.85" />
+        <Polygon points="5,14 6.7,12.2 8.4,14 6.7,15.8" fill={goldOutline} opacity={dark ? 0.85 : 0.5} />
+        <Polygon points="91.6,14 93.3,12.2 95,14 93.3,15.8" fill={goldOutline} opacity={dark ? 0.85 : 0.5} />
       </Svg>
     </View>
   );

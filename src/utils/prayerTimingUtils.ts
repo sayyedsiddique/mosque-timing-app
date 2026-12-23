@@ -368,3 +368,25 @@ export function isValidTimezone(timeZone?: string | null): timeZone is string {
     return false;
   }
 }
+
+// Track the latest displayed milestone, including sunrise and Zawal.
+export function currentTimingKey(
+  record: CityPrayerTimingRecord | null | undefined,
+  now: Date,
+): CityPrayerKey | undefined {
+  if (!record || getLocalDateParts(now, record.timezone).date !== record.date) {
+    return undefined;
+  }
+  const time = new Intl.DateTimeFormat('en-GB', {
+    timeZone: isValidTimezone(record.timezone) ? record.timezone : undefined,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(now);
+  let current: CityPrayerKey | undefined;
+  for (const { key, sourceField } of CITY_PRAYER_DEFINITIONS) {
+    const start = stripApiTimezoneSuffix(record[sourceField]);
+    if (start && start <= time) current = key;
+  }
+  return current;
+}
