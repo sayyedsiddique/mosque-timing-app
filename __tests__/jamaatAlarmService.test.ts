@@ -143,7 +143,7 @@ describe('jamaatSettings helpers & migration', () => {
       reminderVibrationEnabled: true,
       silentModeAlarmEnabled: false,
       reminderDurationSeconds: 30,
-      remindBeforeMinutes: 5,
+      remindBeforeMinutes: 10,
       criticalAlertsEnabled: false,
     });
   });
@@ -186,7 +186,7 @@ describe('jamaatSettings helpers & migration', () => {
     expect(
       buildIosSettingsSignature({
         ...DEFAULT_JAMAAT_ALARM_SETTINGS,
-        leadMinutes: 10,
+        leadMinutes: 5,
       }),
     ).not.toBe(base);
   });

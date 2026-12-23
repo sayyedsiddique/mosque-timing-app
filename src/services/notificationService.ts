@@ -98,7 +98,9 @@ export function getRemindersForMosque(
     return [];
   }
   const safeLead =
-    leadMinutes === 10 || leadMinutes === 15 ? leadMinutes : 5;
+    leadMinutes === 5 || leadMinutes === 10 || leadMinutes === 15
+      ? leadMinutes
+      : DEFAULT_JAMAAT_ALARM_SETTINGS.leadMinutes;
   for (let offset = 0; offset < SCHEDULE_DAYS; offset++) {
     for (const row of prayersOnDate(mosque, day)) {
       const minutes = prayerMinutes(row.jamaat);
@@ -109,7 +111,11 @@ export function getRemindersForMosque(
       if (timestamp <= now.getTime()) continue;
       const id = buildReminderId(mosque.placeId, row.prayer, timestamp);
       const prayerLabel = PRAYERS[row.prayer];
-      const { title, body } = formatReminderCopy(prayerLabel, safeLead);
+      const { title, body } = formatReminderCopy(
+        prayerLabel,
+        safeLead,
+        mosque.name,
+      );
       reminders.set(id, {
         id,
         timestamp,

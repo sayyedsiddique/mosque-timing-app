@@ -48,7 +48,11 @@ import type {
 } from '../api/userApis/registration';
 import { queryClient } from '../config/queryClient';
 import { contributionHistoryKey } from '../services/contributionHistory';
-import { buildPrayerTimingPayload } from '../utils/prayerTimingSubmission';
+import {
+  buildPrayerTimingPayload,
+  getPrayerTimingValidationIssues,
+  type PrayerTimingValidationIssue,
+} from '../utils/prayerTimingSubmission';
 import { Mosque, UpdateMosquePrayerTimingsPayload } from '../types';
 import { useAppTheme, RADIUS, type Palette } from '../theme';
 import { RootStackParamList } from '../navigation/types';
@@ -161,6 +165,11 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   );
   const [pendingTimings, setPendingTimings] =
     useState<UpdateMosquePrayerTimingsPayload | null>(null);
+  const [validationIssues, setValidationIssues] = useState<
+    PrayerTimingValidationIssue[]
+  >([]);
+  const [validationModalVisible, setValidationModalVisible] = useState(false);
+  const [validationMode, setValidationMode] = useState<'manual' | 'ocr'>('ocr');
   const [successModal, setSuccessModal] = useState<{
     visible: boolean;
     requiresReview: boolean;
@@ -254,6 +263,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       }
       setIsEditingTimings(false);
       setEditedTimings([]);
+      setValidationIssues([]);
+      setValidationModalVisible(false);
       setOcrError(undefined);
       setNoTimingsModalVisible(false);
       setExtractedTimings([]);
@@ -354,6 +365,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     setUploadedImageUrl(undefined);
     setOcrError(undefined);
     setNoTimingsModalVisible(false);
+    setValidationIssues([]);
+    setValidationModalVisible(false);
     setExtractedTimings([]);
     setEditedTimings(rows);
     setIsEditingTimings(true);
@@ -362,13 +375,42 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const cancelEditingTimings = () => {
     setIsEditingTimings(false);
     setEditedTimings([]);
+    setValidationIssues([]);
+    setValidationModalVisible(false);
   };
+
+  const clearFieldError = (
+    prayer: ExtractedPrayerTiming['prayer'],
+    field: 'azaan' | 'jamaat',
+  ) =>
+    setValidationIssues(current => {
+      if (current.length === 0) return current;
+      return current.flatMap(issue => {
+        if (issue.prayer !== prayer) return [issue];
+        const remaining = issue.errors.filter(err => err.field !== field);
+        return remaining.length > 0 ? [{ ...issue, errors: remaining }] : [];
+      });
+    });
+
+  const hasFieldError = (
+    prayer: ExtractedPrayerTiming['prayer'],
+    field: 'azaan' | 'jamaat',
+  ) =>
+    validationIssues.some(
+      issue =>
+        issue.prayer === prayer &&
+        issue.errors.some(err => err.field === field),
+    );
+
+  const hasPrayerError = (prayer: ExtractedPrayerTiming['prayer']) =>
+    validationIssues.some(issue => issue.prayer === prayer);
 
   const updateEdited = (
     prayer: ExtractedPrayerTiming['prayer'],
     field: 'azaan' | 'jamaat',
     value: string,
-  ) =>
+  ) => {
+    clearFieldError(prayer, field);
     setEditedTimings(rows =>
       rows.map(row =>
         row.prayer === prayer
@@ -380,6 +422,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           : row,
       ),
     );
+  };
 
   const showImageOptions = () => {
     if (operationInProgress.current || isOcrLoading) return;
@@ -409,6 +452,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     setUploadedImageUrl(undefined);
     setOcrError(undefined);
     setNoTimingsModalVisible(false);
+    setValidationIssues([]);
+    setValidationModalVisible(false);
     setExtractedTimings([]);
   };
 
@@ -416,7 +461,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     prayer: ExtractedPrayerTiming['prayer'],
     field: 'azaan' | 'jamaat',
     value: string,
-  ) =>
+  ) => {
+    clearFieldError(prayer, field);
     setExtractedTimings(rows =>
       rows.map(row =>
         row.prayer === prayer
@@ -429,6 +475,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           : row,
       ),
     );
+  };
   const submitTimings = async (
     payload: UpdateMosquePrayerTimingsPayload,
     session: RegistrationSession,
@@ -497,11 +544,16 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       return;
     const rows = submitMode === 'manual' ? editedTimings : extractedTimings;
     const source = submitMode === 'manual' ? 'USER' : 'OCR';
+    const issues = getPrayerTimingValidationIssues(rows);
     const timings = buildPrayerTimingPayload(mosque, rows, new Date(), source);
-    if (!timings) {
-      Alert.alert(t('timingsIncompleteTitle'), t('timingsIncompleteBody'));
+    if (!timings || issues.length > 0) {
+      setValidationMode(submitMode);
+      setValidationIssues(issues);
+      setValidationModalVisible(true);
       return;
     }
+    setValidationIssues([]);
+    setValidationModalVisible(false);
     if (registration.status === 'error') {
       registration.load();
       Alert.alert(t('timingsSaveError'), t('profileReadError'));
@@ -686,9 +738,19 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           </View>
           {editedTimings.map(row => (
             <View key={row.prayer} style={s.inlineEditRow}>
-              <Text style={s.column}>{row.prayer}</Text>
+              <Text
+                style={[
+                  s.column,
+                  hasPrayerError(row.prayer) && s.prayerErrorText,
+                ]}
+              >
+                {row.prayer}
+              </Text>
               <TextInput
-                style={s.inlineTimeInput}
+                style={[
+                  s.inlineTimeInput,
+                  hasFieldError(row.prayer, 'azaan') && s.inputError,
+                ]}
                 value={row.azaan}
                 placeholder="5:00 AM"
                 placeholderTextColor={colors.muted}
@@ -696,7 +758,10 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                 onChangeText={v => updateEdited(row.prayer, 'azaan', v)}
               />
               <TextInput
-                style={s.inlineTimeInput}
+                style={[
+                  s.inlineTimeInput,
+                  hasFieldError(row.prayer, 'jamaat') && s.inputError,
+                ]}
                 value={row.jamaat}
                 placeholder="5:15 AM"
                 placeholderTextColor={colors.muted}
@@ -928,31 +993,49 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                   <Text style={s.head}>{t('azaan')}</Text>
                   <Text style={s.head}>{t('jamaat')}</Text>
                 </View>
-                {extractedTimings.map(row => (
-                  <View key={row.prayer} style={s.editRow}>
-                    <Text style={s.prayer}>
-                      {PRAYERS.find(p => p.name === row.prayer)?.label}
-                    </Text>
-                    <TextInput
-                      style={s.timeInput}
-                      value={row.azaan}
-                      placeholder="Azaan"
-                      placeholderTextColor={colors.muted}
-                      onChangeText={v =>
-                        updateExtracted(row.prayer, 'azaan', v)
-                      }
-                    />
-                    <TextInput
-                      style={s.timeInput}
-                      value={row.jamaat}
-                      placeholder="Jamaat"
-                      placeholderTextColor={colors.muted}
-                      onChangeText={v =>
-                        updateExtracted(row.prayer, 'jamaat', v)
-                      }
-                    />
-                  </View>
-                ))}
+                {extractedTimings.map(row => {
+                  const label =
+                    PRAYERS.find(p => p.name === row.prayer)?.label ??
+                    row.prayer;
+                  return (
+                    <View key={row.prayer} style={s.editRow}>
+                      <Text
+                        style={[
+                          s.prayer,
+                          hasPrayerError(row.prayer) && s.prayerErrorText,
+                        ]}
+                      >
+                        {label}
+                      </Text>
+                      <TextInput
+                        style={[
+                          s.timeInput,
+                          hasFieldError(row.prayer, 'azaan') && s.inputError,
+                        ]}
+                        value={row.azaan}
+                        placeholder="Azaan"
+                        placeholderTextColor={colors.muted}
+                        accessibilityLabel={`${label} ${t('azaan')}`}
+                        onChangeText={v =>
+                          updateExtracted(row.prayer, 'azaan', v)
+                        }
+                      />
+                      <TextInput
+                        style={[
+                          s.timeInput,
+                          hasFieldError(row.prayer, 'jamaat') && s.inputError,
+                        ]}
+                        value={row.jamaat}
+                        placeholder="Jamaat"
+                        placeholderTextColor={colors.muted}
+                        accessibilityLabel={`${label} ${t('jamaat')}`}
+                        onChangeText={v =>
+                          updateExtracted(row.prayer, 'jamaat', v)
+                        }
+                      />
+                    </View>
+                  );
+                })}
               </Card>
               <Button
                 title={t(
@@ -1002,6 +1085,84 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           requiresReview={successModal.requiresReview}
           onDone={handleSuccessDone}
         />
+        <Modal
+          visible={validationModalVisible}
+          transparent
+          animationType={reduceMotion ? 'none' : 'fade'}
+          statusBarTranslucent
+          onRequestClose={() => setValidationModalVisible(false)}
+        >
+          <SafeAreaView style={s.modalBackdrop}>
+            <View
+              testID="timings-incomplete-modal"
+              accessibilityViewIsModal
+              accessibilityRole="alert"
+              accessibilityLabel={`${t('timingsIncompleteTitle')}. ${t(
+                'timingsIncompleteBody',
+              )}`}
+              style={s.modalCard}
+            >
+              <View style={s.validationIconHalo}>
+                <View style={s.validationIconBadge}>
+                  <AlertTriangle size={28} color={colors.warning} />
+                </View>
+              </View>
+              <View style={s.modalAccentRule} />
+              <Text style={s.modalTitle}>{t('timingsIncompleteTitle')}</Text>
+              <Text style={s.modalDescription}>
+                {t('timingsIncompleteBody')}
+              </Text>
+              {validationIssues.length > 0 && (
+                <ScrollView
+                  style={s.validationListScroll}
+                  contentContainerStyle={s.validationList}
+                  showsVerticalScrollIndicator={false}
+                >
+                  {validationIssues.map(issue => {
+                    const prayerLabel =
+                      validationMode === 'ocr'
+                        ? PRAYERS.find(p => p.name === issue.prayer)?.label ??
+                          issue.prayer
+                        : issue.prayer;
+                    return (
+                      <View key={issue.prayer} style={s.validationRow}>
+                        <Text style={s.validationPrayer}>{prayerLabel}</Text>
+                        <View style={s.validationChips}>
+                          {issue.errors.map(err => (
+                            <View
+                              key={err.field}
+                              style={s.validationChip}
+                            >
+                              <Text style={s.validationChipText}>
+                                {t(err.field)}{' '}
+                                {t(
+                                  err.reason === 'missing'
+                                    ? 'timingFieldMissing'
+                                    : 'timingFieldInvalid',
+                                )}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('timingsFixAction')}
+                onPress={() => setValidationModalVisible(false)}
+                style={({ pressed }) => [
+                  s.modalButton,
+                  pressed && s.modalButtonPressed,
+                ]}
+              >
+                <Text style={s.modalButtonText}>{t('timingsFixAction')}</Text>
+              </Pressable>
+            </View>
+          </SafeAreaView>
+        </Modal>
         <Modal
           visible={noTimingsModalVisible && !isOcrLoading}
           transparent
@@ -1563,5 +1724,88 @@ const createStyles = (colors: Palette) =>
       fontSize: 15,
       fontWeight: '800',
       textAlign: 'center',
+    },
+    inputError: {
+      borderColor: colors.danger,
+      borderWidth: 1.5,
+      backgroundColor:
+        colors.background === '#09090B'
+          ? 'rgba(255, 164, 156, 0.12)'
+          : 'rgba(163, 58, 50, 0.08)',
+    },
+    prayerErrorText: {
+      color: colors.danger,
+      fontWeight: '700',
+    },
+    validationIconHalo: {
+      padding: 8,
+      borderRadius: RADIUS.pill,
+      backgroundColor:
+        colors.background === '#09090B'
+          ? 'rgba(255, 211, 78, 0.09)'
+          : 'rgba(154, 104, 13, 0.08)',
+      borderWidth: 1,
+      borderColor: colors.warningBorder,
+      marginBottom: 16,
+    },
+    validationIconBadge: {
+      width: 58,
+      height: 58,
+      borderRadius: 29,
+      backgroundColor: colors.softWarning,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    validationListScroll: {
+      width: '100%',
+      maxHeight: 220,
+      marginTop: 16,
+    },
+    validationList: {
+      gap: 8,
+    },
+    validationRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: 12,
+      backgroundColor: colors.subtle,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    validationPrayer: {
+      color: colors.text,
+      fontSize: 13.5,
+      fontWeight: '700',
+      flexShrink: 0,
+    },
+    validationChips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'flex-end',
+      gap: 6,
+      flex: 1,
+    },
+    validationChip: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: RADIUS.pill,
+      backgroundColor:
+        colors.background === '#09090B'
+          ? 'rgba(255, 164, 156, 0.14)'
+          : 'rgba(163, 58, 50, 0.1)',
+      borderWidth: 1,
+      borderColor:
+        colors.background === '#09090B'
+          ? 'rgba(255, 164, 156, 0.35)'
+          : 'rgba(163, 58, 50, 0.28)',
+    },
+    validationChipText: {
+      color: colors.danger,
+      fontSize: 11,
+      fontWeight: '700',
     },
   });

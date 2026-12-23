@@ -7,7 +7,7 @@ import apiInstance from '../src/api/apiInstance';
 import { AppProvider } from '../src/store/AppContext';
 import { queryClient } from '../src/config/queryClient';
 
-test('nearest API schedule triggers five minutes early in India, including Friday and expiry', async () => {
+test('nearest API schedule triggers ten minutes early in India, including Friday and expiry', async () => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-17T16:34:00+05:30'));
   const schedule = (distanceKm: number, jamaat: string) => ({
     placeId: 'mosque-' + distanceKm,
@@ -43,10 +43,10 @@ test('nearest API schedule triggers five minutes early in India, including Frida
         'timestamp' in trigger && trigger.timestamp,
       ]),
     ).toEqual([
-      ['Asr Jamaat Reminder', Date.parse('2026-12-17T16:40:00+05:30')],
-      ['Jummah Jamaat Reminder', Date.parse('2026-12-18T12:55:00+05:30')],
-      ['Jummah Jamaat Reminder', Date.parse('2026-12-18T13:40:00+05:30')],
-      ['Asr Jamaat Reminder', Date.parse('2026-12-18T16:40:00+05:30')],
+      ['Asr Jamaat · Mosque 0.2', Date.parse('2026-12-17T16:35:00+05:30')],
+      ['Jummah Jamaat · Mosque 0.2', Date.parse('2026-12-18T12:50:00+05:30')],
+      ['Jummah Jamaat · Mosque 0.2', Date.parse('2026-12-18T13:35:00+05:30')],
+      ['Asr Jamaat · Mosque 0.2', Date.parse('2026-12-18T16:35:00+05:30')],
     ]);
     expect(
       calls.every(([notice]) => notice.id?.startsWith('jamaat:mosque-0.2:')),
@@ -107,11 +107,11 @@ test('moving to Sheikhpet replaces old alarms with the Zuhr shown on Home', asyn
     expect(native.cancelTriggerNotifications).toHaveBeenCalledWith([old]);
     expect(native.createTriggerNotification).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        title: 'Zuhr Jamaat Reminder',
+        title: 'Zuhr Jamaat · sheikhpet Masjid',
         id: expect.stringContaining('jamaat:sheikhpet:'),
       }),
       expect.objectContaining({
-        timestamp: Date.parse('2026-12-17T13:25:00+05:30'),
+        timestamp: Date.parse('2026-12-17T13:20:00+05:30'),
       }),
     );
   } finally {

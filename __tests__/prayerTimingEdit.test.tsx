@@ -274,19 +274,48 @@ test('cancels inline editing without changing displayed times or calling API', a
   expect(renderer.root.findAllByProps({ children: '5:45 AM' })).toHaveLength(0);
 });
 
-test('validates edited timings before saving', async () => {
+test('validates edited timings before saving and shows exact invalid fields in themed modal', async () => {
   await mount();
   await act(async () => pressableWithLabel('Edit').props.onPress());
   await act(async () => {
     inputWithLabel('Isha Azaan').props.onChangeText('invalid');
+    inputWithLabel('Maghrib Jamaat').props.onChangeText('');
   });
   await act(async () => button('Save timings').props.onPress());
 
   expect(save).not.toHaveBeenCalled();
-  expect(Alert.alert).toHaveBeenCalledWith(
-    'Timings incomplete',
-    'Enter a valid Azaan and Jamaat time for all five daily prayers before saving. Jummah is optional.',
-  );
+  expect(Alert.alert).not.toHaveBeenCalled();
+
+  const modal = renderer.root.findByProps({
+    testID: 'timings-incomplete-modal',
+  });
+  expect(modal).toBeTruthy();
+
+  const modalTexts = modal
+    .findAllByType(Text)
+    .map(node =>
+      Array.isArray(node.props.children)
+        ? node.props.children.join('')
+        : String(node.props.children ?? ''),
+    );
+  expect(modalTexts).toContain('Timings incomplete');
+  expect(modalTexts).toContain('Isha');
+  expect(modalTexts).toContain('Azaan invalid');
+  expect(modalTexts).toContain('Maghrib');
+  expect(modalTexts).toContain('Jamaat missing');
+
+  // Dismiss modal and verify fixing a field clears its error state
+  await act(async () => pressableWithLabel('Fix timings').props.onPress());
+  expect(
+    renderer.root.findAllByProps({ testID: 'timings-incomplete-modal' }),
+  ).toHaveLength(0);
+
+  await act(async () => {
+    inputWithLabel('Isha Azaan').props.onChangeText('7:30 PM');
+    inputWithLabel('Maghrib Jamaat').props.onChangeText('6:10 PM');
+  });
+  await act(async () => button('Save timings').props.onPress());
+  expect(save).toHaveBeenCalledTimes(1);
 });
 
 test('allows saving edited prayer timings when Jummah fields are empty', async () => {

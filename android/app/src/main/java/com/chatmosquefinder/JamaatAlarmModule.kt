@@ -33,7 +33,7 @@ class JamaatAlarmModule(private val context: ReactApplicationContext) :
         vibrationEnabled = if (settings.hasKey("vibrationEnabled")) settings.getBoolean("vibrationEnabled") else true,
         silentModeAlarmEnabled = if (settings.hasKey("silentModeAlarmEnabled")) settings.getBoolean("silentModeAlarmEnabled") else false,
         durationSeconds = if (settings.hasKey("durationSeconds")) settings.getInt("durationSeconds") else 30,
-        leadMinutes = if (settings.hasKey("leadMinutes")) settings.getInt("leadMinutes") else 5,
+        leadMinutes = if (settings.hasKey("leadMinutes")) settings.getInt("leadMinutes") else 10,
       )
       JamaatAlarmStore.saveConfig(context, config)
       if (!config.masterEnabled || !config.reminderEnabled) {
@@ -60,7 +60,7 @@ class JamaatAlarmModule(private val context: ReactApplicationContext) :
               mosqueName = map.getString("mosqueName") ?: "",
               prayer = map.getString("prayer") ?: "Jamaat",
               timestamp = timestamp,
-              leadMinutes = if (map.hasKey("leadMinutes")) map.getInt("leadMinutes") else 5,
+              leadMinutes = if (map.hasKey("leadMinutes")) map.getInt("leadMinutes") else 10,
               title = map.getString("title") ?: "Jamaat Reminder",
               body = map.getString("body") ?: "",
               jamaatTime = map.getString("jamaatTime") ?: "",
@@ -124,7 +124,7 @@ class JamaatAlarmModule(private val context: ReactApplicationContext) :
         mosqueName = payload.getString("mosqueName") ?: "Test Masjid",
         prayer = payload.getString("prayer") ?: "Test",
         timestamp = now + delayMs.coerceAtLeast(1_000L),
-        leadMinutes = if (payload.hasKey("leadMinutes")) payload.getInt("leadMinutes") else 5,
+        leadMinutes = if (payload.hasKey("leadMinutes")) payload.getInt("leadMinutes") else 10,
         title = payload.getString("title") ?: "Test Jamaat Reminder",
         body = payload.getString("body") ?: "This is a test reminder. Tap Stop Reminder to stop.",
         jamaatTime = payload.getString("jamaatTime") ?: "",

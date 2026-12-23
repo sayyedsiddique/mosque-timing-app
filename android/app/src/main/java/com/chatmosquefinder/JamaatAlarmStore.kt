@@ -12,7 +12,7 @@ data class JamaatAlarmConfig(
   val vibrationEnabled: Boolean = true,
   val silentModeAlarmEnabled: Boolean = false,
   val durationSeconds: Int = 30,
-  val leadMinutes: Int = 5,
+  val leadMinutes: Int = 10,
 )
 
 data class ScheduledJamaatAlarm(
@@ -51,7 +51,7 @@ data class ScheduledJamaatAlarm(
         mosqueName = obj.optString("mosqueName", ""),
         prayer = obj.optString("prayer", "Jamaat"),
         timestamp = timestamp,
-        leadMinutes = obj.optInt("leadMinutes", 5).coerceIn(5, 15),
+        leadMinutes = obj.optInt("leadMinutes", 10).coerceIn(5, 15),
         title = obj.optString("title", "Jamaat Reminder"),
         body = obj.optString("body", ""),
         jamaatTime = obj.optString("jamaatTime", ""),
@@ -87,7 +87,7 @@ object JamaatAlarmStore {
     }
     val validLead = when (config.leadMinutes) {
       5, 10, 15 -> config.leadMinutes
-      else -> 5
+      else -> 10
     }
     prefs(context).edit()
       .putBoolean(KEY_MASTER_ENABLED, config.masterEnabled)
@@ -109,7 +109,7 @@ object JamaatAlarmStore {
       vibrationEnabled = p.getBoolean(KEY_VIBRATION_ENABLED, true),
       silentModeAlarmEnabled = p.getBoolean(KEY_SILENT_MODE_ALARM, false),
       durationSeconds = p.getInt(KEY_DURATION_SECONDS, 30),
-      leadMinutes = p.getInt(KEY_LEAD_MINUTES, 5),
+      leadMinutes = p.getInt(KEY_LEAD_MINUTES, 10),
     )
   }
 

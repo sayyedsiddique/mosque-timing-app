@@ -68,23 +68,23 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test('schedules the five daily prayers five minutes before Jamaat within the trigger limit', async () => {
+test('schedules the five daily prayers ten minutes before Jamaat within the trigger limit', async () => {
   await updateMosqueNotifications(mosque);
 
   expect(triggers.size).toBe(45);
   const today = native.createTriggerNotification.mock.calls.slice(0, 5);
   expect(today.map(([notice]) => notice.title)).toEqual(
     ['Fajr', 'Zuhr', 'Asr', 'Maghrib', 'Isha'].map(
-      prayer => `${prayer} Jamaat Reminder`,
+      prayer => `${prayer} Jamaat · Mosque A`,
     ),
   );
   expect(today.map(([, trigger]) => trigger)).toEqual(
     [
-      [5, 25],
-      [13, 25],
-      [16, 40],
-      [18, 10],
-      [20, 25],
+      [5, 20],
+      [13, 20],
+      [16, 35],
+      [18, 5],
+      [20, 20],
     ].map(([hour, minute]) =>
       expect.objectContaining({
         timestamp: new Date(2026, 10, 30, hour, minute).getTime(),
@@ -92,7 +92,7 @@ test('schedules the five daily prayers five minutes before Jamaat within the tri
     ),
   );
   expect(today[0][0].body).toBe(
-    'Fajr ki Jamaat mein sirf 5 minutes baaki hain. Namaz ke liye tayyar ho jaiye!',
+    'Fajr ki Jamaat mein sirf 10 minutes baaki hain. Namaz ke liye tayyar ho jaiye!',
   );
 });
 
@@ -218,7 +218,7 @@ test('requests iOS authorization without needing any mosque timings', async () =
 });
 
 test('handles a reminder on the previous calendar day', async () => {
-  jest.setSystemTime(new Date(2026, 10, 30, 23, 55));
+  jest.setSystemTime(new Date(2026, 10, 30, 23, 50));
 
   await updateMosqueNotifications({
     ...mosque,
@@ -226,7 +226,7 @@ test('handles a reminder on the previous calendar day', async () => {
   });
 
   expect(native.createTriggerNotification.mock.calls[0][1]).toMatchObject({
-    timestamp: new Date(2026, 10, 30, 23, 57).getTime(),
+    timestamp: new Date(2026, 10, 30, 23, 52).getTime(),
   });
 });
 

@@ -20,7 +20,7 @@ export const DEFAULT_JAMAAT_ALARM_SETTINGS: JamaatAlarmSettings = {
   vibrationEnabled: true,
   silentModeAlarmEnabled: false,
   durationSeconds: 30,
-  leadMinutes: 5,
+  leadMinutes: 10,
   criticalAlertsEnabled: false,
 };
 
@@ -149,9 +149,13 @@ export function buildIosSettingsSignature(
 export function formatReminderCopy(
   prayerLabel: string,
   leadMinutes: number,
+  mosqueName?: string,
 ): { title: string; body: string } {
+  const cleanMosque = mosqueName?.trim();
   return {
-    title: `${prayerLabel} Jamaat Reminder`,
+    title: cleanMosque
+      ? `${prayerLabel} Jamaat · ${cleanMosque}`
+      : `${prayerLabel} Jamaat Reminder`,
     body: `${prayerLabel} ki Jamaat mein sirf ${leadMinutes} minutes baaki hain. Namaz ke liye tayyar ho jaiye!`,
   };
 }

@@ -1,12 +1,56 @@
 import type {
   Mosque,
+  PrayerName,
   PrayerTime,
   UpdateMosquePrayerTimingsPayload,
 } from '../types';
 import type { ExtractedPrayerTiming } from './prayerTimingParser';
 
+export type PrayerTimingFieldError = {
+  field: 'azaan' | 'jamaat';
+  reason: 'missing' | 'invalid';
+};
+
+export type PrayerTimingValidationIssue = {
+  prayer: PrayerName;
+  errors: PrayerTimingFieldError[];
+};
+
+const REQUIRED_PRAYERS: PrayerName[] = [
+  'Fajr',
+  'Dhuhr',
+  'Asr',
+  'Maghrib',
+  'Isha',
+];
+
 const validTime =
   /^(?:(?:0?[1-9]|1[0-2]):[0-5]\d\s?(?:AM|PM)|(?:[01]?\d|2[0-3])[:.][0-5]\d)$/i;
+
+export function getPrayerTimingValidationIssues(
+  rows: ExtractedPrayerTiming[],
+): PrayerTimingValidationIssue[] {
+  const byPrayer = new Map(rows.map(row => [row.prayer, row]));
+  const issues: PrayerTimingValidationIssue[] = [];
+
+  for (const prayer of REQUIRED_PRAYERS) {
+    const row = byPrayer.get(prayer);
+    const errors: PrayerTimingFieldError[] = [];
+    for (const field of ['azaan', 'jamaat'] as const) {
+      const value = row?.[field]?.trim() ?? '';
+      if (!value) {
+        errors.push({ field, reason: 'missing' });
+      } else if (!validTime.test(value)) {
+        errors.push({ field, reason: 'invalid' });
+      }
+    }
+    if (errors.length > 0) {
+      issues.push({ prayer, errors });
+    }
+  }
+
+  return issues;
+}
 
 function to24Hour(value: string) {
   const [hours, minutes] = value.trim().split(/[:.]/);

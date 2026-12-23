@@ -8,6 +8,7 @@ import {
   subscribeInbox,
   syncInbox,
 } from '../services/notificationInbox';
+import { DEFAULT_JAMAAT_ALARM_SETTINGS } from '../utils/jamaatSettings';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
@@ -32,7 +33,10 @@ export function NotificationsScreen() {
           <Text style={s.note}>
             {t('jamaatInfoLead').replace(
               '{n}',
-              String(alarmSettings?.leadMinutes ?? 5),
+              String(
+                alarmSettings?.leadMinutes ??
+                  DEFAULT_JAMAAT_ALARM_SETTINGS.leadMinutes,
+              ),
             )}
           </Text>
         </Card>

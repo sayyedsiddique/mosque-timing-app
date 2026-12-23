@@ -204,7 +204,7 @@ class JamaatAlarmService : Service() {
       mosqueName = intent.getStringExtra(JamaatAlarmScheduler.EXTRA_MOSQUE_NAME) ?: "",
       prayer = intent.getStringExtra(JamaatAlarmScheduler.EXTRA_PRAYER) ?: "Jamaat",
       timestamp = intent.getLongExtra(JamaatAlarmScheduler.EXTRA_TIMESTAMP, System.currentTimeMillis()),
-      leadMinutes = intent.getIntExtra(JamaatAlarmScheduler.EXTRA_LEAD_MINUTES, 5),
+      leadMinutes = intent.getIntExtra(JamaatAlarmScheduler.EXTRA_LEAD_MINUTES, 10),
       title = intent.getStringExtra(JamaatAlarmScheduler.EXTRA_TITLE) ?: "Jamaat Reminder",
       body = intent.getStringExtra(JamaatAlarmScheduler.EXTRA_BODY) ?: "",
       jamaatTime = intent.getStringExtra(JamaatAlarmScheduler.EXTRA_JAMAAT_TIME) ?: "",
