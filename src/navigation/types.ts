@@ -1,4 +1,5 @@
 import type { Coordinates } from '../services/locationService';
+import type { SelectedLocation } from '../services/locationSearchService';
 import type { Contribution } from '../services/contributionHistory';
 import type { Mosque } from '../types';
 
@@ -10,6 +11,9 @@ export type RootStackParamList = {
   MosqueNavigation: {
     destination: Pick<Mosque, 'name' | 'address' | 'latitude' | 'longitude'>;
     origin: Pick<Coordinates, 'latitude' | 'longitude'> | null;
+  };
+  ConfirmLocation: {
+    initialLocation: SelectedLocation;
   };
 };
 

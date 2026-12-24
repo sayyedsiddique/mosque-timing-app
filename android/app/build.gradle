@@ -79,6 +79,10 @@ def uploadPassword = providers.environmentVariable("MOSQUE_UPLOAD_STORE_PASSWORD
 def uploadAlias = providers.environmentVariable("MOSQUE_UPLOAD_KEY_ALIAS").orNull
 def uploadKeyPassword = providers.environmentVariable("MOSQUE_UPLOAD_KEY_PASSWORD").orNull
 def hasUploadKey = uploadStore && uploadPassword && uploadAlias && uploadKeyPassword
+def allowDebugSignedRelease = providers.gradleProperty("allowDebugSignedRelease")
+    .map { it.toBoolean() }
+    .orElse(false)
+    .get()
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -117,6 +121,9 @@ android {
         release {
             if (hasUploadKey) {
                 signingConfig signingConfigs.release
+            } else if (allowDebugSignedRelease) {
+                logger.lifecycle("Using debug signing for local release testing only. Do not upload to Play Store.")
+                signingConfig signingConfigs.debug
             } else {
                 logger.lifecycle("No upload credentials configured. Release artifacts will be unsigned.")
             }

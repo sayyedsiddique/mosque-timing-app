@@ -303,10 +303,19 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
           jamaat: typeof entry?.jamaat === 'string' ? entry.jamaat.trim() : '',
         };
       });
+      const formatExtractedRow = (
+        row: ExtractedPrayerTiming,
+      ): ExtractedPrayerTiming => ({
+        ...row,
+        azaan: row.azaan.trim() ? formatPrayerTime(row.azaan) : '',
+        jamaat: row.jamaat.trim() ? formatPrayerTime(row.jamaat) : '',
+      });
       if (rows.some(row => row.azaan || row.jamaat)) {
         // A labeled azaan must stay in its own field even if jamaat is missing.
         setExtractedTimings(
-          rows.map(row => (row.azaan ? row : applyAzaanDefaults([row])[0])),
+          rows
+            .map(row => (row.azaan ? row : applyAzaanDefaults([row])[0]))
+            .map(formatExtractedRow),
         );
         return;
       }
@@ -318,7 +327,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
         setNoTimingsModalVisible(true);
         return;
       }
-      setExtractedTimings(applyAzaanDefaults(timings));
+      setExtractedTimings(applyAzaanDefaults(timings).map(formatExtractedRow));
     } catch (error) {
       if (isUploading) {
         setOcrError(

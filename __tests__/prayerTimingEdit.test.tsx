@@ -356,6 +356,44 @@ test('allows OCR payload submission when Jummah timing is absent', () => {
   expect(payload?.jummaTimes).toEqual([]);
 });
 
+test('accepts flexible 12-hour manual inputs and rejects out-of-range 12-hour times', () => {
+  const {
+    buildPrayerTimingPayload,
+    getPrayerTimingValidationIssues,
+  } = require('../src/utils/prayerTimingSubmission');
+  const payload = buildPrayerTimingPayload(
+    mosque,
+    [
+      { prayer: 'Fajr', azaan: '05: 05 am', jamaat: '5.20 A.M.' },
+      { prayer: 'Dhuhr', azaan: '12:00 PM', jamaat: '1: 05pm' },
+      { prayer: 'Asr', azaan: '3:25  PM', jamaat: '3:45 p.m.' },
+      { prayer: 'Maghrib', azaan: '05: 48 PM', jamaat: '05: 51 PM' },
+      { prayer: 'Isha', azaan: '7:55 pm', jamaat: '12:00 AM' },
+    ],
+    new Date('2026-12-20T10:00:00Z'),
+    'OCR',
+  );
+  expect(payload?.prayerTimes).toEqual({
+    fajr: { azaan: '05:05', jamaat: '05:20', isAzaanEstimated: false },
+    dhuhr: { azaan: '12:00', jamaat: '13:05', isAzaanEstimated: false },
+    asr: { azaan: '15:25', jamaat: '15:45', isAzaanEstimated: false },
+    maghrib: { azaan: '17:48', jamaat: '17:51', isAzaanEstimated: false },
+    isha: { azaan: '19:55', jamaat: '00:00', isAzaanEstimated: false },
+  });
+
+  const issues = getPrayerTimingValidationIssues([
+    { prayer: 'Fajr', azaan: '0:30 AM', jamaat: '5:15 AM' },
+    { prayer: 'Dhuhr', azaan: '12:30 PM', jamaat: '13:00 PM' },
+    { prayer: 'Asr', azaan: '4:15 PM', jamaat: '4:30 PM' },
+    { prayer: 'Maghrib', azaan: '6:05 PM', jamaat: '6:10 PM' },
+    { prayer: 'Isha', azaan: '7:30 PM', jamaat: '8:00 PM' },
+  ]);
+  expect(issues).toEqual([
+    { prayer: 'Fajr', errors: [{ field: 'azaan', reason: 'invalid' }] },
+    { prayer: 'Dhuhr', errors: [{ field: 'jamaat', reason: 'invalid' }] },
+  ]);
+});
+
 test('Update Prayer Timings offers Edit Existing Timings when timings exist', async () => {
   await mount();
   const update = renderer.root

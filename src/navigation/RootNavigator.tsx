@@ -41,6 +41,7 @@ import { HistoryScreen } from '../screens/HistoryScreen';
 import { HistoryDetailsScreen } from '../screens/HistoryDetailsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { MosqueNavigationScreen } from '../screens/MosqueNavigationScreen';
+import { ConfirmLocationScreen } from '../screens/ConfirmLocationScreen';
 import { MosqueDetailsScreen } from '../screens/MosqueDetailsScreen';
 import { MosqueTabBar } from '../components/navigation/MosqueTabBar';
 import { useAppTheme, type Palette } from '../theme';
@@ -258,6 +259,11 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
           name="MosqueNavigation"
           component={MosqueNavigationScreen}
           options={{ title: 'Driving route' }}
+        />
+        <Stack.Screen
+          name="ConfirmLocation"
+          component={ConfirmLocationScreen}
+          options={{ headerShown: false }}
         />
       </Stack.Navigator>
     </NavigationContainer>

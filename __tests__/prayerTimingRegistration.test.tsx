@@ -174,7 +174,14 @@ test('shows the six jamaat times from a partial Gemini upload', async () => {
   const fields = renderer.root.findAllByType(TextInput);
   expect(
     fields.filter((_, i) => i % 2).map(field => field.props.value),
-  ).toEqual(['05:25', '12:35', '16:45', '18:19', '19:35', '13:10']);
+  ).toEqual([
+    '5:25 AM',
+    '12:35 PM',
+    '4:45 PM',
+    '6:19 PM',
+    '7:35 PM',
+    '1:10 PM',
+  ]);
 });
 
 test('does not run local OCR when the upload returns no text', async () => {

@@ -9,7 +9,7 @@ Set these environment variables in a secure local shell or CI secret store befor
 - `MOSQUE_UPLOAD_KEY_ALIAS`
 - `MOSQUE_UPLOAD_KEY_PASSWORD`
 
-With missing credentials, release builds are unsigned. Verify the AAB using `jarsigner -verify` and confirm its signer matches the upload certificate in Play Console. Keep the keystore and passwords out of Git. See [Android app signing](https://developer.android.com/studio/publish/app-signing).
+With missing credentials, release builds are unsigned. For local testing only (never for Play Store upload), you can opt into debug signing with `./gradlew assembleRelease -PallowDebugSignedRelease=true`. Verify the AAB using `jarsigner -verify` and confirm its signer matches the upload certificate in Play Console. Keep the keystore and passwords out of Git. See [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
 ## Store review
 

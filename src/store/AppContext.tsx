@@ -50,6 +50,7 @@ import {
   locationFailure,
   requestLocationPermission,
 } from '../services/locationService';
+import type { SelectedLocation } from '../services/locationSearchService';
 type GateState =
   | 'checking'
   | 'permission'
@@ -87,6 +88,9 @@ type Ctx = {
   locationError: string;
   locationPermissionEnabled: boolean;
   coordinates: Coordinates | null;
+  liveCoordinates: Coordinates | null;
+  manualLocation: SelectedLocation | null;
+  setManualLocation: (location: SelectedLocation | null) => void;
   allowLocation: () => Promise<void>;
   openLocationSettings: () => Promise<void>;
 };
@@ -112,6 +116,8 @@ export function AppProvider({
     [locationError, setLocationError] = useState(''),
     [locationPermissionEnabled, setLocationPermissionEnabled] = useState(false),
     [coordinates, setCoordinates] = useState<Coordinates | null>(null);
+  const [manualLocation, setManualLocationState] =
+    useState<SelectedLocation | null>(null);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [travelling, setTravelling] = useState<boolean | null>(null);
   const alarmSettings = useMemo(
@@ -412,6 +418,10 @@ export function AppProvider({
     (language: Language) => setSettings(s => ({ ...s, language })),
     [],
   );
+  const setManualLocation = useCallback(
+    (location: SelectedLocation | null) => setManualLocationState(location),
+    [],
+  );
   const updateRadius = useCallback(
     (radiusKm: number) => setSettings(s => ({ ...s, radiusKm })),
     [],
@@ -479,6 +489,16 @@ export function AppProvider({
     !settings.notificationsEnabled,
     alarmSettings,
   );
+  const activeCoordinates = useMemo<Coordinates | null>(
+    () =>
+      manualLocation
+        ? {
+            latitude: manualLocation.latitude,
+            longitude: manualLocation.longitude,
+          }
+        : nearbyLocation,
+    [manualLocation, nearbyLocation],
+  );
   const value = useMemo(
     () => ({
       registration,
@@ -508,7 +528,10 @@ export function AppProvider({
       gateState,
       locationError,
       locationPermissionEnabled,
-      coordinates: nearbyLocation,
+      coordinates: activeCoordinates,
+      liveCoordinates: nearbyLocation,
+      manualLocation,
+      setManualLocation,
       travelling: paused,
       arrival,
       allowLocation,
@@ -542,7 +565,10 @@ export function AppProvider({
       gateState,
       locationError,
       locationPermissionEnabled,
+      activeCoordinates,
       nearbyLocation,
+      manualLocation,
+      setManualLocation,
       arrival,
       paused,
       allowLocation,

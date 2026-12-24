@@ -56,13 +56,14 @@ export function localTime(now: Date, zone?: string) {
 export function prayerMinutes(value: string) {
   const match = value
     ?.trim()
-    .match(/^(\d{1,2})([:.])([0-5]\d)(?:\s*(AM|PM))?$/i);
+    .match(/^(\d{1,2})\s*([:.])\s*([0-5]\d)(?:\s*(A\.?M\.?|P\.?M\.?))?$/i);
   if (!match) return null;
-  const [, hour, separator, minute, period] = match;
+  const [, hour, , minute, period] = match;
   let hours = Number(hour);
   if (period) {
-    if (separator !== ':' || hours < 1 || hours > 12) return null;
-    hours = (hours % 12) + (period.toUpperCase() === 'PM' ? 12 : 0);
+    if (hours < 1 || hours > 12) return null;
+    const isPm = period.toUpperCase().startsWith('P');
+    hours = (hours % 12) + (isPm ? 12 : 0);
   } else if (hours > 23) return null;
   return hours * 60 + Number(minute);
 }

@@ -47,6 +47,7 @@ import {
 import { getRamazanConfig } from '../services/ramazanService';
 import { RamazanScreen } from './ramazan/RamazanScreen';
 import { NearbyMosqueCard } from '../components/home/NearbyMosqueCard';
+import { LocationPickerModal } from '../components/LocationPickerModal';
 import { useApp } from '../store/AppContext';
 import { STRINGS } from '../i18n/translations';
 import { useAppTheme, type Palette } from '../theme';
@@ -84,6 +85,8 @@ export function HomeScreen({ navigation }: Props) {
     toggleFavorite,
     updateRadius,
     coordinates,
+    liveCoordinates = coordinates,
+    manualLocation = null,
     travelling,
     arrival,
   } = useApp();
@@ -149,6 +152,7 @@ export function HomeScreen({ navigation }: Props) {
   const next = useSmartUpcomingJamaat(nearby, clockNow, prayerPeriods);
 
   const [expanded, setExpanded] = useState(false);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [tab, setTab] = useState<HomeTab>('nearby');
   const ramazanConfig = getRamazanConfig();
   const showRamazan = ramazanConfig.isEnabled && tab === 'ramazan';
@@ -174,7 +178,8 @@ export function HomeScreen({ navigation }: Props) {
 
   const headerTopPadding = Math.max(insets.top + 12, 20);
   const addressLabel =
-    location?.address ??
+    manualLocation?.name ||
+    location?.address ||
     t(isFindingAddress ? 'findingAddress' : 'addressUnavailable');
 
   const header = (
@@ -208,12 +213,8 @@ export function HomeScreen({ navigation }: Props) {
             </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => {
-                if (coordinates) {
-                  refetchAddress();
-                  refetch();
-                }
-              }}
+              accessibilityLabel={`Select location, ${addressLabel}`}
+              onPress={() => setLocationPickerOpen(true)}
               style={({ pressed }) => [s.location, pressed && s.pressed]}
             >
               <MapPin
@@ -447,6 +448,38 @@ export function HomeScreen({ navigation }: Props) {
           )}
         </View>
       </View>
+      <LocationPickerModal
+        visible={locationPickerOpen}
+        language={language}
+        liveCoordinates={liveCoordinates ?? null}
+        liveAddress={manualLocation ? undefined : location?.address}
+        onClose={() => setLocationPickerOpen(false)}
+        onSelectLocation={selectedLoc => {
+          setLocationPickerOpen(false);
+          navigation.navigate('ConfirmLocation', {
+            initialLocation: selectedLoc,
+          });
+        }}
+        onUseCurrentLocation={() => {
+          setLocationPickerOpen(false);
+          const target = liveCoordinates ?? coordinates;
+          if (!target) {
+            refetchAddress();
+            refetch();
+            return;
+          }
+          navigation.navigate('ConfirmLocation', {
+            initialLocation: {
+              latitude: target.latitude,
+              longitude: target.longitude,
+              name:
+                (!manualLocation && location?.address?.split(',')[0]?.trim()) ||
+                'Current location',
+              address: (!manualLocation && location?.address) || '',
+            },
+          });
+        }}
+      />
     </View>
   );
 }

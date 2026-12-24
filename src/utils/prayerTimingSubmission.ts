@@ -4,6 +4,7 @@ import type {
   PrayerTime,
   UpdateMosquePrayerTimingsPayload,
 } from '../types';
+import { prayerMinutes } from './nextJamaat';
 import type { ExtractedPrayerTiming } from './prayerTimingParser';
 
 export type PrayerTimingFieldError = {
@@ -24,9 +25,6 @@ const REQUIRED_PRAYERS: PrayerName[] = [
   'Isha',
 ];
 
-const validTime =
-  /^(?:(?:0?[1-9]|1[0-2]):[0-5]\d\s?(?:AM|PM)|(?:[01]?\d|2[0-3])[:.][0-5]\d)$/i;
-
 export function getPrayerTimingValidationIssues(
   rows: ExtractedPrayerTiming[],
 ): PrayerTimingValidationIssue[] {
@@ -40,7 +38,7 @@ export function getPrayerTimingValidationIssues(
       const value = row?.[field]?.trim() ?? '';
       if (!value) {
         errors.push({ field, reason: 'missing' });
-      } else if (!validTime.test(value)) {
+      } else if (prayerMinutes(value) === null) {
         errors.push({ field, reason: 'invalid' });
       }
     }
@@ -53,19 +51,17 @@ export function getPrayerTimingValidationIssues(
 }
 
 function to24Hour(value: string) {
-  const [hours, minutes] = value.trim().split(/[:.]/);
-  const suffix = minutes.slice(2).trim().toUpperCase();
-  const hour = suffix
-    ? (Number(hours) % 12) + (suffix === 'PM' ? 12 : 0)
-    : Number(hours);
-  return `${String(hour).padStart(2, '0')}:${minutes.slice(0, 2)}`;
+  const total = prayerMinutes(value)!;
+  const hour = Math.floor(total / 60);
+  const minute = total % 60;
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
 function validatedRow(row?: ExtractedPrayerTiming): PrayerTime | undefined {
   if (
     !row ||
-    !validTime.test(row.azaan.trim()) ||
-    !validTime.test(row.jamaat.trim())
+    prayerMinutes(row.azaan) === null ||
+    prayerMinutes(row.jamaat) === null
   ) {
     return undefined;
   }
