@@ -74,6 +74,7 @@ jest.mock('@react-native-ml-kit/text-recognition', () => ({
 jest.mock('@notifee/react-native', () => ({
   __esModule: true,
   default: {
+    displayNotification: jest.fn(),
     getDisplayedNotifications: jest.fn(async () => []),
     cancelDisplayedNotification: jest.fn(),
     getInitialNotification: jest.fn(async () => null),
@@ -111,3 +112,6 @@ jest.mock('react-native-maps', () => ({
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock'),
 );
+
+jest.mock('@react-native-firebase/app', () => ({getApps: () => []}));
+jest.mock('@react-native-firebase/messaging', () => ({}));

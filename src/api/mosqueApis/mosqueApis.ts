@@ -8,16 +8,44 @@ import {
 import { API_ENDPOINTS } from '../apiEndpoints';
 import apiInstance from '../apiInstance';
 
+type NearbyMosque = Omit<Mosque, 'isVerified' | 'prayerTimings'> &
+  Partial<Pick<Mosque, 'isVerified' | 'prayerTimings'>> & {
+    prayerSchedule?: PrayerSchedule | null;
+  };
+
+function normalizeMosque({ prayerSchedule, ...mosque }: NearbyMosque): Mosque {
+  const prayerTimings = prayerSchedule
+    ? scheduleRows(prayerSchedule)
+    : mosque.prayerTimings ?? [];
+  return {
+    ...mosque,
+    timezone: prayerSchedule?.timezone ?? mosque.timezone,
+    effectiveFrom: prayerSchedule?.effectiveFrom,
+    effectiveUntil: prayerSchedule?.effectiveUntil,
+    isVerified: mosque.isVerified ?? false,
+    timingAvailable: prayerTimings.length > 0,
+    prayerTimings,
+  };
+}
+
+export async function getActiveMosque(placeId: string, signal?: AbortSignal) {
+  const { data } = await apiInstance.get<{ data: NearbyMosque }>(
+    API_ENDPOINTS.MOSQUE.DETAILS,
+    {
+      params: { placeId },
+      signal,
+    },
+  );
+  if (data?.data?.placeId !== placeId)
+    throw new Error('Invalid mosque response');
+  return normalizeMosque(data.data);
+}
+
 // Get nearby mosques list by user current location
 export const getNearbyMosques = async (
   params: NearbyMosqueParams,
   signal?: AbortSignal,
 ) => {
-  type NearbyMosque = Omit<Mosque, 'isVerified' | 'prayerTimings'> &
-    Partial<Pick<Mosque, 'isVerified' | 'prayerTimings'>> & {
-      prayerSchedule?: PrayerSchedule | null;
-    };
-
   const { data } = await apiInstance.get<{ data: NearbyMosque[] }>(
     API_ENDPOINTS.MOSQUE.NEAR_BY_MOSQUES,
     { params, signal },
@@ -25,20 +53,7 @@ export const getNearbyMosques = async (
   if (!Array.isArray(data?.data)) {
     throw new Error('Invalid nearby-mosque response.');
   }
-  return data.data.map(({ prayerSchedule, ...mosque }) => {
-    const prayerTimings = prayerSchedule
-      ? scheduleRows(prayerSchedule)
-      : mosque.prayerTimings ?? [];
-    return {
-      ...mosque,
-      timezone: prayerSchedule?.timezone ?? mosque.timezone,
-      effectiveFrom: prayerSchedule?.effectiveFrom,
-      effectiveUntil: prayerSchedule?.effectiveUntil,
-      isVerified: mosque.isVerified ?? false,
-      timingAvailable: prayerTimings.length > 0,
-      prayerTimings,
-    };
-  });
+  return data.data.map(normalizeMosque);
 };
 
 export const uploadMosqueImage = async (image: Asset, placeId: string) => {

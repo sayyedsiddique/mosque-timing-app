@@ -772,6 +772,7 @@ function NotificationPreferences() {
     alarmSettings,
     notificationMosque,
     toggleNotifications,
+    toggleTimingAlerts,
     toggleJamaat,
     toggleJourneyMonitoring,
     toggleReminderSound,
@@ -816,6 +817,9 @@ function NotificationPreferences() {
     settings.notificationsEnabled &&
     (notificationPermission === 'allowed' ||
       (Platform.OS === 'android' && notificationPermission === 'exact-alarm'));
+  // A blocked Jamaat channel does not block the separate timing channel.
+  const timingAllowed = active ||
+    (settings.notificationsEnabled && notificationPermission === 'channel-blocked');
   const jamaatActive = active && settings.jamaatEnabled !== false;
   const masterActive = active;
   const fallback = notificationPermission === 'exact-alarm';
@@ -987,6 +991,26 @@ function NotificationPreferences() {
             <View style={s.branchItemRow}>
               <View pointerEvents="none" style={s.branchElbowWrap}>
                 <View style={[s.branchElbow, s.branchElbowFirst]} />
+              </View>
+              <Tile icon={BellRing} size="sm" />
+              <View style={s.permissionText}>
+                <Text style={s.setting}>Timing Change Alerts</Text>
+                <Text style={s.sub}>
+                  Get notified when your favourite mosque updates its prayer
+                  timings.
+                </Text>
+              </View>
+              <NotificationSwitch
+                title="Timing Change Alerts"
+                hint="Get notified when your favourite mosque updates its prayer timings."
+                disabled={!timingAllowed}
+                value={timingAllowed && settings.timingAlertsEnabled !== false}
+                onChange={toggleTimingAlerts}
+              />
+            </View>
+            <View style={s.branchItemRow}>
+              <View pointerEvents="none" style={s.branchElbowWrap}>
+                <View style={s.branchElbow} />
               </View>
               <Tile icon={Users} size="sm" />
               <View style={s.permissionText}>

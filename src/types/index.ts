@@ -48,6 +48,7 @@ export type AppSettings = {
   language: Language;
   radiusKm: number;
   notificationsEnabled: boolean;
+  timingAlertsEnabled?: boolean;
   jamaatEnabled?: boolean;
   journeyMonitoring?: boolean;
   reminderSoundEnabled?: boolean;

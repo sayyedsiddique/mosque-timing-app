@@ -80,8 +80,32 @@ export async function markRead(id: string) {
   }
 }
 
+let lastTimingPress: { id: string; at: number } | undefined;
+export function openTiming(notice?: { data?: Record<string, unknown> } | null) {
+  if (
+    notice?.data?.type !== 'MOSQUE_TIMING_UPDATED' ||
+    typeof notice.data.placeId !== 'string'
+  )
+    return false;
+  const { placeId, eventId } = notice.data;
+  if (typeof eventId === 'string') {
+    if (
+      lastTimingPress?.id === eventId &&
+      Date.now() - lastTimingPress.at < 3000
+    )
+      return true;
+    lastTimingPress = { id: eventId, at: Date.now() };
+  }
+  navigateToMosque(placeId);
+  import('./timingAlerts')
+    .then(({ refreshTimings }) => refreshTimings(placeId))
+    .catch(() => {});
+  return true;
+}
+
 export async function handleNotificationEvent({ type, detail }: Event) {
   const notice = detail.notification;
+  if (type === EventType.PRESS && openTiming(notice)) return;
   const id = notice?.id;
   if (!id) return;
 
@@ -174,7 +198,7 @@ export function startInbox() {
   void (async () => {
     try {
       const initial = await notifee.getInitialNotification();
-      if (initial?.notification.id) {
+      if (!openTiming(initial?.notification) && initial?.notification.id) {
         const id = initial.notification.id;
         if (id.startsWith(JAMAAT_REMINDER_PREFIX)) await markRead(id);
         const mosqueId =

@@ -79,3 +79,5 @@ yarn-error.log
 .env
 .env.*
 !.env.example
+android/app/google-services.json
+GoogleService-Info.plist

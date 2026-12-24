@@ -46,6 +46,8 @@ import type {
   RegistrationInput,
   RegistrationSession,
 } from '../api/userApis/registration';
+import { useQuery } from '@tanstack/react-query';
+import { getActiveMosque } from '../api/mosqueApis/mosqueApis';
 import { queryClient } from '../config/queryClient';
 import { contributionHistoryKey } from '../services/contributionHistory';
 import {
@@ -133,7 +135,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
   const {
-    mosques,
+    mosques = [],
     favorites,
     toggleFavorite,
     settings,
@@ -144,10 +146,27 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const { isOffline, checkConnection } = useNetworkStatus();
   const reduceMotion = useReduceMotion();
   const params = route.params;
+  const target = params && 'placeId' in params ? params.placeId : undefined;
+  const details = useQuery(
+    {
+      queryKey: ['activeMosque', target],
+      enabled: !!target,
+      queryFn: ({ signal }) => getActiveMosque(target!, signal),
+      gcTime: 0,
+      staleTime: 0,
+      retry: false,
+    },
+    queryClient,
+  );
   const mosqueDetails =
     params && 'mosqueDetails' in params
-      ? params.mosqueDetails
-      : mosques.find(item => item.placeId === params?.placeId);
+      ? mosques.find(item => item.placeId === params.mosqueDetails.placeId) ??
+        params.mosqueDetails
+      : details.isError &&
+        (details.error as { response?: { status?: number } })?.response
+          ?.status === 404
+      ? undefined
+      : details.data ?? mosques.find(item => item.placeId === target);
   const [mosque, setMosque] = useState<Mosque>();
   const [imageUri, setImageUri] = useState<string>();
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string>();
@@ -181,7 +200,6 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const operationInProgress = useRef(false);
   const latestRefresh = useRef(refresh);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
-  console.log('mosque ', mosque);
   const now = useJamaatClock();
   const [failedPhoto, setFailedPhoto] = useState<string>();
   const fav = !!mosque && favorites.includes(mosque.placeId);
@@ -283,14 +301,6 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
         setUploadedImageUrl(url);
       }
       const ocr = upload.data?.ocr;
-      if (__DEV__) {
-        console.log('Timetable upload result', {
-          status: upload.status,
-          hasImageId: Boolean(upload.data?.imageId),
-          hasImageUrl: Boolean(url),
-          ocrStatus: ocr?.status,
-        });
-      }
       const detected = ocr?.detectedTimes ?? ocr?.draft?.prayerTimes;
       const rows = PRAYERS.map(({ name: prayer }) => {
         const entry =
@@ -515,17 +525,18 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             ]
           : [];
       });
-      setMosque(current =>
-        current?.placeId === payload.placeId
-          ? {
-              ...current,
-              timingAvailable: true,
-              effectiveFrom: payload.effectiveFrom,
-              lastUpdated: payload.effectiveFrom,
-              prayerTimings: updatedTimings,
-            }
-          : current,
-      );
+      if (!requiresReview)
+        setMosque(current =>
+          current?.placeId === payload.placeId
+            ? {
+                ...current,
+                timingAvailable: true,
+                effectiveFrom: payload.effectiveFrom,
+                lastUpdated: payload.effectiveFrom,
+                prayerTimings: updatedTimings,
+              }
+            : current,
+        );
       if (submitMode === 'manual') {
         setIsEditingTimings(false);
         setEditedTimings([]);
@@ -533,6 +544,10 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       queryClient.invalidateQueries({
         queryKey: contributionHistoryKey(session.user.id),
       });
+      if (!requiresReview) {
+        void latestRefresh.current().catch(() => {});
+        if (target) void details.refetch();
+      }
       setSuccessModal({ visible: true, requiresReview });
     } catch {
       Alert.alert(t('timingsSaveError'), t('timingsSaveRetry'));
@@ -662,6 +677,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   }
 
   const handleRetryDetails = async () => {
+    if (target) void details.refetch();
     const online = await checkConnection();
     if (online) {
       await latestRefresh.current().catch(() => {});
@@ -676,7 +692,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   if (!mosque)
     return (
       <Screen>
-        {appLoading ? (
+        {appLoading || details.isLoading ? (
           <View style={s.centeredState}>
             <LoadingState />
           </View>
@@ -1138,10 +1154,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                         <Text style={s.validationPrayer}>{prayerLabel}</Text>
                         <View style={s.validationChips}>
                           {issue.errors.map(err => (
-                            <View
-                              key={err.field}
-                              style={s.validationChip}
-                            >
+                            <View key={err.field} style={s.validationChip}>
                               <Text style={s.validationChipText}>
                                 {t(err.field)}{' '}
                                 {t(

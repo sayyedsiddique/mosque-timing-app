@@ -1,3 +1,4 @@
+import { useTimingAlerts } from '../hooks/useTimingAlerts';
 import { nearestJamaat } from '../utils/nextJamaat';
 import { useJamaatClock } from '../hooks/useJamaatClock';
 import { useRegistration } from '../hooks/useRegistration';
@@ -68,6 +69,7 @@ type Ctx = {
   updateTheme: (mode: ThemeMode) => void;
   updateLanguage: (l: Language) => void;
   updateRadius: (r: number) => void;
+  toggleTimingAlerts: (enabled: boolean) => void;
   toggleJamaat: (enabled: boolean) => void;
   toggleNotifications: (enabled: boolean) => void;
   toggleJourneyMonitoring: (enabled: boolean) => void;
@@ -135,7 +137,8 @@ export function AppProvider({
     settingsLoaded &&
     !!settings.journeyMonitoring &&
     settings.notificationsEnabled &&
-    (notificationPermission === 'allowed' || notificationPermission === 'exact-alarm') &&
+    (notificationPermission === 'allowed' ||
+      notificationPermission === 'exact-alarm') &&
     gateState === 'ready';
   const toggleJourneyMonitoring = useCallback((enabled: boolean) => {
     setSettings(s => ({ ...s, journeyMonitoring: enabled }));
@@ -398,8 +401,8 @@ export function AppProvider({
     })();
   }, []);
   useEffect(() => {
-    saveFavorites(favorites).catch(() => {});
-  }, [favorites]);
+    if (settingsLoaded) saveFavorites(favorites).catch(() => {});
+  }, [favorites, settingsLoaded]);
   useEffect(() => {
     if (settingsLoaded) saveSettings(settings).catch(() => {});
   }, [settings, settingsLoaded]);
@@ -426,6 +429,9 @@ export function AppProvider({
     (radiusKm: number) => setSettings(s => ({ ...s, radiusKm })),
     [],
   );
+  const toggleTimingAlerts = useCallback((enabled: boolean) => {
+    setSettings(s => ({ ...s, timingAlertsEnabled: enabled }));
+  }, []);
   const toggleJamaat = useCallback((enabled: boolean) => {
     setSettings(s => ({ ...s, jamaatEnabled: enabled }));
     if (!enabled) void stopActiveJamaatReminder();
@@ -483,6 +489,14 @@ export function AppProvider({
   const reminderSource = remindersUnavailable
     ? NO_NOTIFICATION_SOURCE
     : currentSource;
+  useTimingAlerts(
+    settingsLoaded,
+    settings,
+    favorites,
+    notificationPermission,
+    remindersUnavailable ? null : data,
+    registration.user?.id,
+  );
   useJamaatNotifications(
     settingsLoaded ? reminderSource : undefined,
     notificationPermission,
@@ -511,6 +525,7 @@ export function AppProvider({
       updateTheme,
       updateLanguage,
       updateRadius,
+      toggleTimingAlerts,
       toggleJamaat,
       toggleNotifications,
       toggleJourneyMonitoring,
@@ -548,6 +563,7 @@ export function AppProvider({
       updateTheme,
       updateLanguage,
       updateRadius,
+      toggleTimingAlerts,
       toggleJamaat,
       toggleNotifications,
       toggleJourneyMonitoring,

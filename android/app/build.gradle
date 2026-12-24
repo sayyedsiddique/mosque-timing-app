@@ -1,6 +1,9 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 
 /**
@@ -73,11 +76,14 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
-// Keep upload credentials outside source control. No debug signing for release.
-def uploadStore = providers.environmentVariable("MOSQUE_UPLOAD_STORE_FILE").orNull
-def uploadPassword = providers.environmentVariable("MOSQUE_UPLOAD_STORE_PASSWORD").orNull
-def uploadAlias = providers.environmentVariable("MOSQUE_UPLOAD_KEY_ALIAS").orNull
-def uploadKeyPassword = providers.environmentVariable("MOSQUE_UPLOAD_KEY_PASSWORD").orNull
+// Support Android Studio launches that don't inherit shell variables.
+def signingValue = { name ->
+    providers.environmentVariable(name).orElse(providers.gradleProperty(name)).orNull
+}
+def uploadStore = signingValue("MOSQUE_UPLOAD_STORE_FILE")
+def uploadPassword = signingValue("MOSQUE_UPLOAD_STORE_PASSWORD")
+def uploadAlias = signingValue("MOSQUE_UPLOAD_KEY_ALIAS")
+def uploadKeyPassword = signingValue("MOSQUE_UPLOAD_KEY_PASSWORD")
 def hasUploadKey = uploadStore && uploadPassword && uploadAlias && uploadKeyPassword
 def allowDebugSignedRelease = providers.gradleProperty("allowDebugSignedRelease")
     .map { it.toBoolean() }
@@ -124,8 +130,6 @@ android {
             } else if (allowDebugSignedRelease) {
                 logger.lifecycle("Using debug signing for local release testing only. Do not upload to Play Store.")
                 signingConfig signingConfigs.debug
-            } else {
-                logger.lifecycle("No upload credentials configured. Release artifacts will be unsigned.")
             }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
@@ -143,5 +147,14 @@ dependencies {
         implementation("com.facebook.react:hermes-android")
     } else {
         implementation jscFlavor
+    }
+}
+
+// Keep sync and debug builds available without upload credentials.
+if (!hasUploadKey && !allowDebugSignedRelease) {
+    tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+        doFirst {
+            throw new GradleException("Release signing requires all four MOSQUE_UPLOAD_* settings. See NOTIFICATION_RELEASE.md.")
+        }
     }
 }

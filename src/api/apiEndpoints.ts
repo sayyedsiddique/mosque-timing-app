@@ -12,7 +12,9 @@ export const API_ENDPOINTS = {
     DELETE_ACCOUNT: '/user/delete-account',
   },
 
+  TIMING_SUBSCRIPTION: '/notifications/timing-subscription',
   MOSQUE: {
+    DETAILS: '/mosques/details',
     NEAR_BY_MOSQUES: '/mosques/nearby',
     DRIVING_ROUTE: '/mosques/route',
     UPLOAD_IMAGE: '/gemini-carbon/upload',

@@ -50,7 +50,7 @@
 		<true/>
 	</dict>
 	<key>UIBackgroundModes</key>
-	<array><string>location</string></array>
+	<array><string>location</string><string>remote-notification</string></array>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Detect area changes in the background to pause Jamaat reminders during travel and find nearby mosques after arrival.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
