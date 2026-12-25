@@ -32,6 +32,7 @@ import {
   History,
   UserRound,
 } from 'lucide-react-native';
+import { OfflineState } from '../components/states/OfflineState';
 import { LocationPermissionScreen } from '../screens/LocationPermissionScreen';
 import { RootStackParamList, TabParamList } from './types';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -121,9 +122,6 @@ function TabNav() {
     </Tabs.Navigator>
   );
 }
-function LocationGate() {
-  return <LocationPermissionScreen />;
-}
 const LINKING: LinkingOptions<RootStackParamList> = {
   prefixes: ['chatmosquefinder://'],
   config: {
@@ -152,7 +150,7 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
       },
     };
   }, [colors, mode]);
-  const { gateState, settingsLoaded, settings } = useApp();
+  const { gateState, settingsLoaded, settings, allowLocation } = useApp();
   const [gateLaidOut, setGateLaidOut] = useState(false);
   const [navigationReady, setNavigationReady] = useState(false);
   const firstScreenReady =
@@ -171,14 +169,18 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
   if (gateState !== 'ready')
     return (
       <View style={gate.root} onLayout={() => setGateLaidOut(true)}>
-        {gateState === 'checking' ? (
+        {gateState === 'checking' || gateState === 'offline' ? (
           <Screen>
             <View style={gate.loading}>
-              <ActivityIndicator size="large" color={colors.primary} />
+              {gateState === 'offline' ? (
+                <OfflineState onRetry={allowLocation} />
+              ) : (
+                <ActivityIndicator size="large" color={colors.primary} />
+              )}
             </View>
           </Screen>
         ) : (
-          <LocationGate />
+          <LocationPermissionScreen />
         )}
       </View>
     );

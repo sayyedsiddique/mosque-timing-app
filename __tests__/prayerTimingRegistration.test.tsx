@@ -1,6 +1,6 @@
 import { queryClient } from '../src/config/queryClient';
 import React from 'react';
-import { Alert, TextInput } from 'react-native';
+import { Alert, TextInput, NativeModules, Platform, Modal } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import apiInstance from '../src/api/apiInstance';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -78,6 +78,11 @@ async function mount() {
 }
 
 const button = (title: string) =>
+  (modal().length
+    ? modal()[0]
+        .findAll(n => typeof n.props.onPress === 'function')
+        .find(node => node.props.accessibilityLabel === title)
+    : undefined) ??
   renderer.root.findAllByType(Button).find(node => node.props.title === title)!;
 const modal = () => renderer.root.findAllByType(UserRegistrationModal);
 const input = (label: string) =>
@@ -120,9 +125,7 @@ async function uploadAndEdit() {
 async function fillProfile() {
   await act(async () => {
     input('Username').props.onChangeText('  Example  ');
-    input('Mobile number with country code').props.onChangeText(
-      '+91 98765 43210',
-    );
+    input('Mobile Number').props.onChangeText('9876543210');
   });
 }
 
@@ -215,13 +218,13 @@ test('keeps OCR edits on cancellation and requires a successful profile before s
   await press('Save timings');
   await fillProfile();
   createUser.mockRejectedValueOnce(new Error('Unavailable'));
-  await press('Create profile');
+  await press('Create Account');
   expect(modal()).toHaveLength(1);
   expect(input('Username').props.value).toBe('  Example  ');
   expect(save).not.toHaveBeenCalled();
 
   save.mockRejectedValueOnce(new Error('Unavailable'));
-  const submit = button('Create profile').props.onPress;
+  const submit = button('Create Account').props.onPress;
   await act(async () => {
     await Promise.all([submit(), submit()]);
   });
@@ -275,23 +278,51 @@ test('looks up the device on launch and skips registration for an existing user'
   expect(save).toHaveBeenCalledWith(expect.anything());
 });
 
-test('validates a country-coded number before creating a profile', async () => {
+test('validates an Indian mobile number before creating a profile', async () => {
   await mount();
   await uploadAndEdit();
   await press('Save timings');
+  await press('Create Account');
+  expect(
+    renderer.root.findAllByProps({ children: 'Enter your username.' }).length,
+  ).toBeGreaterThan(0);
   await act(async () => {
     input('Username').props.onChangeText('Example');
-    input('Mobile number with country code').props.onChangeText('+91 123');
   });
-  await press('Create profile');
+  expect(
+    renderer.root.findAllByProps({ children: 'Enter your username.' }),
+  ).toHaveLength(0);
+  await press('Create Account');
+  expect(
+    renderer.root.findAllByProps({ children: 'Enter your mobile number.' })
+      .length,
+  ).toBeGreaterThan(0);
+  await act(async () => {
+    input('Mobile Number').props.onChangeText('123');
+  });
+  expect(
+    renderer.root.findAllByProps({ children: 'Enter your mobile number.' }),
+  ).toHaveLength(0);
+  await act(async () => {
+    input('Mobile Number').props.onChangeText('1234567890');
+  });
+  await press('Create Account');
   expect(
     renderer.root.findAll(
       node =>
-        node.props.children ===
-        'Enter a valid mobile number starting with + and its country code.',
+        node.props.children === 'Enter a valid 10-digit Indian mobile number.',
     ).length,
   ).toBeGreaterThan(0);
 
+  await act(async () => {
+    input('Mobile Number').props.onChangeText('+91 98765 43210');
+  });
+  expect(input('Mobile Number').props.value).toBe('9876543210');
+  expect(
+    renderer.root.findAllByProps({
+      children: 'Enter a valid 10-digit Indian mobile number.',
+    }),
+  ).toHaveLength(0);
   expect(createUser).not.toHaveBeenCalled();
   expect(save).not.toHaveBeenCalled();
 });
@@ -317,7 +348,44 @@ test('confirms a create acknowledgement using the same device ID', async () => {
   await fillProfile();
   createUser.mockResolvedValueOnce({ data: { success: true } });
   lookup.mockResolvedValueOnce({ data: { data: profile } });
-  await press('Create profile');
+  await press('Create Account');
   expect(lookup).toHaveBeenLastCalledWith('/users/installation-test');
   expect(save).toHaveBeenCalledTimes(1);
+});
+
+test('prefills the selected SIM number and preserves edits during a retry', async () => {
+  const os = Platform.OS;
+  const original = NativeModules.PhoneNumberHint;
+  let resolveHint!: (value: string) => void;
+  const pending = new Promise<string>(resolve => {
+    resolveHint = resolve;
+  });
+  const selectNumber = jest
+    .fn()
+    .mockResolvedValueOnce('+919876543210')
+    .mockReturnValueOnce(pending);
+  try {
+    await mount();
+    Object.assign(Platform, { OS: 'android' });
+    NativeModules.PhoneNumberHint = { selectNumber };
+    await uploadAndEdit();
+    await press('Save timings');
+    await act(async () => {
+      modal()[0].findByType(Modal).props.onShow();
+    });
+    const phone = () => input('Mobile Number');
+    expect(phone().props.value).toBe('9876543210');
+    act(() => {
+      button('Choose a SIM number').props.onPress();
+    });
+    await act(async () => {
+      phone().props.onChangeText('+919876543211');
+      resolveHint('+919876543212');
+    });
+    expect(selectNumber).toHaveBeenCalledTimes(2);
+    expect(phone().props.value).toBe('9876543211');
+  } finally {
+    Object.assign(Platform, { OS: os });
+    NativeModules.PhoneNumberHint = original;
+  }
 });

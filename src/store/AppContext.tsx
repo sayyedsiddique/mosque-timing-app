@@ -42,6 +42,7 @@ import {
 } from '../utils/jamaatSettings';
 import { stopActiveJamaatReminder } from '../services/notificationService';
 import { initializeDatabase } from '../database/database';
+import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { useLocationTracking } from '../hooks/useLocationTracking';
 import {
   Coordinates,
@@ -54,6 +55,7 @@ import type { SelectedLocation } from '../services/locationSearchService';
 type GateState =
   | 'checking'
   | 'permission'
+  | 'offline'
   | 'services'
   | 'unavailable'
   | 'ready';
@@ -236,6 +238,7 @@ export function AppProvider({
   const refresh = useCallback(async () => {
     if (!paused && gateState === 'ready' && nearbyLocation) await refetch();
   }, [gateState, nearbyLocation, refetch, paused]);
+  const { isOffline, checkConnection } = useNetworkStatus();
   const locate = useCallback(async (keepAppVisible = false) => {
     if (!keepAppVisible) setGateState('checking');
     setLocationError('');
@@ -250,6 +253,12 @@ export function AppProvider({
     } catch (error) {
       const failure = locationFailure(error);
       setCoordinates(null);
+      // A network location provider can fail even with precise access granted.
+      // Keep successful offline fixes usable for cached nearby data.
+      if (failure !== 'permission' && !(await checkConnection())) {
+        setGateState('offline');
+        return false;
+      }
       setGateState(failure);
       if (failure === 'permission') {
         setLocationPermissionEnabled(false);
@@ -263,8 +272,18 @@ export function AppProvider({
       );
       return false;
     }
-  }, []);
+  }, [checkConnection]);
+  useEffect(() => {
+    if (gateState === 'offline' && !isOffline) {
+      locate();
+    }
+  }, [gateState, isOffline, locate]);
   const allowLocation = useCallback(async () => {
+    if (gateState === 'offline') {
+      // Updating network state triggers the same retry as a reconnect event.
+      await checkConnection();
+      return;
+    }
     setGateState('checking');
     setLocationError('');
     try {
@@ -301,7 +320,7 @@ export function AppProvider({
         'We could not request location access. Check your device settings and try again.',
       );
     }
-  }, [gateState, locate]);
+  }, [checkConnection, gateState, locate]);
   const openLocationSettings = useCallback(async () => {
     if (Platform.OS === 'android' && gateState === 'services')
       await Linking.sendIntent(
