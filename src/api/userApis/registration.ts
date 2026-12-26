@@ -4,7 +4,15 @@ import { API_ENDPOINTS } from '../apiEndpoints';
 
 export type RegistrationInput = { username: string; mobileNumber: string };
 export type RegistrationSession = {
-  user: RegistrationInput & { id: string };
+  user: {
+    id: string;
+    username: string;
+    mobileNumber: string | null;
+    email?: string | null;
+    hasGoogle?: boolean;
+    hasPin?: boolean;
+    profileImage?: string | null;
+  };
 };
 
 const users = API_ENDPOINTS.USER.USERS;

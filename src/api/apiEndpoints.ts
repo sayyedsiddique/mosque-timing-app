@@ -1,5 +1,13 @@
 export const API_ENDPOINTS = {
   AUTH: {
+    GOOGLE: '/auth/google',
+    ME: '/users/me',
+    REFRESH: '/auth/refresh',
+    LINK_GOOGLE: '/auth/link-google',
+    LINK_MOBILE: '/auth/link-mobile',
+    CHANGE_PIN: '/auth/change-pin',
+    RECOVERY: '/auth/recovery-code',
+    RESET: '/auth/reset-pin',
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
     LOGOUT: '/auth/logout',

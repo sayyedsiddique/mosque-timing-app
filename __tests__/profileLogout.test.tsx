@@ -153,6 +153,8 @@ test('confirming logout clears session, resets installation ID, clears history c
   });
 
   await act(async () => {
+    if (!latestRegistration.register)
+      throw new Error('Expected legacy registration');
     await latestRegistration.register({
       username: 'Amina',
       mobileNumber: '+919800000001',

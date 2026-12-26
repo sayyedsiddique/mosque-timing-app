@@ -1,3 +1,4 @@
+import { AccountEntry } from '../auth/AccountModal';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -248,7 +249,8 @@ export function ProfileScreen() {
 
   const confirmLogout = () => {
     if (logoutBusy.current || !user) return;
-    Alert.alert(t('logoutConfirmTitle'), t('logoutConfirmBody'), [
+    const body = registration.perform ? t('logoutDesc') : t('logoutConfirmBody');
+    Alert.alert(t('logoutConfirmTitle'), body, [
       { text: t('cancel'), style: 'cancel' },
       {
         text: t('logout'),
@@ -466,6 +468,9 @@ export function ProfileScreen() {
               <Text style={s.avatarText}>
                 {user?.username.charAt(0).toUpperCase() || 'M'}
               </Text>
+              {user?.profileImage?.startsWith('https://') && (
+                <Image source={{ uri: user.profileImage }} style={StyleSheet.absoluteFill} />
+              )}
             </View>
 
             <View style={s.permissionText}>
@@ -485,7 +490,9 @@ export function ProfileScreen() {
                     {user?.username ?? t('profileGuest')}
                   </Text>
                   <Text style={s.sub}>
-                    {user ? user.mobileNumber : t('profileGuestSubtitle')}
+                    {user
+                      ? user.mobileNumber ?? user.email
+                      : t('profileGuestSubtitle')}
                   </Text>
                 </>
               )}
@@ -498,6 +505,7 @@ export function ProfileScreen() {
             />
           </View>
 
+          <AccountEntry />
           <View style={s.sectionHeader}>
             <Settings
               size={20}

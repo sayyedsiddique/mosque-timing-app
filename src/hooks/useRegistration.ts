@@ -12,7 +12,12 @@ import {
   resetInstallationId,
 } from '../services/installationId';
 
-export function useRegistration() {
+import { accountsEnabled } from '../auth/mode';
+import { useAccount } from '../auth/useAccount';
+export const useRegistration = accountsEnabled
+  ? useAccount
+  : useLegacyRegistration;
+function useLegacyRegistration() {
   const [status, setStatus] = useState<'checking' | 'ready' | 'error'>(
     'checking',
   );
@@ -91,5 +96,13 @@ export function useRegistration() {
     return loggingOut.current;
   }, []);
 
-  return { status, user, load, register, logout, getSession };
+  return {
+    perform: undefined,
+    status,
+    user,
+    load,
+    register,
+    logout,
+    getSession,
+  };
 }

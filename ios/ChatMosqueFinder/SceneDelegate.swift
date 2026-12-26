@@ -1,3 +1,4 @@
+import GoogleSignIn
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
@@ -42,6 +43,7 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    if let url = URLContexts.first?.url, GIDSignIn.sharedInstance.handle(url) { return }
     RCTLinkingManager.scene(scene, openURLContexts: URLContexts)
   }
 

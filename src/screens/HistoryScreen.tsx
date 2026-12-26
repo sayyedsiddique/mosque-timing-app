@@ -1,3 +1,4 @@
+import { AccountEntry } from '../auth/AccountModal';
 import React from 'react';
 import {
   FlatList,
@@ -96,6 +97,7 @@ export function HistoryScreen({ navigation }: Props) {
       edges={['top', 'left', 'right']}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
+      {!userId && <AccountEntry />}
       {registration.status === 'checking' || history.isLoading ? (
         <View style={styles.initialLoader}>
           <LoadingState />

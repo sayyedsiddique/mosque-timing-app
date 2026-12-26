@@ -292,6 +292,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3AQM6K9P9E;
 				ENABLE_BITCODE = NO;
+				GOOGLE_REVERSED_CLIENT_ID = com.chatmosquefinder.oauth.unconfigured;
 				INFOPLIST_FILE = ChatMosqueFinder/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -326,6 +327,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3AQM6K9P9E;
+				GOOGLE_REVERSED_CLIENT_ID = com.chatmosquefinder.oauth.unconfigured;
 				INFOPLIST_FILE = ChatMosqueFinder/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				LD_RUNPATH_SEARCH_PATHS = (

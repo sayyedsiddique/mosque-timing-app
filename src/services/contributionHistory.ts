@@ -1,3 +1,5 @@
+import { accountsEnabled } from '../auth/mode';
+import { accountHistory } from '../auth/client';
 import apiInstance from '../api/apiInstance';
 import { API_ENDPOINTS } from '../api/apiEndpoints';
 import type { PrayerTime, UpdateMosquePrayerTimingsPayload } from '../types';
@@ -30,10 +32,12 @@ export async function loadContributions(
   cursor: string | null = null,
   signal?: AbortSignal,
 ) {
-  const { data: page } = await apiInstance.get<HistoryPage>(
-    `${API_ENDPOINTS.USER.USERS}/${encodeURIComponent(userId)}/history`,
-    { params: { limit: 20, ...(cursor ? { cursor } : {}) }, signal },
-  );
+  const { data: page } = accountsEnabled
+    ? { data: await accountHistory(cursor, signal) }
+    : await apiInstance.get<HistoryPage>(
+        `${API_ENDPOINTS.USER.USERS}/${encodeURIComponent(userId)}/history`,
+        { params: { limit: 20, ...(cursor ? { cursor } : {}) }, signal },
+      );
   if (
     !Array.isArray(page?.data) ||
     page.data.some(

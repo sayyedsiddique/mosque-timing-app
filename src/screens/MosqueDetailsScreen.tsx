@@ -1,3 +1,5 @@
+import { AccountModal } from '../auth/AccountModal';
+import { accountSubmit } from '../auth/client';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActionSheetIOS,
@@ -494,7 +496,9 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     saveInProgress.current = true;
     setIsSaving(true);
     try {
-      const response = await updateMosquePrayerTimingsApi(payload);
+      const response = registration.perform
+        ? await accountSubmit(payload)
+        : await updateMosquePrayerTimingsApi(payload);
       const requiresReview = Boolean(
         response?.data?.requiresReview ||
           response?.requiresReview ||
@@ -582,7 +586,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   };
 
   const registerAndSave = async (input: RegistrationInput) => {
-    if (!pendingTimings) return;
+    if (!pendingTimings || !registration.register) return;
     const session = await registration.register(input);
     const submitMode = pendingMode.current;
     setPendingTimings(null);
@@ -1082,13 +1086,21 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             </View>
           </View>
         )}
-        {pendingTimings && (
-          <UserRegistrationModal
-            language={settings.language}
-            onCancel={() => setPendingTimings(null)}
-            onSubmit={registerAndSave}
-          />
-        )}
+        {pendingTimings &&
+          (registration.perform ? (
+            <AccountModal
+              onClose={() => setPendingTimings(null)}
+              onLogin={session =>
+                submitTimings(pendingTimings, session, pendingMode.current)
+              }
+            />
+          ) : (
+            <UserRegistrationModal
+              language={settings.language}
+              onCancel={() => setPendingTimings(null)}
+              onSubmit={registerAndSave}
+            />
+          ))}
         <SuccessModal
           visible={successModal.visible}
           requiresReview={successModal.requiresReview}
@@ -1138,10 +1150,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                         <Text style={s.validationPrayer}>{prayerLabel}</Text>
                         <View style={s.validationChips}>
                           {issue.errors.map(err => (
-                            <View
-                              key={err.field}
-                              style={s.validationChip}
-                            >
+                            <View key={err.field} style={s.validationChip}>
                               <Text style={s.validationChipText}>
                                 {t(err.field)}{' '}
                                 {t(
