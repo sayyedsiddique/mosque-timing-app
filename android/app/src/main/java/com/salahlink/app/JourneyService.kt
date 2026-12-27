@@ -1,4 +1,4 @@
-package com.chatmosquefinder
+package com.salahlink.app
 
 import android.app.*
 import android.content.Intent

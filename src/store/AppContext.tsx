@@ -267,7 +267,7 @@ export function AppProvider({
         failure === 'services'
           ? 'Turn on device location services, then try again.'
           : failure === 'permission'
-          ? 'Location access is required to use ChatMosqueFinder.'
+          ? 'Location access is required to use SalahLink.'
           : 'We could not get your location. Check your signal and try again.',
       );
       return false;
@@ -380,7 +380,7 @@ export function AppProvider({
     setLocationPermissionEnabled(false);
     setCoordinates(null);
     setGateState('permission');
-    setLocationError('Location access is required to use ChatMosqueFinder.');
+    setLocationError('Location access is required to use SalahLink.');
   }, []);
   const onTrackingError = useCallback(
     (error: unknown) => {

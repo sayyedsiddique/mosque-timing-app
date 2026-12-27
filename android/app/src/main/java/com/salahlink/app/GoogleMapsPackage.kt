@@ -1,4 +1,4 @@
-package com.chatmosquefinder
+package com.salahlink.app
 
 import android.content.ActivityNotFoundException
 import android.content.Intent

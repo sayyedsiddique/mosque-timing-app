@@ -33,7 +33,7 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     #endif
     
     reactNativeFactory?.startReactNative(
-      withModuleName: "ChatMosqueFinder",
+      withModuleName: "SalahLink",
       in: window,
       connectionOptions: connectionOptions
     )

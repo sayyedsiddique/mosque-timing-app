@@ -45,7 +45,7 @@ export async function requestLocationPermission(): Promise<boolean> {
     {
       title: 'Location access required',
       message:
-        'ChatMosqueFinder uses your location to show nearby Masjids and relevant prayer information.',
+        'SalahLink uses your location to show nearby Masjids and relevant prayer information.',
       buttonPositive: 'Continue',
       buttonNegative: 'Not now',
     },

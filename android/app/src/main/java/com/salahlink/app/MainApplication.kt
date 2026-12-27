@@ -1,4 +1,4 @@
-package com.chatmosquefinder
+package com.salahlink.app
 
 import android.app.Application
 import com.facebook.react.PackageList

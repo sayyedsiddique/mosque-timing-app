@@ -1,4 +1,4 @@
-package com.chatmosquefinder
+package com.salahlink.app
 
 import android.app.Notification
 import android.app.NotificationManager
@@ -81,9 +81,9 @@ class JamaatAlarmService : Service() {
       notificationId: Int,
     ): PendingIntent {
       val deepLink = if (alarm.mosqueId.isNotEmpty() && !alarm.isTest) {
-        Uri.parse("chatmosquefinder://mosque/${Uri.encode(alarm.mosqueId)}")
+        Uri.parse("salahlink://mosque/${Uri.encode(alarm.mosqueId)}")
       } else {
-        Uri.parse("chatmosquefinder://notifications")
+        Uri.parse("salahlink://notifications")
       }
       val intent = Intent(context, MainActivity::class.java).apply {
         action = Intent.ACTION_VIEW
@@ -471,7 +471,7 @@ class JamaatAlarmService : Service() {
   private fun acquireWakeLock(timeoutMs: Long) {
     try {
       val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
-      val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ChatMosqueFinder:JamaatAlarm")
+      val lock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SalahLink:JamaatAlarm")
       lock.setReferenceCounted(false)
       lock.acquire(timeoutMs)
       wakeLock = lock

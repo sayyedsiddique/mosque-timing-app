@@ -1,4 +1,4 @@
-package com.chatmosquefinder
+package com.salahlink.app
 
 import android.app.AlarmManager
 import android.content.BroadcastReceiver

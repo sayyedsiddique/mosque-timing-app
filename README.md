@@ -109,12 +109,12 @@ start and destination, including when the in-app route endpoint is unavailable.
    Maps SDK for iOS, and Routes API. Use a separate key for each API.
 2. Add `GOOGLE_MAPS_ANDROID_API_KEY` and `GOOGLE_MAPS_IOS_API_KEY` to the
    app's local `.env`. Restrict the Android key to Maps SDK for Android,
-   application ID `com.chatmosquefinder`, and the SHA-1 of each signing
+   application ID `com.salahlink.app`, and the SHA-1 of each signing
    certificate you use. Restrict the iOS key to Maps SDK for iOS and the
    target bundle identifier. Rebuild the Android and iOS apps after changing keys.
 3. Install npm dependencies with `npm ci --legacy-peer-deps`. Run
    `bundle exec pod install` from `ios` to install the Google provider and
-   open `ios/ChatMosqueFinder.xcworkspace` to build for iOS. Android loads
+   open `ios/SalahLink.xcworkspace` to build for iOS. Android loads
    the SDK key through the existing dotenv Gradle configuration.
 
 ### Backend endpoint

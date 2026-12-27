@@ -14,7 +14,7 @@ if linkage != nil
   use_frameworks! :linkage => linkage.to_sym
 end
 
-target 'ChatMosqueFinder' do
+target 'SalahLink' do
   pod 'react-native-maps/Google', :path => '../node_modules/react-native-maps'
   config = use_native_modules!
 

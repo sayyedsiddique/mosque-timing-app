@@ -33,7 +33,7 @@
       <receiver android:name=".JamaatAlarmReceiver" android:exported="false" />
       <receiver android:name=".JamaatAlarmActionReceiver" android:exported="false">
         <intent-filter>
-          <action android:name="com.chatmosquefinder.ACTION_JAMAAT_ALARM_STOP" />
+          <action android:name="com.salahlink.app.ACTION_JAMAAT_ALARM_STOP" />
         </intent-filter>
       </receiver>
       <receiver android:name=".JamaatBootReceiver" android:exported="true">
@@ -60,11 +60,17 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
+        <intent-filter android:autoVerify="true">
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="salahlink-ffa10.web.app" android:path="/app/" />
+        </intent-filter>
         <intent-filter>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.DEFAULT" />
             <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="chatmosquefinder" />
+            <data android:scheme="salahlink" />
         </intent-filter>
       </activity>
     </application>

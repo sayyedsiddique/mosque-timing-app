@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get SalahLink</title>
+<style>
+body{margin:0;background:#f5f8f6;color:#113a32;font:1rem system-ui;display:grid;place-items:center;min-height:100vh;text-align:center}
+a{display:block;padding:1rem;margin:1rem;background:#09634e;color:white;border-radius:1rem;text-decoration:none}
+</style>
+<main>
+<h1>SalahLink</h1>
+<p>Choose your app store to continue.</p>
+<a id="ios" href="https://apps.apple.com/app/idAPP_ID">App Store</a>
+<a id="android" href="https://play.google.com/store/apps/details?id=com.salahlink.app">Google Play</a>
+</main>
+<script>
+const ua = navigator.userAgent;
+if (/android/i.test(ua)) {
+  location.replace(document.getElementById('android').href);
+} else if (/iPhone|iPad|iPod/i.test(ua) ||
+           (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) {
+  location.replace(document.getElementById('ios').href);
+}
+</script>
+</html>

@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0C80B921A6F3F58F76C31292 /* libPods-ChatMosqueFinder.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-ChatMosqueFinder.a */; };
+		0C80B921A6F3F58F76C31292 /* libPods-SalahLink.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-SalahLink.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
@@ -22,22 +22,22 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		13B07F961A680F5B00A75B9A /* ChatMosqueFinder.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ChatMosqueFinder.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = ChatMosqueFinder/Images.xcassets; sourceTree = "<group>"; };
-		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = ChatMosqueFinder/Info.plist; sourceTree = "<group>"; };
-		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = ChatMosqueFinder/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		3B4392A12AC88292D35C810B /* Pods-ChatMosqueFinder.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ChatMosqueFinder.debug.xcconfig"; path = "Target Support Files/Pods-ChatMosqueFinder/Pods-ChatMosqueFinder.debug.xcconfig"; sourceTree = "<group>"; };
-		5709B34CF0A7D63546082F79 /* Pods-ChatMosqueFinder.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ChatMosqueFinder.release.xcconfig"; path = "Target Support Files/Pods-ChatMosqueFinder/Pods-ChatMosqueFinder.release.xcconfig"; sourceTree = "<group>"; };
-		5DCACB8F33CDC322A6C60F78 /* libPods-ChatMosqueFinder.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-ChatMosqueFinder.a"; sourceTree = BUILT_PRODUCTS_DIR; };
-		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = ChatMosqueFinder/AppDelegate.swift; sourceTree = "<group>"; };
-		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = ChatMosqueFinder/SceneDelegate.swift; sourceTree = "<group>"; };
-		81AB9BB72411601600AC10FF /* ArtworkLaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = ArtworkLaunchScreen.storyboard; path = ChatMosqueFinder/ArtworkLaunchScreen.storyboard; sourceTree = "<group>"; };
-		A479822A2033464EA787AD02 /* ReverseGeocoder.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = ReverseGeocoder.m; path = ChatMosqueFinder/ReverseGeocoder.m; sourceTree = "<group>"; };
-		B479822A2033464EA787AD02 /* JourneyLocation.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = JourneyLocation.m; path = ChatMosqueFinder/JourneyLocation.m; sourceTree = "<group>"; };
-		C479822A2033464EA787AD02 /* JamaatAlarmIOS.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = JamaatAlarmIOS.m; path = ChatMosqueFinder/JamaatAlarmIOS.m; sourceTree = "<group>"; };
-		C479822A2033464EA787AD12 /* jamaat_reminder_5s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_5s.caf; path = ChatMosqueFinder/jamaat_reminder_5s.caf; sourceTree = "<group>"; };
-		C479822A2033464EA787AD22 /* jamaat_reminder_15s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_15s.caf; path = ChatMosqueFinder/jamaat_reminder_15s.caf; sourceTree = "<group>"; };
-		C479822A2033464EA787AD32 /* jamaat_reminder_29s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_29s.caf; path = ChatMosqueFinder/jamaat_reminder_29s.caf; sourceTree = "<group>"; };
+		13B07F961A680F5B00A75B9A /* SalahLink.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SalahLink.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = SalahLink/Images.xcassets; sourceTree = "<group>"; };
+		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = SalahLink/Info.plist; sourceTree = "<group>"; };
+		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = SalahLink/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		3B4392A12AC88292D35C810B /* Pods-SalahLink.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SalahLink.debug.xcconfig"; path = "Target Support Files/Pods-SalahLink/Pods-SalahLink.debug.xcconfig"; sourceTree = "<group>"; };
+		5709B34CF0A7D63546082F79 /* Pods-SalahLink.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-SalahLink.release.xcconfig"; path = "Target Support Files/Pods-SalahLink/Pods-SalahLink.release.xcconfig"; sourceTree = "<group>"; };
+		5DCACB8F33CDC322A6C60F78 /* libPods-SalahLink.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-SalahLink.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = SalahLink/AppDelegate.swift; sourceTree = "<group>"; };
+		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = SalahLink/SceneDelegate.swift; sourceTree = "<group>"; };
+		81AB9BB72411601600AC10FF /* ArtworkLaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = ArtworkLaunchScreen.storyboard; path = SalahLink/ArtworkLaunchScreen.storyboard; sourceTree = "<group>"; };
+		A479822A2033464EA787AD02 /* ReverseGeocoder.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = ReverseGeocoder.m; path = SalahLink/ReverseGeocoder.m; sourceTree = "<group>"; };
+		B479822A2033464EA787AD02 /* JourneyLocation.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = JourneyLocation.m; path = SalahLink/JourneyLocation.m; sourceTree = "<group>"; };
+		C479822A2033464EA787AD02 /* JamaatAlarmIOS.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = JamaatAlarmIOS.m; path = SalahLink/JamaatAlarmIOS.m; sourceTree = "<group>"; };
+		C479822A2033464EA787AD12 /* jamaat_reminder_5s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_5s.caf; path = SalahLink/jamaat_reminder_5s.caf; sourceTree = "<group>"; };
+		C479822A2033464EA787AD22 /* jamaat_reminder_15s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_15s.caf; path = SalahLink/jamaat_reminder_15s.caf; sourceTree = "<group>"; };
+		C479822A2033464EA787AD32 /* jamaat_reminder_29s.caf */ = {isa = PBXFileReference; lastKnownFileType = audio.caf; name = jamaat_reminder_29s.caf; path = SalahLink/jamaat_reminder_29s.caf; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -46,14 +46,14 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0C80B921A6F3F58F76C31292 /* libPods-ChatMosqueFinder.a in Frameworks */,
+				0C80B921A6F3F58F76C31292 /* libPods-SalahLink.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		13B07FAE1A68108700A75B9A /* ChatMosqueFinder */ = {
+		13B07FAE1A68108700A75B9A /* SalahLink */ = {
 			isa = PBXGroup;
 			children = (
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
@@ -69,14 +69,14 @@
 				81AB9BB72411601600AC10FF /* ArtworkLaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 			);
-			name = ChatMosqueFinder;
+			name = SalahLink;
 			sourceTree = "<group>";
 		};
 		2D16E6871FA4F8E400B85C8A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
-				5DCACB8F33CDC322A6C60F78 /* libPods-ChatMosqueFinder.a */,
+				5DCACB8F33CDC322A6C60F78 /* libPods-SalahLink.a */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -91,7 +91,7 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
-				13B07FAE1A68108700A75B9A /* ChatMosqueFinder */,
+				13B07FAE1A68108700A75B9A /* SalahLink */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
@@ -105,7 +105,7 @@
 		83CBBA001A601CBA00E9B192 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				13B07F961A680F5B00A75B9A /* ChatMosqueFinder.app */,
+				13B07F961A680F5B00A75B9A /* SalahLink.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -113,8 +113,8 @@
 		BBD78D7AC51CEA395F1C20DB /* Pods */ = {
 			isa = PBXGroup;
 			children = (
-				3B4392A12AC88292D35C810B /* Pods-ChatMosqueFinder.debug.xcconfig */,
-				5709B34CF0A7D63546082F79 /* Pods-ChatMosqueFinder.release.xcconfig */,
+				3B4392A12AC88292D35C810B /* Pods-SalahLink.debug.xcconfig */,
+				5709B34CF0A7D63546082F79 /* Pods-SalahLink.release.xcconfig */,
 			);
 			path = Pods;
 			sourceTree = "<group>";
@@ -122,9 +122,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		13B07F861A680F5B00A75B9A /* ChatMosqueFinder */ = {
+		13B07F861A680F5B00A75B9A /* SalahLink */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "ChatMosqueFinder" */;
+			buildConfigurationList = 13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "SalahLink" */;
 			buildPhases = (
 				C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */,
 				13B07F871A680F5B00A75B9A /* Sources */,
@@ -138,9 +138,9 @@
 			);
 			dependencies = (
 			);
-			name = ChatMosqueFinder;
-			productName = ChatMosqueFinder;
-			productReference = 13B07F961A680F5B00A75B9A /* ChatMosqueFinder.app */;
+			name = SalahLink;
+			productName = SalahLink;
+			productReference = 13B07F961A680F5B00A75B9A /* SalahLink.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -156,7 +156,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "ChatMosqueFinder" */;
+			buildConfigurationList = 83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "SalahLink" */;
 			compatibilityVersion = "Xcode 12.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -169,7 +169,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				13B07F861A680F5B00A75B9A /* ChatMosqueFinder */,
+				13B07F861A680F5B00A75B9A /* SalahLink */,
 			);
 		};
 /* End PBXProject section */
@@ -213,15 +213,15 @@
 			files = (
 			);
 			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-ChatMosqueFinder/Pods-ChatMosqueFinder-frameworks-${CONFIGURATION}-input-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-SalahLink/Pods-SalahLink-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-ChatMosqueFinder/Pods-ChatMosqueFinder-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-SalahLink/Pods-SalahLink-frameworks-${CONFIGURATION}-output-files.xcfilelist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-ChatMosqueFinder/Pods-ChatMosqueFinder-frameworks.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-SalahLink/Pods-SalahLink-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
@@ -239,7 +239,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(DERIVED_FILE_DIR)/Pods-ChatMosqueFinder-checkManifestLockResult.txt",
+				"$(DERIVED_FILE_DIR)/Pods-SalahLink-checkManifestLockResult.txt",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -252,15 +252,15 @@
 			files = (
 			);
 			inputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-ChatMosqueFinder/Pods-ChatMosqueFinder-resources-${CONFIGURATION}-input-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-SalahLink/Pods-SalahLink-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
-				"${PODS_ROOT}/Target Support Files/Pods-ChatMosqueFinder/Pods-ChatMosqueFinder-resources-${CONFIGURATION}-output-files.xcfilelist",
+				"${PODS_ROOT}/Target Support Files/Pods-SalahLink/Pods-SalahLink-resources-${CONFIGURATION}-output-files.xcfilelist",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-ChatMosqueFinder/Pods-ChatMosqueFinder-resources.sh\"\n";
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-SalahLink/Pods-SalahLink-resources.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
@@ -283,16 +283,17 @@
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 3B4392A12AC88292D35C810B /* Pods-ChatMosqueFinder.debug.xcconfig */;
+			baseConfigurationReference = 3B4392A12AC88292D35C810B /* Pods-SalahLink.debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = SalahLink/SalahLink.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3AQM6K9P9E;
 				ENABLE_BITCODE = NO;
-				INFOPLIST_FILE = ChatMosqueFinder/Info.plist;
+				INFOPLIST_FILE = SalahLink/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -304,11 +305,11 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.$(PRODUCT_NAME:rfc1034identifier)";
-				PRODUCT_NAME = ChatMosqueFinder;
+				PRODUCT_BUNDLE_IDENTIFIER = com.salahlink.app;
+				PRODUCT_NAME = SalahLink;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_OBJC_BRIDGING_HEADER = "ChatMosqueFinder/ChatMosqueFinder-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "SalahLink/SalahLink-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -318,15 +319,16 @@
 		};
 		13B07F951A680F5B00A75B9A /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 5709B34CF0A7D63546082F79 /* Pods-ChatMosqueFinder.release.xcconfig */;
+			baseConfigurationReference = 5709B34CF0A7D63546082F79 /* Pods-SalahLink.release.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = SalahLink/SalahLink.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 3AQM6K9P9E;
-				INFOPLIST_FILE = ChatMosqueFinder/Info.plist;
+				INFOPLIST_FILE = SalahLink/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.5;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -338,11 +340,11 @@
 					"-ObjC",
 					"-lc++",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "org.reactjs.native.example.$(PRODUCT_NAME:rfc1034identifier)";
-				PRODUCT_NAME = ChatMosqueFinder;
+				PRODUCT_BUNDLE_IDENTIFIER = com.salahlink.app;
+				PRODUCT_NAME = SalahLink;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_OBJC_BRIDGING_HEADER = "ChatMosqueFinder/ChatMosqueFinder-Bridging-Header.h";
+				SWIFT_OBJC_BRIDGING_HEADER = "SalahLink/SalahLink-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VERSIONING_SYSTEM = "apple-generic";
@@ -506,7 +508,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "ChatMosqueFinder" */ = {
+		13B07F931A680F5B00A75B9A /* Build configuration list for PBXNativeTarget "SalahLink" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				13B07F941A680F5B00A75B9A /* Debug */,
@@ -515,7 +517,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "ChatMosqueFinder" */ = {
+		83CBB9FA1A601CBA00E9B192 /* Build configuration list for PBXProject "SalahLink" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,

@@ -1,4 +1,4 @@
-package com.chatmosquefinder
+package com.salahlink.app
 
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -17,9 +17,9 @@ object JamaatAlarmScheduler {
   private const val TAG = "JamaatAlarmScheduler"
   const val CHANNEL_ALARM = "jamaat-reminders-alarm"
   const val CHANNEL_STANDARD = "jamaat-reminders"
-  const val ACTION_TRIGGER = "com.chatmosquefinder.ACTION_JAMAAT_ALARM_TRIGGER"
-  const val ACTION_STOP = "com.chatmosquefinder.ACTION_JAMAAT_ALARM_STOP"
-  const val ACTION_TEST_TRIGGER = "com.chatmosquefinder.ACTION_JAMAAT_ALARM_TEST_TRIGGER"
+  const val ACTION_TRIGGER = "com.salahlink.app.ACTION_JAMAAT_ALARM_TRIGGER"
+  const val ACTION_STOP = "com.salahlink.app.ACTION_JAMAAT_ALARM_STOP"
+  const val ACTION_TEST_TRIGGER = "com.salahlink.app.ACTION_JAMAAT_ALARM_TEST_TRIGGER"
   const val EXTRA_ALARM_ID = "alarm_id"
   const val EXTRA_MOSQUE_ID = "mosque_id"
   const val EXTRA_MOSQUE_NAME = "mosque_name"

@@ -123,7 +123,7 @@ function TabNav() {
   );
 }
 const LINKING: LinkingOptions<RootStackParamList> = {
-  prefixes: ['chatmosquefinder://'],
+  prefixes: ['salahlink://'],
   config: {
     screens: {
       MosqueDetails: 'mosque/:placeId',
