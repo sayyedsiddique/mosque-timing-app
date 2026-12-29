@@ -185,6 +185,7 @@ export const ar: Record<string, string> = {
   cancel: 'إلغاء',
   beHisaabSawaabTitle: 'ساعد الآخرين على أداء الصلاة واكسب ثوابًا عظيمًا.',
   beHisaabSawaabMessage: 'ساعد الآخرين على الصلاة في وقتها — حدّث المواقيت بدقة واكسب ثوابًا بغير حساب.',
+  updatedBy: 'تم التحديث بواسطة',
   lastUpdated: 'آخر تحديث',
   outdatedTimingsTitle: 'قد تكون المواقيت قديمة',
   outdatedTimingsMessage: 'قد تكون هذه المواقيت قديمة. إذا كنت بالقرب من هذا المسجد، ارفع صورة للوحة الأوقات ليستفيد الآلاف من الصلاة في وقتها.',

@@ -185,6 +185,7 @@ export const mni: Record<string, string> = {
   cancel: 'কেন্সেল',
   beHisaabSawaabTitle: 'অতোপ্পশিংগী নামাজদা মতেং পাংবীয়ু অমসুং অঙনবা সৱাব ফংবীয়ু।',
   beHisaabSawaabMessage: 'অতোপ্পশিংনা মতম চানা নামাজ পাথোকপদা মতেং পাংবীয়ু — চুম্বা মতম অপদেট তৌরগা বেহিসাব সৱাব ফংবীয়ু।',
+  updatedBy: 'অপদেট তৌরিবা',
   lastUpdated: 'অরোইবা অপদেট',
   outdatedTimingsTitle: 'মতম অরিবা ওইবা য়াই',
   outdatedTimingsMessage: 'মতমশিং অসি অরিবা ওইবা য়াই। নহাক মসজিদ অসিগী মনাক্তা লৈরবদি ঘড়িগী ফোটো অপলোদ তৌবীয়ু।',

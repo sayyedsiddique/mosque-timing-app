@@ -185,6 +185,7 @@ export const mr: Record<string, string> = {
   cancel: 'रद्द करा',
   beHisaabSawaabTitle: 'इतरांना नमाजासाठी मदत करा आणि अपार सवाब कमवा.',
   beHisaabSawaabMessage: 'इतरांना वेळेवर नमाज पढण्यास मदत करा — अचूक वेळा अपडेट करून बेहिसाब सवाब कमवा.',
+  updatedBy: 'अपडेट करणारे',
   lastUpdated: 'शेवटचे अपडेट',
   outdatedTimingsTitle: 'वेळा जुन्या असू शकतात',
   outdatedTimingsMessage: 'या वेळा जुन्या असू शकतात. तुम्ही या मशिदीजवळ असल्यास घड्याळाचा फोटो अपलोड करा जेणेकरून हजारो लोक वेळेवर जमातसह नमाज पढू शकतील.',

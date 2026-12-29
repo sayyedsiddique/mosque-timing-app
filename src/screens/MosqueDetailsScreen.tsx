@@ -523,6 +523,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
               timingAvailable: true,
               effectiveFrom: payload.effectiveFrom,
               lastUpdated: payload.effectiveFrom,
+              updatedBy: session.user.username,
               prayerTimings: updatedTimings,
             }
           : current,
@@ -699,6 +700,10 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     );
   const photo = mosque.photoUrl?.trim() || mosque.imageUrl?.trim();
   const hasTimes = mosque.timingAvailable && mosque.prayerTimings.length > 0;
+  const updatedBy =
+    typeof mosque.updatedBy === 'string'
+      ? mosque.updatedBy
+      : mosque.updatedBy?.username;
   const formattedLastUpdated = formatEffectiveDate(mosque.effectiveFrom);
   const isOutdatedTimings =
     hasTimes &&
@@ -733,6 +738,11 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                 {t('lastUpdated')}: {formattedLastUpdated}
               </Text>
             ) : null}
+            {interactive && hasTimes && (
+              <Text style={s.lastUpdated}>
+                {`${t('updatedBy')}: ${updatedBy?.trim() || '—'}`}
+              </Text>
+            )}
           </View>
         </View>
         {interactive &&
@@ -936,7 +946,9 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                       color={colors.primary}
                       fill={colors.softGreen}
                     />
-                    <Text style={s.sawaabTitle}>{t('beHisaabSawaabTitle')}</Text>
+                    <Text style={s.sawaabTitle}>
+                      {t('beHisaabSawaabTitle')}
+                    </Text>
                   </View>
                   <Text style={s.sawaabText}>{t('beHisaabSawaabMessage')}</Text>
                 </View>

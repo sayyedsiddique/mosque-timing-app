@@ -102,6 +102,18 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
+test('shows the schedule contributor only on the details screen', async () => {
+  await mount({
+    ...mosque,
+    effectiveFrom: '2026-01-01',
+    updatedBy: { username: 'Aamir' },
+  });
+  const label = { children: 'Updated By: Aamir' };
+  expect(renderer.root.findAllByProps(label).length).toBeGreaterThan(0);
+  const capture = renderer.root.findByProps({ testID: 'prayer-timings-image' });
+  expect(capture.findAllByProps(label)).toHaveLength(0);
+});
+
 test('shows Edit on the table, hides it in the share card, and shows sawab message', async () => {
   await mount();
   expect(pressableWithLabel('Edit')).toBeTruthy();
@@ -138,8 +150,7 @@ test('replaces the empty timings table with the featured message when timings ar
       .findAllByType(Text)
       .filter(
         node =>
-          node.props.children ===
-          'Help Others Pray, Earn Be-hisaab Sawaab',
+          node.props.children === 'Help Others Pray, Earn Be-hisaab Sawaab',
       ),
   ).toHaveLength(1);
   expect(
@@ -251,6 +262,9 @@ test('edits existing prayer timings inline and saves with USER source', async ()
     }),
   );
 
+  expect(
+    renderer.root.findAllByProps({ children: 'Updated By: Tariq' }).length,
+  ).toBeGreaterThan(0);
   // Exits edit mode and renders the updated time in 12-hour format
   expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
   expect(
@@ -339,7 +353,9 @@ test('allows saving edited prayer timings when Jummah fields are empty', async (
 });
 
 test('allows OCR payload submission when Jummah timing is absent', () => {
-  const { buildPrayerTimingPayload } = require('../src/utils/prayerTimingSubmission');
+  const {
+    buildPrayerTimingPayload,
+  } = require('../src/utils/prayerTimingSubmission');
   const payload = buildPrayerTimingPayload(
     mosque,
     [

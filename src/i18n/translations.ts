@@ -313,6 +313,7 @@ Object.assign(STRINGS.en, {
   beHisaabSawaabMessage:
     '“One who guides to something good has a reward similar to that of its doer.”\n— Sahih Muslim 1893a',
   lastUpdated: 'Last Updated',
+  updatedBy: 'Updated By',
   outdatedTimingsTitle: 'Timings may be outdated',
   outdatedTimingsMessage:
     'These timings may be outdated. If you are near this masjid, upload a photo of its clock so thousands can pray Jamaat on time.',
@@ -476,6 +477,7 @@ Object.assign(STRINGS.hi, {
   beHisaabSawaabMessage:
     '“जो किसी को नेकी का रास्ता दिखाए, उसे भी नेकी करने वाले के जैसा अज्र मिलता है।”\n— सहीह मुस्लिम 1893a',
   lastUpdated: 'अंतिम अपडेट',
+  updatedBy: 'अपडेट करने वाले',
   outdatedTimingsTitle: 'ये समय पुराने हो सकते हैं',
   outdatedTimingsMessage:
     'ये समय पुराने हो सकते हैं। अगर आप इस मस्जिद के पास हैं, तो इसकी घड़ी की फ़ोटो अपलोड करें ताकि हज़ारों लोग समय पर जमाअत के साथ नमाज़ पढ़ सकें।',
@@ -638,6 +640,7 @@ Object.assign(STRINGS.ur, {
   beHisaabSawaabMessage:
     '“جو کسی کو نیکی کا راستہ دکھائے، اسے بھی نیکی کرنے والے کے جیسا اجر ملتا ہے۔”\n— صحیح مسلم 1893a',
   lastUpdated: 'آخری اپ ڈیٹ',
+  updatedBy: 'اپ ڈیٹ کرنے والے',
   outdatedTimingsTitle: 'یہ اوقات پرانے ہو سکتے ہیں',
   outdatedTimingsMessage:
     'یہ اوقات پرانے ہو سکتے ہیں۔ اگر آپ اس مسجد کے قریب ہیں، تو اس کی گھڑی کی تصویر اپ لوڈ کریں تاکہ ہزاروں لوگ وقت پر جماعت کے ساتھ نماز پڑھ سکیں۔',

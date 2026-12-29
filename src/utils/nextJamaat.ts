@@ -5,6 +5,7 @@ const daily = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as const;
 export type PrayerSchedule = {
   timezone?: string;
   effectiveFrom?: string;
+  updatedBy?: Mosque['updatedBy'];
   effectiveUntil?: string | null;
   prayerTimes?: Partial<Record<Lowercase<(typeof daily)[number]>, Time>> & {
     jumma?: Time[];

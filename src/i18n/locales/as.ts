@@ -185,6 +185,7 @@ export const as: Record<string, string> = {
   cancel: 'বাতিল কৰক',
   beHisaabSawaabTitle: 'আনক নামাজত সহায় কৰক আৰু অগণন ছোৱাব অৰ্জন কৰক।',
   beHisaabSawaabMessage: 'আনক সময়মতে নামাজ পঢ়াত সহায় কৰক — সঠিক সময় আপডেট কৰি বেহিচাপ ছোৱাব অৰ্জন কৰক।',
+  updatedBy: 'আপডেট কৰিছে',
   lastUpdated: 'শেহতীয়া আপডেট',
   outdatedTimingsTitle: 'সময় পুৰণি হ’ব পাৰে',
   outdatedTimingsMessage: 'এই সময়বোৰ পুৰণি হ’ব পাৰে। আপুনি এই মছজিদৰ ওচৰত থাকিলে ঘড়ীৰ ফটো আপলোড কৰক যাতে হাজাৰ হাজাৰ লোকে সময়মতে জামাতেৰে নামাজ পঢ়িব পাৰে।',

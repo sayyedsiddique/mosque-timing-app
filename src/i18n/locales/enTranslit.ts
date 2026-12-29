@@ -185,6 +185,7 @@ export const enTranslit: Record<string, string> = {
   cancel: 'Mansookh',
   beHisaabSawaabTitle: 'Doosron ki namaz mein madad karein aur beshumar sawab kamayein.',
   beHisaabSawaabMessage: '“Jo kisi ko neki ka raasta dikhaye, use bhi neki karne wale ke jaisa ajr milta hai.”\n— Sahih Muslim 1893a',
+  updatedBy: 'Update Karne Wale',
   lastUpdated: 'Aakhri Update',
   outdatedTimingsTitle: 'Auqat purane ho sakte hain',
   outdatedTimingsMessage: 'Yeh auqat purane ho sakte hain. Agar aap is masjid ke paas hain, to ghadi ki photo upload karein taaki hazaron log waqt par Jamaat ke saath namaz padh sakein.',

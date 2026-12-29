@@ -185,6 +185,7 @@ export const gu: Record<string, string> = {
   cancel: 'રદ કરો',
   beHisaabSawaabTitle: 'બીજાઓની નમાઝમાં મદદ કરો અને અગણિત સવાબ કમાઓ.',
   beHisaabSawaabMessage: 'બીજાઓને સમયસર નમાઝ પઢવામાં મદદ કરો — ચોક્કસ સમય અપડેટ કરીને બેહિસાબ સવાબ કમાઓ.',
+  updatedBy: 'અપડેટ કરનાર',
   lastUpdated: 'છેલ્લું અપડેટ',
   outdatedTimingsTitle: 'સમય જૂના હોઈ શકે છે',
   outdatedTimingsMessage: 'આ સમય જૂના હોઈ શકે છે. જો તમે આ મસ્જિદની નજીક હો, તો ઘડિયાળનો ફોટો અપલોડ કરો જેથી હજારો લોકો સમયસર જમાત સાથે નમાઝ પઢી શકે.',

@@ -41,6 +41,7 @@ export type Mosque = {
   isVerified: boolean;
   timingAvailable: boolean;
   lastUpdated?: string;
+  updatedBy?: string | { username?: string } | null;
   prayerTimings: PrayerTiming[];
 };
 export type AppSettings = {

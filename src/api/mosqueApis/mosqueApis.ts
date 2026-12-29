@@ -32,7 +32,8 @@ export const getNearbyMosques = async (
     return {
       ...mosque,
       timezone: prayerSchedule?.timezone ?? mosque.timezone,
-      effectiveFrom: prayerSchedule?.effectiveFrom,
+      effectiveFrom: prayerSchedule?.effectiveFrom ?? mosque.effectiveFrom,
+      updatedBy: prayerSchedule?.updatedBy ?? mosque.updatedBy,
       effectiveUntil: prayerSchedule?.effectiveUntil,
       isVerified: mosque.isVerified ?? false,
       timingAvailable: prayerTimings.length > 0,
