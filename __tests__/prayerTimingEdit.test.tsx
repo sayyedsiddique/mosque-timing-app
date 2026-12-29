@@ -112,13 +112,13 @@ test('shows Edit on the table, hides it in the share card, and shows sawab messa
   );
   expect(
     renderer.root.findAllByProps({
-      children: 'Help others for namaz and earn countless sawab.',
+      children: 'Help Others Pray, Earn Be-hisaab Sawaab',
     }).length,
   ).toBeGreaterThan(0);
   expect(
     renderer.root.findAllByProps({
       children:
-        'Help others pray on time — updating accurate timings is a Sawaabe Jariya (ongoing charity).',
+        '“One who guides to something good has a reward similar to that of its doer.”\n— Sahih Muslim 1893a',
     }).length,
   ).toBeGreaterThan(0);
 });
@@ -139,7 +139,7 @@ test('replaces the empty timings table with the featured message when timings ar
       .filter(
         node =>
           node.props.children ===
-          'Help others for namaz and earn countless sawab.',
+          'Help Others Pray, Earn Be-hisaab Sawaab',
       ),
   ).toHaveLength(1);
   expect(
@@ -148,7 +148,7 @@ test('replaces the empty timings table with the featured message when timings ar
       .filter(
         node =>
           node.props.children ===
-          'Help others pray on time — updating accurate timings is a Sawaabe Jariya (ongoing charity).',
+          '“One who guides to something good has a reward similar to that of its doer.”\n— Sahih Muslim 1893a',
       ),
   ).toHaveLength(1);
   expect(

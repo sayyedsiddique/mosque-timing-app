@@ -936,9 +936,9 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                       color={colors.primary}
                       fill={colors.softGreen}
                     />
-                    <Text style={s.sawaabTitle}>{t('sawaabeJariyaTitle')}</Text>
+                    <Text style={s.sawaabTitle}>{t('beHisaabSawaabTitle')}</Text>
                   </View>
-                  <Text style={s.sawaabText}>{t('sawaabeJariyaMessage')}</Text>
+                  <Text style={s.sawaabText}>{t('beHisaabSawaabMessage')}</Text>
                 </View>
               ) : (
                 <View style={s.sawaabHeroCard}>
@@ -960,11 +960,11 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                     <Text style={s.sawaabStatusText}>{t('unavailable')}</Text>
                   </View>
                   <Text style={s.sawaabHeroTitle}>
-                    {t('sawaabeJariyaTitle')}
+                    {t('beHisaabSawaabTitle')}
                   </Text>
                   <View style={s.sawaabHeroRule} />
                   <Text style={s.sawaabHeroText}>
-                    {t('sawaabeJariyaMessage')}
+                    {t('beHisaabSawaabMessage')}
                   </Text>
                 </View>
               )}

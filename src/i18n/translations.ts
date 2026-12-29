@@ -309,9 +309,9 @@ Object.assign(STRINGS.en, {
   manualPrayerTimings: 'Add or Update Prayer Timings Manually',
   editTimingsHint: 'Update any time (e.g. 5:15 AM or 13:30) and save.',
   cancel: 'Cancel',
-  sawaabeJariyaTitle: 'Help others for namaz and earn countless sawab.',
-  sawaabeJariyaMessage:
-    'Help others pray on time — updating accurate timings is a Sawaabe Jariya (ongoing charity).',
+  beHisaabSawaabTitle: 'Help Others Pray, Earn Be-hisaab Sawaab',
+  beHisaabSawaabMessage:
+    '“One who guides to something good has a reward similar to that of its doer.”\n— Sahih Muslim 1893a',
   lastUpdated: 'Last Updated',
   outdatedTimingsTitle: 'Timings may be outdated',
   outdatedTimingsMessage:
@@ -366,7 +366,7 @@ Object.assign(STRINGS.en, {
   onboardingContributeTitle: 'Contribute',
   onboardingContributeBadge: 'Namaz Timings',
   onboardingContributeDesc:
-    'Earn Sawab-e-Jariya by uploading or capturing a mosque timing board to help your community.',
+    'Earn Be-hisaab Sawaab by uploading or capturing a mosque timing board to help your community.',
   onboardingSlideProgress: 'Slide {current} of {total}',
   jamaatInfoLead: 'Notify {n} minutes before Jamaat time.',
   reminderSound: 'Reminder Sound',
@@ -472,9 +472,9 @@ Object.assign(STRINGS.hi, {
   manualPrayerTimings: 'नमाज़ के समय खुद दर्ज करें या बदलें',
   editTimingsHint: 'कोई भी समय बदलें (जैसे 5:15 AM या 13:30) और सहेजें।',
   cancel: 'रद्द करें',
-  sawaabeJariyaTitle: 'दूसरों की नमाज़ में मदद करें और बेशुमार सवाब कमाएँ।',
-  sawaabeJariyaMessage:
-    'दूसरों को वक़्त पर नमाज़ पढ़ने में मदद करें — सही समय अपडेट करना सवाब-ए-जारिया है।',
+  beHisaabSawaabTitle: 'दूसरों की नमाज़ में मदद करें और बेशुमार सवाब कमाएँ।',
+  beHisaabSawaabMessage:
+    '“जो किसी को नेकी का रास्ता दिखाए, उसे भी नेकी करने वाले के जैसा अज्र मिलता है।”\n— सहीह मुस्लिम 1893a',
   lastUpdated: 'अंतिम अपडेट',
   outdatedTimingsTitle: 'ये समय पुराने हो सकते हैं',
   outdatedTimingsMessage:
@@ -529,7 +529,7 @@ Object.assign(STRINGS.hi, {
   onboardingContributeTitle: 'योगदान दें',
   onboardingContributeBadge: 'नमाज़ के समय',
   onboardingContributeDesc:
-    'मस्जिद का टाइमिंग बोर्ड अपलोड या फ़ोटो लेकर अपने समुदाय की मदद करें और सवाब-ए-जारिया कमाएँ।',
+    'मस्जिद का टाइमिंग बोर्ड अपलोड या फ़ोटो लेकर अपने समुदाय की मदद करें और बेहिसाब सवाब कमाएँ।',
   onboardingSlideProgress: 'स्लाइड {total} में से {current}',
   jamaatInfoLead: 'जमात से {n} मिनट पहले याद दिलाएँ।',
   reminderSound: 'रिमाइंडर ध्वनि',
@@ -634,9 +634,9 @@ Object.assign(STRINGS.ur, {
   manualPrayerTimings: 'نماز کے اوقات خود درج کریں یا تبدیل کریں',
   editTimingsHint: 'کوئی بھی وقت تبدیل کریں (مثلاً 5:15 AM یا 13:30) اور محفوظ کریں۔',
   cancel: 'منسوخ کریں',
-  sawaabeJariyaTitle: 'دوسروں کی نماز میں مدد کریں اور بے شمار ثواب کمائیں۔',
-  sawaabeJariyaMessage:
-    'دوسروں کو وقت پر نماز پڑھنے میں مدد دیں — درست اوقات اپ ڈیٹ کرنا ثوابِ جاریہ ہے۔',
+  beHisaabSawaabTitle: 'دوسروں کی نماز میں مدد کریں اور بے شمار ثواب کمائیں۔',
+  beHisaabSawaabMessage:
+    '“جو کسی کو نیکی کا راستہ دکھائے، اسے بھی نیکی کرنے والے کے جیسا اجر ملتا ہے۔”\n— صحیح مسلم 1893a',
   lastUpdated: 'آخری اپ ڈیٹ',
   outdatedTimingsTitle: 'یہ اوقات پرانے ہو سکتے ہیں',
   outdatedTimingsMessage:
@@ -691,7 +691,7 @@ Object.assign(STRINGS.ur, {
   onboardingContributeTitle: 'شراکت کریں',
   onboardingContributeBadge: 'نماز کے اوقات',
   onboardingContributeDesc:
-    'مسجد کا ٹائمنگ بورڈ اپ لوڈ یا تصویر لے کر اپنی کمیونٹی کی مدد کریں اور ثوابِ جاریہ کمائیں۔',
+    'مسجد کا ٹائمنگ بورڈ اپ لوڈ یا تصویر لے کر اپنی کمیونٹی کی مدد کریں اور بے حساب ثواب کمائیں۔',
   onboardingSlideProgress: 'سلائیڈ {total} میں سے {current}',
   jamaatInfoLead: 'جماعت سے {n} منٹ پہلے یاد دلائیں۔',
   reminderSound: 'یاددہانی کی آواز',
