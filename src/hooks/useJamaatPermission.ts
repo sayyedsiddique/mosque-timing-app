@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import {
   getJamaatPermission,
   openJamaatPermissionSettings,
@@ -17,15 +17,37 @@ export function useJamaatPermission(
     JamaatPermission | 'checking' | 'unavailable'
   >('checking');
 
+  const prompted = useRef(false);
   const readRevision = useRef(0);
 
   const readPermission = useCallback(
     async (prompt: boolean) => {
       const revision = ++readRevision.current;
       try {
-        const result = await (prompt
-          ? requestJamaatPermission(config)
-          : getJamaatPermission(config));
+        let result = await getJamaatPermission(config);
+        if (revision !== readRevision.current) return;
+        if (prompt && !prompted.current) {
+          prompted.current = true;
+          if (result === 'requestable') {
+            result = await requestJamaatPermission(config);
+          } else if (result === 'blocked') {
+            Alert.alert(
+              'Enable notifications?',
+              'Allow notifications in phone settings to receive Jamaat reminders.',
+              [
+                { text: 'Not now', style: 'cancel' },
+                {
+                  text: 'Open settings',
+                  onPress: () => {
+                    openJamaatPermissionSettings('blocked').catch(() =>
+                      setPermission('unavailable'),
+                    );
+                  },
+                },
+              ],
+            );
+          }
+        }
         if (revision === readRevision.current) setPermission(result);
       } catch (error) {
         if (revision === readRevision.current) setPermission('unavailable');
@@ -55,6 +77,7 @@ export function useJamaatPermission(
   const managePermission = useCallback(async () => {
     if (permission === 'checking') return;
     if (permission === 'requestable' || permission === 'unavailable') {
+      if (permission === 'requestable') prompted.current = false;
       await readPermission(permission === 'requestable');
       return;
     }

@@ -102,3 +102,27 @@ RCT_EXPORT_METHOD(stop)
   }];
 }
 @end
+
+@interface SalahLocationPermission : NSObject <RCTBridgeModule>
+@end
+
+@implementation SalahLocationPermission
+RCT_EXPORT_MODULE()
+- (dispatch_queue_t)methodQueue { return dispatch_get_main_queue(); }
+
+RCT_EXPORT_METHOD(foregroundPermission:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
+{
+  CLLocationManager *manager = [CLLocationManager new];
+  switch (manager.authorizationStatus) {
+    case kCLAuthorizationStatusAuthorizedAlways:
+    case kCLAuthorizationStatusAuthorizedWhenInUse:
+      resolve(@"granted");
+      break;
+    case kCLAuthorizationStatusNotDetermined:
+      resolve(@"undetermined");
+      break;
+    default:
+      resolve(@"denied");
+  }
+}
+@end

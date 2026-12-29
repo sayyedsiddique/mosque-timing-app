@@ -111,3 +111,7 @@ jest.mock('react-native-maps', () => ({
 jest.mock('@react-native-community/netinfo', () =>
   require('@react-native-community/netinfo/jest/netinfo-mock'),
 );
+
+require('react-native').NativeModules.SalahLocationPermission = {
+  foregroundPermission: jest.fn(async () => 'granted'),
+};

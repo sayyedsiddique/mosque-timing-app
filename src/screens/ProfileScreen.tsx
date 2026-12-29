@@ -18,7 +18,6 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import {
   Bell,
   BellRing,
-  Briefcase,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -773,10 +772,8 @@ function NotificationPreferences() {
     notificationMosque,
     toggleNotifications,
     toggleJamaat,
-    toggleJourneyMonitoring,
     toggleReminderSound,
     toggleReminderVibration,
-    toggleSilentModeAlarm,
     updateReminderDuration,
     updateRemindBeforeMinutes,
     toggleCriticalAlerts,
@@ -824,35 +821,6 @@ function NotificationPreferences() {
       ? t('reminderPermission-' + notificationPermission)
       : undefined;
 
-  const changeTravel = (enabled: boolean) => {
-    if (!enabled) return toggleJourneyMonitoring(false);
-    Alert.alert(t('journey'), t('journeyInfo'), [
-      { text: t('travelCancel'), style: 'cancel' },
-      {
-        text: t('travelContinue'),
-        onPress: () => toggleJourneyMonitoring(true),
-      },
-    ]);
-  };
-
-  const changeSilentModeAlarm = (enabled: boolean) => {
-    if (!enabled) return toggleSilentModeAlarm(false);
-    Alert.alert(
-      t('silentModeAlarmConfirmTitle'),
-      t('silentModeAlarmConfirmBody'),
-      [
-        { text: t('travelCancel'), style: 'cancel' },
-        {
-          text: t('travelContinue'),
-          onPress: () => {
-            toggleSilentModeAlarm(true);
-            refreshCaps();
-          },
-        },
-      ],
-    );
-  };
-
   const handleTestReminder = async () => {
     if (testBusy || !jamaatActive || fallback) return;
     setTestBusy(true);
@@ -873,17 +841,6 @@ function NotificationPreferences() {
     refreshCaps();
   };
 
-  const alarmVolumeZero =
-    Platform.OS === 'android' &&
-    alarmSettings.silentModeAlarmEnabled &&
-    androidCaps != null &&
-    androidCaps.maxAlarmVolume > 0 &&
-    androidCaps.alarmVolume === 0;
-  const dndActive =
-    Platform.OS === 'android' &&
-    androidCaps != null &&
-    androidCaps.dndFilter !== 1 &&
-    androidCaps.dndFilter !== 0;
   const noVibrator =
     Platform.OS === 'android' &&
     androidCaps != null &&
@@ -1065,41 +1022,7 @@ function NotificationPreferences() {
           </View>
         )}
 
-        {fallback ? null : Platform.OS === 'android' ? (
-          <View style={s.branchRow}>
-            <View pointerEvents="none" style={s.branchStem} />
-            <View style={s.branchContent}>
-              <View style={s.branchDivider} />
-              <View style={[s.branchItemRow, !jamaatActive && s.dim]}>
-                <View pointerEvents="none" style={s.branchElbowWrap}>
-                  <View style={s.branchElbow} />
-                </View>
-                <Tile icon={BellRing} size="sm" />
-                <View style={s.permissionText}>
-                  <Text style={s.setting}>{t('silentModeAlarm')}</Text>
-                  <Text style={s.sub}>{t('silentModeAlarmDesc')}</Text>
-                  {alarmVolumeZero && (
-                    <Text style={s.warning}>{t('alarmVolumeZeroWarning')}</Text>
-                  )}
-                  {dndActive && alarmSettings.silentModeAlarmEnabled && (
-                    <Text style={s.warning}>{t('dndActiveWarning')}</Text>
-                  )}
-                </View>
-                <NotificationSwitch
-                  title={t('silentModeAlarm')}
-                  hint={t('silentModeAlarmDesc')}
-                  disabled={!jamaatActive || !alarmSettings.soundEnabled}
-                  value={
-                    jamaatActive &&
-                    alarmSettings.soundEnabled &&
-                    alarmSettings.silentModeAlarmEnabled
-                  }
-                  onChange={changeSilentModeAlarm}
-                />
-              </View>
-            </View>
-          </View>
-        ) : iosCaps?.criticalAlertSupported && iosCaps.criticalAlertAuthorized ? (
+        {!fallback && Platform.OS === 'ios' && iosCaps?.criticalAlertSupported && iosCaps.criticalAlertAuthorized && (
           <View style={s.branchRow}>
             <View pointerEvents="none" style={s.branchStem} />
             <View style={s.branchContent}>
@@ -1124,23 +1047,6 @@ function NotificationPreferences() {
                   }
                   onChange={toggleCriticalAlerts}
                 />
-              </View>
-            </View>
-          </View>
-        ) : (
-          <View style={s.branchRow}>
-            <View pointerEvents="none" style={s.branchStem} />
-            <View style={s.branchContent}>
-              <View style={s.branchDivider} />
-              <View style={s.branchItemRow}>
-                <View pointerEvents="none" style={s.branchElbowWrap}>
-                  <View style={s.branchElbow} />
-                </View>
-                <Tile icon={BellRing} size="sm" />
-                <View style={s.permissionText}>
-                  <Text style={s.setting}>{t('silentModeAlarm')}</Text>
-                  <Text style={s.sub}>{t('iosSilentLimitation')}</Text>
-                </View>
               </View>
             </View>
           </View>
@@ -1214,29 +1120,6 @@ function NotificationPreferences() {
                   ))}
                 </View>
               </View>
-            </View>
-          </View>
-        </View>
-
-        <View style={s.branchRow}>
-          <View style={s.branchContent}>
-            <View style={s.branchDivider} />
-            <View style={s.branchItemRow}>
-              <View pointerEvents="none" style={s.branchElbowWrap}>
-                <View style={s.branchElbow} />
-              </View>
-              <Tile icon={Briefcase} size="sm" />
-              <View style={s.permissionText}>
-                <Text style={s.setting}>{t('journey')}</Text>
-                <Text style={s.sub}>{t('travelSummary')}</Text>
-              </View>
-              <NotificationSwitch
-                title={t('journey')}
-                hint={t('travelSummary')}
-                disabled={!masterActive}
-                value={masterActive && !!settings.journeyMonitoring}
-                onChange={changeTravel}
-              />
             </View>
           </View>
         </View>

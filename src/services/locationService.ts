@@ -1,4 +1,4 @@
-import { PermissionsAndroid, Platform } from 'react-native';
+import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
 import { LOCATION_CONFIG } from '../constants/locationConfig';
 
@@ -17,10 +17,10 @@ Geolocation.setRNConfiguration({
 
 export async function hasLocationPermission(): Promise<boolean> {
   if (Platform.OS === 'ios') {
-    // iOS has no permission-status API in this package. Return true so the
-    // caller makes its single, prompt-free location request; code 1 then
-    // routes a denied permission to the explicit user action.
-    return true;
+    return (
+      (await NativeModules.SalahLocationPermission.foregroundPermission()) ===
+      'granted'
+    );
   }
   const fine = await PermissionsAndroid.check(
     PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
@@ -33,6 +33,10 @@ export async function hasLocationPermission(): Promise<boolean> {
 
 export async function requestLocationPermission(): Promise<boolean> {
   if (Platform.OS === 'ios') {
+    // Core Location only emits a change callback for a new decision.
+    const status =
+      await NativeModules.SalahLocationPermission.foregroundPermission();
+    if (status !== 'undetermined') return status === 'granted';
     return new Promise(resolve =>
       Geolocation.requestAuthorization(
         () => resolve(true),

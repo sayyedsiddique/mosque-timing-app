@@ -256,6 +256,14 @@ test('keeps OCR edits on cancellation and requires a successful profile before s
   const successModals = renderer.root.findAllByType(SuccessModal);
   expect(successModals).toHaveLength(1);
   expect(successModals[0].props.visible).toBe(true);
+  await act(async () => successModals[0].props.onDone());
+  for (const children of ['Remove image', 'Change image', 'Review extracted timings']) {
+    expect(renderer.root.findAllByProps({ children })).toHaveLength(0);
+  }
+  expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
+  for (const children of ['Update Prayer Timings', '5:40 AM']) {
+    expect(renderer.root.findAllByProps({ children }).length).toBeGreaterThan(0);
+  }
 });
 
 test('looks up the device on launch and skips registration for an existing user', async () => {

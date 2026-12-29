@@ -72,7 +72,6 @@ type Ctx = {
   updateRadius: (r: number) => void;
   toggleJamaat: (enabled: boolean) => void;
   toggleNotifications: (enabled: boolean) => void;
-  toggleJourneyMonitoring: (enabled: boolean) => void;
   toggleReminderSound: (enabled: boolean) => void;
   toggleReminderVibration: (enabled: boolean) => void;
   toggleSilentModeAlarm: (enabled: boolean) => void;
@@ -96,11 +95,38 @@ type Ctx = {
   allowLocation: () => Promise<void>;
   openLocationSettings: () => Promise<void>;
 };
+function checkBackgroundAccess() {
+  if (Platform.OS === 'android' && Number(Platform.Version) >= 29) {
+    const permission =
+      PermissionsAndroid.PERMISSIONS.ACCESS_BACKGROUND_LOCATION;
+    PermissionsAndroid.check(permission)
+      .then(granted => {
+        if (granted) return;
+        Alert.alert(
+          'Background geofences',
+          'Choose “Allow all the time” in Location permissions to detect area changes in the background. Without it, travel detection uses periodic location checks while the service runs.',
+          [
+            { text: 'Skip', style: 'cancel' },
+            {
+              text: 'Continue',
+              onPress: () => {
+                if (Number(Platform.Version) === 29)
+                  PermissionsAndroid.request(permission).catch(() => {});
+                else Linking.openSettings().catch(() => {});
+              },
+            },
+          ],
+        );
+      })
+      .catch(() => {});
+  }
+}
+
 const DEFAULT: AppSettings = {
   language: 'en',
   themeMode: 'dark',
   radiusKm: 1,
-  notificationsEnabled: false,
+  notificationsEnabled: true,
 };
 const NO_NOTIFICATION_SOURCE = { mosque: null };
 const Context = createContext<Ctx | undefined>(undefined);
@@ -130,53 +156,39 @@ export function AppProvider({
     permission: notificationPermission,
     managePermission: manageNotificationPermission,
   } = useJamaatPermission(
-    launchComplete && settingsLoaded && settings.notificationsEnabled,
+    launchComplete &&
+      settingsLoaded &&
+      gateState === 'ready' &&
+      settings.notificationsEnabled,
     alarmSettings,
   );
-  const monitor =
+  const journeyEligible =
+    launchComplete &&
     settingsLoaded &&
-    !!settings.journeyMonitoring &&
     settings.notificationsEnabled &&
     (notificationPermission === 'allowed' || notificationPermission === 'exact-alarm') &&
     gateState === 'ready';
-  const toggleJourneyMonitoring = useCallback((enabled: boolean) => {
-    setSettings(s => ({ ...s, journeyMonitoring: enabled }));
-    if (
-      enabled &&
-      Platform.OS === 'android' &&
-      Number(Platform.Version) >= 29
-    ) {
-      const permission =
-        PermissionsAndroid.PERMISSIONS.ACCESS_BACKGROUND_LOCATION;
-      PermissionsAndroid.check(permission)
-        .then(granted => {
-          if (granted) return;
-          Alert.alert(
-            'Background geofences',
-            'Choose “Allow all the time” in Location permissions to detect area changes in the background. Without it, travel detection uses periodic location checks while the service runs.',
-            [
-              { text: 'Skip', style: 'cancel' },
-              {
-                text: 'Continue',
-                onPress: () => {
-                  if (Number(Platform.Version) === 29)
-                    PermissionsAndroid.request(permission).catch(() => {});
-                  else Linking.openSettings().catch(() => {});
-                },
-              },
-            ],
-          );
-        })
-        .catch(() => {});
-    }
-  }, []);
+  const [journeyFailed, setJourneyFailed] = useState(false);
+  const monitor = journeyEligible && !journeyFailed;
+  useEffect(() => {
+    if (!journeyEligible) setJourneyFailed(false);
+  }, [journeyEligible]);
+  useEffect(() => {
+    if (!monitor || settings.journeyMonitoring === true) return;
+    setSettings(s => ({ ...s, journeyMonitoring: true }));
+    Alert.alert(
+      'Travel detection',
+      'While notifications are on, SalahLink uses precise location even when closed to pause reminders during travel. When you change areas or arrive, it sends your location to our server to find nearby mosques. You can stop background detection by turning off Notifications in Profile.',
+      [{ text: 'OK', onPress: checkBackgroundAccess }],
+    );
+  }, [monitor, settings.journeyMonitoring]);
   const failed = useCallback(() => {
-    toggleJourneyMonitoring(false);
+    setJourneyFailed(true);
     Alert.alert(
       'Travel detection unavailable',
       'Check precise location access and try again.',
     );
-  }, [toggleJourneyMonitoring]);
+  }, []);
   const [localLookup, setLocalLookup] = useState<Coordinates | null>(null);
   const track = useMemo(
     () =>
@@ -287,10 +299,8 @@ export function AppProvider({
     setGateState('checking');
     setLocationError('');
     try {
-      // Once the user has granted location access, don't show the OS prompt
-      // again if access later expires (for example, iOS "Allow Once") or is
-      // disabled in Settings. Send them to Settings to restore it instead.
-      if (await hasSavedLocationPermission()) {
+      // iOS checks live authorization, including expired Allow Once grants.
+      if (Platform.OS !== 'ios' && (await hasSavedLocationPermission())) {
         if (gateState === 'permission') {
           await Linking.openSettings();
           setLocationError(
@@ -312,7 +322,7 @@ export function AppProvider({
         return;
       }
       setLocationPermissionEnabled(true);
-      await saveLocationPermission(true);
+      if (Platform.OS !== 'ios') await saveLocationPermission(true);
       await locate();
     } catch {
       setGateState('permission');
@@ -532,7 +542,6 @@ export function AppProvider({
       updateRadius,
       toggleJamaat,
       toggleNotifications,
-      toggleJourneyMonitoring,
       toggleReminderSound,
       toggleReminderVibration,
       toggleSilentModeAlarm,
@@ -569,7 +578,6 @@ export function AppProvider({
       updateRadius,
       toggleJamaat,
       toggleNotifications,
-      toggleJourneyMonitoring,
       toggleReminderSound,
       toggleReminderVibration,
       toggleSilentModeAlarm,

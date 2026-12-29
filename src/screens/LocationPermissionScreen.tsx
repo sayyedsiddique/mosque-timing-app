@@ -58,6 +58,8 @@ export function LocationPermissionScreen({
 
   const pending = gateState === 'checking';
   const services = gateState === 'services';
+  const retry = services || gateState === 'unavailable';
+  const actionLabel = retry ? 'Try Again' : 'Allow Location Access';
   const showSettingsLink = services || gateState === 'permission';
   const BackIcon = I18nManager.isRTL ? ChevronRight : ChevronLeft;
 
@@ -144,7 +146,7 @@ export function LocationPermissionScreen({
         {/* Copy block */}
         <View style={styles.content}>
           <Text accessibilityRole="header" style={styles.title}>
-            Allow Location Access
+            {retry ? 'Location Unavailable' : 'Allow Location Access'}
           </Text>
           <Text style={styles.subtitle}>
             We use your location to find nearby mosques and show accurate prayer
@@ -225,9 +227,7 @@ export function LocationPermissionScreen({
             {!pending && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={
-                  services ? 'Try Again' : 'Allow Location Access'
-                }
+                accessibilityLabel={actionLabel}
                 onPress={allowLocation}
                 style={({ pressed }) => [
                   styles.ctaButton,
@@ -271,7 +271,7 @@ export function LocationPermissionScreen({
                 </View>
                 <MapPin size={20} strokeWidth={2.2} color="#E6FBD8" />
                 <Text style={styles.ctaText}>
-                  {services ? 'Try Again' : 'Allow Location Access'}
+                  {actionLabel}
                 </Text>
               </Pressable>
             )}

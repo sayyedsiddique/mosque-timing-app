@@ -529,6 +529,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       if (submitMode === 'manual') {
         setIsEditingTimings(false);
         setEditedTimings([]);
+      } else {
+        removeImage();
       }
       queryClient.invalidateQueries({
         queryKey: contributionHistoryKey(session.user.id),

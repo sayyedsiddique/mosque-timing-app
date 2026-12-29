@@ -42,7 +42,7 @@ test('background travel cancels alarms and only fetches after five stable minute
     language: 'en',
     radiusKm: 1,
     notificationsEnabled: true,
-    journeyMonitoring: true,
+    journeyMonitoring: false,
   });
   const response = (placeId: string) => ({
     data: {

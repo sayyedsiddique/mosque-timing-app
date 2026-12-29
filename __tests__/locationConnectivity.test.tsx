@@ -72,3 +72,35 @@ test('an online timeout keeps the location error', async () => {
   await mount(online);
   expect(app.gateState).toBe('unavailable');
 });
+
+test('iOS retries a timed-out fix without waiting for another permission prompt', async () => {
+  const geo = require('@react-native-community/geolocation');
+  geo.requestAuthorization.mockClear();
+  jest
+    .spyOn(location, 'getCurrentLocation')
+    .mockRejectedValueOnce({ code: 3 })
+    .mockResolvedValue({ latitude: 20, longitude: 70 });
+  await mount(online);
+  expect(app.gateState).toBe('unavailable');
+  await act(async () => app.allowLocation());
+  expect(geo.requestAuthorization).not.toHaveBeenCalled();
+  expect(app.gateState).toBe('ready');
+});
+
+test.each(['undetermined', 'denied', 'granted'])(
+  'iOS only prompts for an undecided permission (%s)',
+  async status => {
+    const { NativeModules } = require('react-native');
+    const geo = require('@react-native-community/geolocation');
+    geo.requestAuthorization.mockClear();
+    NativeModules.SalahLocationPermission.foregroundPermission.mockResolvedValueOnce(
+      status,
+    );
+    expect(await location.requestLocationPermission()).toBe(
+      status !== 'denied',
+    );
+    expect(geo.requestAuthorization).toHaveBeenCalledTimes(
+      status === 'undetermined' ? 1 : 0,
+    );
+  },
+);

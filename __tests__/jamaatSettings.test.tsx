@@ -1,6 +1,7 @@
 import { queryClient } from '../src/config/queryClient';
 import React from 'react';
 import {
+  Alert,
   AppState,
   PermissionsAndroid,
   Platform,
@@ -14,7 +15,7 @@ import notifee, {
   AuthorizationStatus,
 } from '@notifee/react-native';
 import { ProfileScreen } from '../src/screens/ProfileScreen';
-import { loadSettings, saveSettings } from '../src/services/storageService';
+import { loadSettings } from '../src/services/storageService';
 import { AppProvider } from '../src/store/AppContext';
 
 jest.mock('../src/api/mosqueApis/mosqueApis', () => ({
@@ -23,13 +24,10 @@ jest.mock('../src/api/mosqueApis/mosqueApis', () => ({
 
 afterEach(() => queryClient.clear());
 
-test('asks for permission with an empty mosque list and shows the saved toggle state', async () => {
+test('fresh install asks for permission after launch even with an empty mosque list', async () => {
   AppState.currentState = 'active';
-  await saveSettings({
-    language: 'en',
-    radiusKm: 1,
-    notificationsEnabled: true,
-  });
+  await AsyncStorage.clear();
+  jest.clearAllMocks();
   const native = jest.mocked(notifee);
   const status = (authorizationStatus: AuthorizationStatus) =>
     ({ authorizationStatus } as Awaited<
@@ -46,6 +44,14 @@ test('asks for permission with an empty mosque list and shows the saved toggle s
   let renderer!: ReactTestRenderer;
   await act(async () => {
     renderer = create(
+      <AppProvider launchComplete={false}>
+        <ProfileScreen />
+      </AppProvider>,
+    );
+  });
+  expect(native.requestPermission).not.toHaveBeenCalled();
+  await act(async () => {
+    renderer.update(
       <AppProvider>
         <ProfileScreen />
       </AppProvider>,
@@ -67,6 +73,8 @@ test('asks for permission with an empty mosque list and shows the saved toggle s
   };
   expect(control('Notifications').value).toBe(true);
   expect(labels()).not.toContain('Vibration');
+  expect(labels()).not.toContain('Travel detection');
+  expect(labels()).not.toContain('Alarm in Silent Mode');
   expect(control('Jamaat reminders').value).toBe(true);
   expect(labels()).not.toContain('Open notification settings');
   await change('Jamaat reminders', false);
@@ -76,7 +84,6 @@ test('asks for permission with an empty mosque list and shows the saved toggle s
   });
   await change('Notifications', false);
   expect(control('Jamaat reminders').disabled).toBe(true);
-  expect(control('Travel detection').disabled).toBe(true);
   expect(await loadSettings()).toMatchObject({
     notificationsEnabled: false,
     jamaatEnabled: false,
@@ -96,11 +103,10 @@ test('asks for permission with an empty mosque list and shows the saved toggle s
   expect(control('Notifications').value).toBe(true);
   await change('Notifications', false);
   expect(control('Notifications').value).toBe(false);
-  expect(control('Travel detection').disabled).toBe(true);
   await act(async () => renderer.unmount());
 });
 
-test('fresh install waits for opt-in and Android fallback can be switched off across restart', async () => {
+test('fresh install skips the prompt when already authorized and Android fallback can be switched off across restart', async () => {
   const platform = jest.replaceProperty(Platform, 'OS', 'android');
   const native = jest.mocked(notifee);
   const locationPermission = jest
@@ -129,11 +135,7 @@ test('fresh install waits for opt-in and Android fallback can be switched off ac
   const control = (name: string) => findControl(name)!.props;
   try {
     await mount();
-    expect(control('Notifications').value).toBe(false);
     expect(native.requestPermission).not.toHaveBeenCalled();
-    await act(async () => {
-      control('Notifications').onValueChange(true);
-    });
     expect(control('Notifications').value).toBe(true);
     expect(control('Jamaat reminders').disabled).toBe(false);
     expect(control('Vibration').disabled).toBe(false);
@@ -152,5 +154,33 @@ test('fresh install waits for opt-in and Android fallback can be switched off ac
     await act(async () => renderer?.unmount());
     locationPermission.mockRestore();
     platform.restore();
+  }
+});
+
+test('previous denial offers settings once without repeating the system prompt', async () => {
+  await AsyncStorage.clear();
+  jest.clearAllMocks();
+  AppState.currentState = 'active';
+  const native = jest.mocked(notifee);
+  native.getNotificationSettings.mockResolvedValue({
+    authorizationStatus: AuthorizationStatus.DENIED,
+  } as Awaited<ReturnType<typeof notifee.getNotificationSettings>>);
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  let renderer!: ReactTestRenderer;
+  try {
+    await act(async () => {
+      renderer = create(<AppProvider>{null}</AppProvider>);
+    });
+    await act(async () => {
+      renderer.update(<AppProvider launchComplete={false}>{null}</AppProvider>);
+    });
+    await act(async () => {
+      renderer.update(<AppProvider>{null}</AppProvider>);
+    });
+    expect(native.requestPermission).not.toHaveBeenCalled();
+    expect(alert.mock.calls.filter(([title]) => title === 'Enable notifications?')).toHaveLength(1);
+  } finally {
+    await act(async () => renderer?.unmount());
+    alert.mockRestore();
   }
 });
