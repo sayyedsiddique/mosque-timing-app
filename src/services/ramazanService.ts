@@ -11,7 +11,8 @@ const disabled: RamazanConfig = {
 };
 
 export function getRamazanConfig() {
-  return __DEV__ ? mockRamazanConfig(Date.now()) : disabled;
+  const config = __DEV__ ? mockRamazanConfig(Date.now()) : disabled;
+  return { ...config, showHomeTabs: false };
 }
 
 export async function getRamazanData(

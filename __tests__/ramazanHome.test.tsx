@@ -57,6 +57,11 @@ test('switches Home content in place, opens the calendar, and restores Nearby wh
     await act(async () => {
       renderer = ReactTestRenderer.create(home());
     });
+    expect(renderer.root.findAllByType(HomeTabSelector)).toHaveLength(0);
+    expect(renderer.root.findAllByType(RamazanScreen)).toHaveLength(0);
+    const config = { ...getRamazanConfig(), showHomeTabs: true };
+    jest.mocked(getRamazanConfig).mockReturnValue(config);
+    await act(async () => renderer.update(home()));
     const selector = () => renderer.root.findByType(HomeTabSelector);
     expect(selector().props.value).toBe('nearby');
     expect(renderer.root.findAllByType(RamazanScreen)).toHaveLength(0);
@@ -72,7 +77,6 @@ test('switches Home content in place, opens the calendar, and restores Nearby wh
     );
     expect(getNearbyMosques).toHaveBeenCalledTimes(1);
     expect(navigation.navigate).not.toHaveBeenCalled();
-    const config = getRamazanConfig();
     jest
       .mocked(getRamazanConfig)
       .mockReturnValue({ ...config, isEnabled: false });

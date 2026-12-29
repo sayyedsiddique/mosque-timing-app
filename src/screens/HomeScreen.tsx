@@ -155,11 +155,12 @@ export function HomeScreen({ navigation }: Props) {
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const [tab, setTab] = useState<HomeTab>('nearby');
   const ramazanConfig = getRamazanConfig();
-  const showRamazan = ramazanConfig.isEnabled && tab === 'ramazan';
+  const showTabSelector = ramazanConfig.showHomeTabs && ramazanConfig.isEnabled;
+  const showRamazan = showTabSelector && tab === 'ramazan';
   const ramazanOpacity = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!ramazanConfig.isEnabled) setTab('nearby');
-  }, [ramazanConfig.isEnabled]);
+    if (!showTabSelector) setTab('nearby');
+  }, [showTabSelector]);
   useEffect(() => {
     if (!showRamazan) {
       ramazanOpacity.setValue(0);
@@ -251,7 +252,7 @@ export function HomeScreen({ navigation }: Props) {
           </Pressable>
         </View>
 
-        {ramazanConfig.isEnabled && (
+        {showTabSelector && (
           <View style={s.selectorWrap}>
             <HomeTabSelector
               value={tab}

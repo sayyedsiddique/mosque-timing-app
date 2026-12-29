@@ -21,8 +21,8 @@ import Svg, {
 } from 'react-native-svg';
 
 export const SPLASH_CONFIG = {
-  appNamePrimary: 'Masjid',
-  appNameAccent: 'Time',
+  appNamePrimary: 'Salah',
+  appNameAccent: 'Link',
   subtitle: 'Your Nearby Mosques &\nPrayer Timings',
 };
 
