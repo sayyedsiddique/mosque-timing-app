@@ -179,6 +179,7 @@ export const mr: Record<string, string> = {
   timingsSaveError: 'वेळा जतन करता आल्या नाहीत',
   timingsSaveRetry: 'कृपया पुन्हा प्रयत्न करा.',
   editTimings: 'संपादित करा',
+  manualPrayerTimings: 'नमाजच्या वेळा स्वतः जोडा किंवा बदला',
   editTimingsOption: 'सध्याच्या वेळा बदला',
   editTimingsHint: 'कोणतीही वेळ बदला (उदा. 5:15 AM किंवा 13:30) आणि जतन करा.',
   cancel: 'रद्द करा',

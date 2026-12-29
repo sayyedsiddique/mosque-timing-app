@@ -179,6 +179,7 @@ export const ml: Record<string, string> = {
   timingsSaveError: 'സമയങ്ങൾ സേവ് ചെയ്യാനായില്ല',
   timingsSaveRetry: 'വീണ്ടും ശ്രമിക്കുക.',
   editTimings: 'തിരുത്തുക',
+  manualPrayerTimings: 'നമസ്കാര സമയങ്ങൾ നേരിട്ട് ചേർക്കുക അല്ലെങ്കിൽ തിരുത്തുക',
   editTimingsOption: 'നിലവിലെ സമയങ്ങൾ തിരുത്തുക',
   editTimingsHint: 'ഏത് സമയവും മാറ്റി (ഉദാ. 5:15 AM അല്ലെങ്കിൽ 13:30) സേവ് ചെയ്യുക.',
   cancel: 'റദ്ദാക്കുക',

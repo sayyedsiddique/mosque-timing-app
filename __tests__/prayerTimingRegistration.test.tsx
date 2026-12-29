@@ -257,12 +257,18 @@ test('keeps OCR edits on cancellation and requires a successful profile before s
   expect(successModals).toHaveLength(1);
   expect(successModals[0].props.visible).toBe(true);
   await act(async () => successModals[0].props.onDone());
-  for (const children of ['Remove image', 'Change image', 'Review extracted timings']) {
+  for (const children of [
+    'Remove image',
+    'Change image',
+    'Review extracted timings',
+  ]) {
     expect(renderer.root.findAllByProps({ children })).toHaveLength(0);
   }
   expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
   for (const children of ['Update Prayer Timings', '5:40 AM']) {
-    expect(renderer.root.findAllByProps({ children }).length).toBeGreaterThan(0);
+    expect(renderer.root.findAllByProps({ children }).length).toBeGreaterThan(
+      0,
+    );
   }
 });
 
@@ -396,4 +402,68 @@ test('prefills the selected SIM number and preserves edits during a retry', asyn
     Object.assign(Platform, { OS: os });
     NativeModules.PhoneNumberHint = original;
   }
+});
+
+async function openManualEditor() {
+  const link = renderer.root
+    .findAllByProps({
+      accessibilityLabel: 'Add or Update Prayer Timings Manually',
+    })
+    .find(node => typeof node.props.onPress === 'function')!;
+  await act(async () => link.props.onPress());
+  const fields = renderer.root.findAllByType(TextInput);
+  expect(fields).toHaveLength(12);
+  return fields;
+}
+
+test('adds and updates timings directly without selecting an image', async () => {
+  lookup.mockResolvedValueOnce({ data: { data: profile } });
+  await mount();
+  const fields = await openManualEditor();
+  expect(fields.every(field => field.props.value === '')).toBe(true);
+  const values = [
+    '05:00',
+    '05:15',
+    '12:30',
+    '13:00',
+    '16:00',
+    '16:15',
+    '18:20',
+    '18:25',
+    '19:45',
+    '20:00',
+    '12:45',
+    '13:15',
+  ];
+  await act(async () => {
+    fields.forEach((field, i) => field.props.onChangeText(values[i]));
+  });
+  await press('Save timings');
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({
+      source: 'USER',
+      imageUrl: null,
+      placeId: mosque.placeId,
+    }),
+  );
+  const existing = await openManualEditor();
+  expect(existing[1].props.value).toBe('5:15 AM');
+  await act(async () => existing[1].props.onChangeText('5:25 AM'));
+  await press('Save timings');
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(save.mock.calls[1][0].prayerTimes.fajr.jamaat).toContain('5:25');
+  expect(launchImageLibrary).not.toHaveBeenCalled();
+  expect(uploadMosqueImage).not.toHaveBeenCalled();
+});
+
+test('can switch to manual entry after a failed image upload', async () => {
+  await mount();
+  jest.mocked(uploadMosqueImage).mockRejectedValueOnce(new Error('offline'));
+  await selectPhoto();
+  await openManualEditor();
+  await press('Cancel');
+  expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
+  expect(
+    renderer.root.findAllByProps({ children: 'Update Prayer Timings' }).length,
+  ).toBeGreaterThan(0);
 });

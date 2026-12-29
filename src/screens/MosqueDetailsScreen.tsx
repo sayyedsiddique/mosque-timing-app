@@ -176,6 +176,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   }>({ visible: false, requiresReview: false });
   const pendingMode = useRef<'manual' | 'ocr'>('ocr');
   const saveInProgress = useRef(false);
+  const detailsScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const prayerCard = useRef<React.ComponentRef<typeof View>>(null);
   const shareInProgress = useRef(false);
   const operationInProgress = useRef(false);
@@ -709,7 +710,19 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       prayerMinutes(row.jamaat) === prayerMinutes(next.time),
   );
   const renderTable = (interactive: boolean) => (
-    <View style={s.panel}>
+    <View
+      key={interactive && isEditingTimings ? 'editor' : 'table'}
+      style={s.panel}
+      onLayout={
+        interactive && isEditingTimings
+          ? event =>
+              detailsScroll.current?.scrollTo({
+                y: event.nativeEvent.layout.y,
+                animated: true,
+              })
+          : undefined
+      }
+    >
       <View style={s.titleRow}>
         <View style={s.titleMain}>
           <CalendarDays size={23} color={colors.warning} />
@@ -840,6 +853,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     <View style={s.root}>
       <Screen>
         <ScrollView
+          ref={detailsScroll}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={s.content}
         >
@@ -910,8 +925,8 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
               </View>
             </View>
           )}
-          {hasTimes && renderTable(true)}
-          {!imageUri ? (
+          {(hasTimes || isEditingTimings) && renderTable(true)}
+          {isEditingTimings ? null : !imageUri ? (
             <>
               {hasTimes ? (
                 <View style={s.sawaabCard}>
@@ -992,6 +1007,16 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             </View>
           )}
           {ocrError ? <Text style={s.ocrError}>{ocrError}</Text> : null}
+          {!isEditingTimings && !isOcrLoading && !extractedTimings.length && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('manualPrayerTimings')}
+              onPress={startEditingTimings}
+              style={s.manualAction}
+            >
+              <Text style={s.manualText}>{t('manualPrayerTimings')}</Text>
+            </Pressable>
+          )}
           {extractedTimings.length > 0 && !isOcrLoading ? (
             <>
               <Text style={s.heading}>Review extracted timings</Text>
@@ -1140,10 +1165,7 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
                         <Text style={s.validationPrayer}>{prayerLabel}</Text>
                         <View style={s.validationChips}>
                           {issue.errors.map(err => (
-                            <View
-                              key={err.field}
-                              style={s.validationChip}
-                            >
+                            <View key={err.field} style={s.validationChip}>
                               <Text style={s.validationChipText}>
                                 {t(err.field)}{' '}
                                 {t(
@@ -1286,6 +1308,18 @@ const createStyles = (colors: Palette) =>
     white: { color: 'white', fontWeight: '600', flexShrink: 1 },
     actionText: { color: colors.text, fontWeight: '500', flexShrink: 1 },
     update: { marginTop: 0, minHeight: 48 },
+    manualAction: {
+      alignSelf: 'center',
+      justifyContent: 'center',
+      minHeight: 48,
+      paddingVertical: 12,
+    },
+    manualText: {
+      color: colors.primary,
+      fontWeight: '600',
+      textAlign: 'center',
+      textDecorationLine: 'underline',
+    },
     updateText: {
       color: 'white',
       fontWeight: '600',

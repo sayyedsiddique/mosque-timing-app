@@ -179,6 +179,7 @@ export const ar: Record<string, string> = {
   timingsSaveError: 'تعذر حفظ المواقيت',
   timingsSaveRetry: 'يرجى المحاولة مرة أخرى.',
   editTimings: 'تعديل',
+  manualPrayerTimings: 'إضافة مواقيت الصلاة أو تعديلها يدويًا',
   editTimingsOption: 'تعديل المواقيت الحالية',
   editTimingsHint: 'عدّل أي وقت (مثل 5:15 AM أو 13:30) ثم احفظ.',
   cancel: 'إلغاء',

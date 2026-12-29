@@ -179,6 +179,7 @@ export const mni: Record<string, string> = {
   timingsSaveError: 'মতম সেভ তৌবা ঙমদ্রে',
   timingsSaveRetry: 'অমুক হোৎনবীয়ু।',
   editTimings: 'হোংদোকপা',
+  manualPrayerTimings: 'নমাজগী মতম মশানা হাপচিনবা নত্রগা হোংদোকপা',
   editTimingsOption: 'হৌজিক্কী মতম হোংদোকপা',
   editTimingsHint: 'করিগুম্বা মতম হোংদোকপীয়ু (খুদম 5:15 AM নৎত্রগা 13:30) অমসুং সেভ তৌবীয়ু।',
   cancel: 'কেন্সেল',

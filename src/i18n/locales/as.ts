@@ -179,6 +179,7 @@ export const as: Record<string, string> = {
   timingsSaveError: 'সময় সংৰক্ষণ কৰিব পৰা নগ’ল',
   timingsSaveRetry: 'আকৌ চেষ্টা কৰক।',
   editTimings: 'সম্পাদনা',
+  manualPrayerTimings: 'নামাজৰ সময় নিজে যোগ কৰক বা সলনি কৰক',
   editTimingsOption: 'বৰ্তমানৰ সময় সলনি কৰক',
   editTimingsHint: 'যিকোনো সময় সলনি কৰক (যেনে 5:15 AM বা 13:30) আৰু সংৰক্ষণ কৰক।',
   cancel: 'বাতিল কৰক',

@@ -179,6 +179,7 @@ export const enTranslit: Record<string, string> = {
   timingsSaveError: 'Auqat save nahi ho sake',
   timingsSaveRetry: 'Dobara koshish karein.',
   editTimings: 'Badlein',
+  manualPrayerTimings: 'Namaz ke Auqat Khud Darj Karein ya Badlein',
   editTimingsOption: 'Maujooda Auqat Badlein',
   editTimingsHint: 'Koi bhi waqt badlein (jaise 5:15 AM ya 13:30) aur save karein.',
   cancel: 'Mansookh',

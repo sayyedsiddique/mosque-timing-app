@@ -179,6 +179,7 @@ export const gu: Record<string, string> = {
   timingsSaveError: 'સમય સાચવી શકાયા નથી',
   timingsSaveRetry: 'ફરી પ્રયાસ કરો.',
   editTimings: 'ફેરફાર',
+  manualPrayerTimings: 'નમાઝના સમય જાતે ઉમેરો અથવા બદલો',
   editTimingsOption: 'હાલના સમય બદલો',
   editTimingsHint: 'કોઈપણ સમય બદલો (દા.ત. 5:15 AM અથવા 13:30) અને સાચવો.',
   cancel: 'રદ કરો',

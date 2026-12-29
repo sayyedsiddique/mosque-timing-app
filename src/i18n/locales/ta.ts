@@ -179,6 +179,7 @@ export const ta: Record<string, string> = {
   timingsSaveError: 'நேரங்களைச் சேமிக்க முடியவில்லை',
   timingsSaveRetry: 'மீண்டும் முயற்சிக்கவும்.',
   editTimings: 'திருத்து',
+  manualPrayerTimings: 'தொழுகை நேரங்களை கைமுறையாகச் சேர்க்கவும் அல்லது திருத்தவும்',
   editTimingsOption: 'தற்போதைய நேரங்களைத் திருத்து',
   editTimingsHint: 'எந்த நேரத்தையும் மாற்றி (எ.கா. 5:15 AM அல்லது 13:30) சேமிக்கவும்.',
   cancel: 'ரத்து செய்',
