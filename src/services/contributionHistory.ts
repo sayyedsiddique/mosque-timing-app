@@ -20,7 +20,84 @@ export type Contribution = {
     prayerTimes: (PrayerTime & { namazName: string })[];
   };
 };
-type HistoryPage = { data: Contribution[]; nextCursor: string | null };
+type DailyTimes = Partial<UpdateMosquePrayerTimingsPayload['prayerTimes']> & {
+  jumma?: PrayerTime[];
+};
+type FlatContribution = Contribution['mosque'] & {
+  historyId: string;
+  updatedAt: string;
+  prayerTimes?: DailyTimes;
+  prayerSchedule: Omit<
+    Contribution['prayerSchedule'],
+    'prayerTimes' | 'jummaTimes'
+  > & {
+    prayerTimes?: DailyTimes;
+  };
+};
+type HistoryPage = {
+  data: (Contribution | FlatContribution)[];
+  nextCursor: string | null;
+};
+
+function normalizeContribution(
+  item: Contribution | FlatContribution,
+): Contribution {
+  if (
+    !item?.historyId ||
+    !Number.isFinite(Date.parse(item.updatedAt)) ||
+    !item.prayerSchedule
+  ) {
+    throw new Error('Invalid history response');
+  }
+  if ('mosque' in item) {
+    if (
+      !item.mosque ||
+      !Array.isArray(item.prayerSchedule.prayerTimes) ||
+      !Array.isArray(item.prayerSchedule.jummaTimes)
+    ) {
+      throw new Error('Invalid history response');
+    }
+    return item;
+  }
+
+  const {
+    historyId,
+    updatedAt,
+    mosqueId,
+    placeId,
+    name,
+    address,
+    latitude,
+    longitude,
+    prayerSchedule,
+  } = item;
+  const times = prayerSchedule.prayerTimes ?? item.prayerTimes;
+  if (
+    !times ||
+    typeof times !== 'object' ||
+    Array.isArray(times) ||
+    (times.jumma != null && !Array.isArray(times.jumma))
+  ) {
+    throw new Error('Invalid history response');
+  }
+  const prayers = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
+  return {
+    historyId,
+    updatedAt,
+    mosque: { mosqueId, placeId, name, address, latitude, longitude },
+    prayerSchedule: {
+      ...prayerSchedule,
+      prayerTimes: prayers.flatMap(namazName => {
+        const time = times[namazName];
+        return time ? [{ ...time, namazName }] : [];
+      }),
+      jummaTimes: (times.jumma ?? []).map((time, index) => ({
+        ...time,
+        sequence: index + 1,
+      })),
+    },
+  };
+}
 
 export const contributionHistoryKey = (userId: string | undefined) =>
   ['contributionHistory', userId] as const;
@@ -34,18 +111,6 @@ export async function loadContributions(
     `${API_ENDPOINTS.USER.USERS}/${encodeURIComponent(userId)}/history`,
     { params: { limit: 20, ...(cursor ? { cursor } : {}) }, signal },
   );
-  if (
-    !Array.isArray(page?.data) ||
-    page.data.some(
-      item =>
-        !item?.historyId ||
-        !item.mosque ||
-        !Number.isFinite(Date.parse(item.updatedAt)) ||
-        !Array.isArray(item.prayerSchedule?.prayerTimes) ||
-        !Array.isArray(item.prayerSchedule?.jummaTimes),
-    )
-  ) {
-    throw new Error('Invalid history response');
-  }
-  return page;
+  if (!Array.isArray(page?.data)) throw new Error('Invalid history response');
+  return { ...page, data: page.data.map(normalizeContribution) };
 }

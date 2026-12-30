@@ -68,7 +68,7 @@ export const uploadMosqueImage = async (image: Asset, placeId: string) => {
 };
 
 export const updateMosquePrayerTimingsApi = async (
-  payload: UpdateMosquePrayerTimingsPayload,
+  payload: UpdateMosquePrayerTimingsPayload & { userId: string },
 ) => {
   const { data } = await apiInstance.put(
     API_ENDPOINTS.MOSQUE.MOSQUE_PRAYER_TIMINGS,

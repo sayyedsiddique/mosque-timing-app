@@ -501,7 +501,10 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
     saveInProgress.current = true;
     setIsSaving(true);
     try {
-      const response = await updateMosquePrayerTimingsApi(payload);
+      const response = await updateMosquePrayerTimingsApi({
+        ...payload,
+        userId: session.user.id,
+      });
       const requiresReview = Boolean(
         response?.data?.requiresReview ||
           response?.requiresReview ||

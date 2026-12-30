@@ -1,5 +1,4 @@
 import { isAxiosError } from 'axios';
-import { randomUuid } from '../../services/randomUuid';
 import apiInstance from '../apiInstance';
 import { API_ENDPOINTS } from '../apiEndpoints';
 
@@ -54,7 +53,6 @@ export async function createUserSession(
 ) {
   try {
     const { data } = await apiInstance.post(users, {
-      userId: await randomUuid(),
       username: input.username.trim(),
       phoneNumber: input.mobileNumber,
       deviceId,

@@ -2,7 +2,7 @@
 
 ## Android upload signing
 
-Set these environment variables in a secure local shell or CI secret store before running `./gradlew :app:bundleRelease` from `android/`. Use the existing upload key for an existing Play listing.
+Set these values in ~/.gradle/gradle.properties or as environment variables (which take precedence) before running `./gradlew :app:bundleRelease` from `android/`. Use the existing upload key for an existing Play listing.
 
 - `MOSQUE_UPLOAD_STORE_FILE` — absolute path to the private keystore outside the repository
 - `MOSQUE_UPLOAD_STORE_PASSWORD`

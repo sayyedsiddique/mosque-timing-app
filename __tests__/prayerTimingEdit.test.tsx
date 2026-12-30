@@ -244,6 +244,7 @@ test('edits existing prayer timings inline and saves with USER source', async ()
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({
       mosqueId: 'mosque-1',
+      userId: 'contributor-1',
       placeId: 'place-1',
       source: 'USER',
       imageUrl: null,

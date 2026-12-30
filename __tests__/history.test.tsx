@@ -107,10 +107,40 @@ test('History details use returned rows only and tolerate null image and address
     expect.arrayContaining(['Example Mosque', 'Fajr', '5:00 AM', '5:15 AM']),
   );
   expect(labels).not.toContain('Isha');
+  expect(labels).not.toContain('Schedule details');
   expect(labels).not.toContain('Uploaded image');
   await act(async () => renderer.unmount());
 });
 test('invalid history responses trigger retry UI instead of empty history', async () => {
   jest.spyOn(api, 'get').mockResolvedValue({ data: { data: null } });
   await expect(loadContributions('a')).rejects.toThrow('Invalid history');
+});
+
+test('flat history maps daily prayers in order and separates Jumma', async () => {
+  const time = { azaan: '06:15', jamaat: '06:30', isAzaanEstimated: true };
+  const jumma = { ...time, azaan: '12:30', jamaat: '13:00' };
+  const prayerTimes = { asr: time, fajr: time, jumma: [jumma] };
+  const item = {
+    ...entry.mosque,
+    historyId: '1',
+    updatedAt: entry.updatedAt,
+    prayerSchedule: {
+      mosqueName: entry.mosque.name,
+      source: 'OCR',
+      prayerTimes,
+    },
+    prayerTimes,
+  };
+  jest
+    .spyOn(api, 'get')
+    .mockResolvedValue({ data: { data: [item], nextCursor: null } });
+  const page = await loadContributions('a');
+  expect(page.data[0].mosque).toEqual(entry.mosque);
+  expect(page.data[0].prayerSchedule.prayerTimes).toEqual([
+    { ...time, namazName: 'fajr' },
+    { ...time, namazName: 'asr' },
+  ]);
+  expect(page.data[0].prayerSchedule.jummaTimes).toEqual([
+    { ...jumma, sequence: 1 },
+  ]);
 });

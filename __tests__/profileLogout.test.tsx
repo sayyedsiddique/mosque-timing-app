@@ -11,9 +11,6 @@ import {
 } from '../src/services/installationId';
 import { AppProvider, useApp } from '../src/store/AppContext';
 
-jest.mock('../src/services/randomUuid', () => ({
-  randomUuid: async () => '846ca839-85df-4c65-b472-545e37d3aabe',
-}));
 
 jest.mock('../src/services/installationId', () => ({
   getInstallationId: jest.fn(),
@@ -167,7 +164,6 @@ test('confirming logout clears session, resets installation ID, clears history c
 
   expect(mockCreate).toHaveBeenCalledWith('/users', {
     username: 'Amina',
-    userId: '846ca839-85df-4c65-b472-545e37d3aabe',
     phoneNumber: '+919800000001',
     deviceId: 'installation-new',
   });

@@ -92,24 +92,6 @@ export function HistoryDetailsScreen({ route }: Props) {
             </Text>
           </View>
         </Card>
-        <SectionTitle title="Schedule details" />
-        <Card>
-          {schedule.mosqueName && schedule.mosqueName !== mosque.name && (
-            <Text style={{ color: colors.text }}>{schedule.mosqueName}</Text>
-          )}
-          <Text style={{ color: colors.text }}>
-            Effective from {schedule.effectiveFrom}
-            {schedule.effectiveUntil ? ` to ${schedule.effectiveUntil}` : ''}
-          </Text>
-          <Text style={{ color: colors.muted }}>
-            {schedule.timezone} · {schedule.source}
-          </Text>
-          {mosque.latitude != null && mosque.longitude != null && (
-            <Text selectable style={{ color: colors.muted }}>
-              {mosque.latitude}, {mosque.longitude}
-            </Text>
-          )}
-        </Card>
         {!!imageUri && (
           <>
             <SectionTitle title="Uploaded image" />
