@@ -62,6 +62,7 @@ import {
   stopActiveJamaatReminder,
 } from '../services/notificationService';
 
+const SHOW_TEST_REMINDER = false;
 const profileHeaderBg = require('../assets/profile-header-bg.jpg');
 const profileHeaderBgLight = require('../assets/profile-header-bg-light.jpg');
 const SERIF_FONT = Platform.OS === 'ios' ? 'Georgia' : 'serif';
@@ -103,6 +104,8 @@ const shimmerStyles = StyleSheet.create({
   bottom: { bottom: -1 },
 });
 
+const SMALL_TILE_SIZE = 36;
+
 function Tile({
   icon: Icon,
   size = 'md',
@@ -116,8 +119,8 @@ function Tile({
     () =>
       StyleSheet.create({
         box: {
-          width: size === 'sm' ? 36 : 42,
-          height: size === 'sm' ? 36 : 42,
+          width: size === 'sm' ? SMALL_TILE_SIZE : 42,
+          height: size === 'sm' ? SMALL_TILE_SIZE : 42,
           borderRadius: size === 'sm' ? 11 : 13,
           borderWidth: 1,
           alignItems: 'center',
@@ -1072,7 +1075,7 @@ function NotificationPreferences() {
             <View style={s.branchContent}>
               <View style={s.branchDivider} />
               <View style={[s.branchItemRowTop, !jamaatActive && s.dim]}>
-                <View pointerEvents="none" style={s.branchElbowWrap}>
+                <View pointerEvents="none" style={s.branchElbowTopWrap}>
                   <View style={s.branchElbow} />
                 </View>
                 <Tile icon={Timer} size="sm" />
@@ -1110,7 +1113,7 @@ function NotificationPreferences() {
           <View style={s.branchContent}>
             <View style={s.branchDivider} />
             <View style={[s.branchItemRowTop, !jamaatActive && s.dim]}>
-              <View pointerEvents="none" style={s.branchElbowWrap}>
+              <View pointerEvents="none" style={s.branchElbowTopWrap}>
                 <View style={s.branchElbow} />
               </View>
               <Tile icon={Clock} size="sm" />
@@ -1157,7 +1160,7 @@ function NotificationPreferences() {
         </View>
       )}
 
-      {__DEV__ && (
+      {__DEV__ && SHOW_TEST_REMINDER && (
         <View style={s.devBox}>
           <View style={s.devRow}>
             <View style={s.permissionText}>
@@ -1517,6 +1520,13 @@ const createStyles = (colors: Palette, dark: boolean, screenBg: string) =>
       bottom: '50%',
       width: 21,
       justifyContent: 'flex-end',
+    },
+    branchElbowTopWrap: {
+      position: 'absolute',
+      start: -20,
+      top: 0,
+      height: SMALL_TILE_SIZE / 2,
+      width: 21,
     },
     branchElbow: {
       width: '100%',
