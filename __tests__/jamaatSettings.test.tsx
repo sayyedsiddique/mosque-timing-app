@@ -45,7 +45,7 @@ test('fresh install asks for permission after launch even with an empty mosque l
   await act(async () => {
     renderer = create(
       <AppProvider launchComplete={false}>
-        <ProfileScreen />
+        <ProfileScreen onOpenSettings={jest.fn()} />
       </AppProvider>,
     );
   });
@@ -53,7 +53,7 @@ test('fresh install asks for permission after launch even with an empty mosque l
   await act(async () => {
     renderer.update(
       <AppProvider>
-        <ProfileScreen />
+        <ProfileScreen onOpenSettings={jest.fn()} />
       </AppProvider>,
     );
   });
@@ -123,7 +123,7 @@ test('fresh install skips the prompt when already authorized and Android fallbac
     await act(async () => {
       renderer = create(
         <AppProvider>
-          <ProfileScreen />
+          <ProfileScreen onOpenSettings={jest.fn()} />
         </AppProvider>,
       );
     });

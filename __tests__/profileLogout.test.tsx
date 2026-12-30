@@ -3,6 +3,7 @@ import { Alert, AppState, Linking, Text } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import apiInstance from '../src/api/apiInstance';
 import { queryClient } from '../src/config/queryClient';
+import { SettingsScreen, ContactUsScreen } from '../src/screens/SettingsScreen';
 import { ProfileScreen } from '../src/screens/ProfileScreen';
 import { contributionHistoryKey } from '../src/services/contributionHistory';
 import {
@@ -46,12 +47,28 @@ function RegistrationProbe() {
   return null;
 }
 
+function ProfileFlow() {
+  const [page, setPage] = React.useState('Profile');
+  if (page === 'ContactUs') return <ContactUsScreen />;
+  if (page === 'Settings') {
+    const props = { navigation: { navigate: setPage } } as unknown as React.ComponentProps<typeof SettingsScreen>;
+    return <SettingsScreen {...props} />;
+  }
+  return <ProfileScreen onOpenSettings={() => setPage('Settings')} />;
+}
+
+async function openSettings() {
+  await act(async () => {
+    renderer.root.findAllByProps({ accessibilityLabel: 'Settings' })[0].props.onPress();
+  });
+}
+
 async function mount() {
   await act(async () => {
     renderer = create(
       <AppProvider launchComplete={false}>
         <RegistrationProbe />
-        <ProfileScreen />
+        <ProfileFlow />
       </AppProvider>,
     );
   });
@@ -87,7 +104,8 @@ test('hides Log out button for guest users', async () => {
   mockLookup.mockResolvedValueOnce({ data: { data: null } });
   await mount();
 
-  expect(getAllTexts()).toContain('Privacy Policy');
+  expect(getAllTexts()).toContain('Settings');
+  expect(getAllTexts()).not.toContain('Privacy Policy');
   expect(getAllTexts()).not.toContain('Delete Account');
   expect(getAllTexts()).toContain('Guest User');
   expect(findLogoutButton()).toHaveLength(0);
@@ -197,6 +215,8 @@ test('shows an error alert and preserves session when resetting installation ID 
 test('opens public pages and waits for deletion confirmation', async () => {
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await mount();
+  expect(getAllTexts()).not.toContain('Delete Account');
+  await openSettings();
   const press = (accessibilityLabel: string) =>
     renderer.root.findAllByProps({ accessibilityLabel })[0].props.onPress();
   await press('Privacy Policy');
@@ -248,6 +268,8 @@ test('guests can launch the policy and browser failures show an alert', async ()
   mockLookup.mockResolvedValueOnce({ data: { data: null } });
   const open = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error());
   await mount();
+  await openSettings();
+  expect(getAllTexts()).not.toContain('Delete Account');
   const policy = renderer.root.findAllByProps({
     accessibilityLabel: 'Privacy Policy',
   })[0];
@@ -257,4 +279,16 @@ test('guests can launch the policy and browser failures show an alert', async ()
     'Privacy Policy',
     'Unable to open this page. Please try again.',
   );
+});
+
+test('Contact Us opens a support email from Settings', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await mount();
+  await openSettings();
+  await act(async () => {
+    renderer.root.findAllByProps({ accessibilityLabel: 'Contact Us' })[0].props.onPress();
+  });
+  expect(getAllTexts()).toContain('salahlinksupport@gmail.com');
+  await renderer.root.findByProps({ title: 'Send email' }).props.onPress();
+  expect(open).toHaveBeenCalledWith('mailto:salahlinksupport@gmail.com');
 });

@@ -5,6 +5,8 @@ import type { Mosque } from '../types';
 
 export type RootStackParamList = {
   Tabs: undefined;
+  Settings: undefined;
+  ContactUs: undefined;
   Notifications: undefined;
   HistoryDetails: { contribution: Contribution };
   MosqueDetails: { placeId: string } | { mosqueDetails: Mosque };

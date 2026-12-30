@@ -71,7 +71,7 @@ async function mount() {
   await act(async () => {
     renderer = create(
       <AppProvider launchComplete={false}>
-        <ProfileScreen />
+        <ProfileScreen onOpenSettings={jest.fn()} />
         <MosqueDetailsScreen {...props} />
       </AppProvider>,
     );

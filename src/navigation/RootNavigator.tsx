@@ -40,6 +40,8 @@ import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { HistoryScreen } from '../screens/HistoryScreen';
 import { HistoryDetailsScreen } from '../screens/HistoryDetailsScreen';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { SettingsScreen, ContactUsScreen } from '../screens/SettingsScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { MosqueNavigationScreen } from '../screens/MosqueNavigationScreen';
 import { ConfirmLocationScreen } from '../screens/ConfirmLocationScreen';
@@ -56,7 +58,7 @@ const tabTransition = {
   config: { duration: 320, easing: Easing.out(Easing.cubic) },
 } satisfies BottomTabNavigationOptions['transitionSpec'];
 
-function TabNav() {
+function TabNav({ navigation }: NativeStackScreenProps<RootStackParamList, 'Tabs'>) {
   const { settings } = useApp();
   const [reduceMotion, setReduceMotion] = useState(true);
 
@@ -118,7 +120,9 @@ function TabNav() {
       <Tabs.Screen name="Home" component={HomeScreen} />
       <Tabs.Screen name="Favorites" component={FavoritesScreen} />
       <Tabs.Screen name="History" component={HistoryScreen} />
-      <Tabs.Screen name="Profile" component={ProfileScreen} />
+      <Tabs.Screen name="Profile">
+        {() => <ProfileScreen onOpenSettings={() => navigation.navigate('Settings')} />}
+      </Tabs.Screen>
     </Tabs.Navigator>
   );
 }
@@ -241,6 +245,16 @@ export function RootNavigator({ onReady }: { onReady: () => void }) {
             headerShown: false,
             statusBarStyle: mode === 'dark' ? 'light' : 'dark',
           }}
+        />
+        <Stack.Screen
+          name="Settings"
+          component={SettingsScreen}
+          options={{ title: STRINGS[settings.language].appSettings }}
+        />
+        <Stack.Screen
+          name="ContactUs"
+          component={ContactUsScreen}
+          options={{ title: STRINGS[settings.language].contactUs }}
         />
         <Stack.Screen
           name="Notifications"

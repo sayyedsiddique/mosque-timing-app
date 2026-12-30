@@ -32,7 +32,7 @@ test('defaults older settings to dark and restores a light selection', async () 
       renderer = create(
         <AppProvider launchComplete={false}>
           <ThemeLabel />
-          <ProfileScreen />
+          <ProfileScreen onOpenSettings={jest.fn()} />
         </AppProvider>,
       );
     });
