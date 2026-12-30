@@ -8,7 +8,7 @@ async function build() {
   for (const name of ['index.html', 'app/index.html']) {
     fs.copyFileSync(path.join(__dirname, 'coming-soon.html'), path.join(site, name));
   }
-  fs.copyFileSync(path.join(__dirname, '../ios/SalahLink/Images.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png'), path.join(site, 'icon.png'));
+  require("./privacy/build.cjs")(site);
   for (const ext of ['png', 'svg']) {
     await qr.toFile(path.join(__dirname, 'dist', 'SalahLink-QR.' + ext), url,
       {width: 2000, margin: 4, errorCorrectionLevel: 'Q'});

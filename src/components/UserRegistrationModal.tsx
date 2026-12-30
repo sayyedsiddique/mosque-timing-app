@@ -249,8 +249,6 @@ export function UserRegistrationModal({ language, onCancel, onSubmit }: Props) {
                     setMobile(local);
                     if (error !== 'profileUsernameRequired') setError('');
                   }}
-                  placeholder="9876543210"
-                  placeholderTextColor="#83918c"
                   keyboardType="number-pad"
                   autoComplete={Platform.OS === 'ios' ? 'tel' : 'tel-national'}
                   editable={!submitting}

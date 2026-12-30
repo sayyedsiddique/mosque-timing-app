@@ -1,0 +1,54 @@
+<p>SalahLink · {{operator}}, India</p>
+<p>
+  Deleting your SalahLink account is permanent. You can make this request
+  without installing the app.
+</p>
+<h2>What happens to your data?</h2>
+<p>
+  Deletion removes your profile, name, phone number, device links, sessions,
+  personal contribution history, uploaded images and other account records.
+  Shared mosque listings remain. Community prayer times can remain only after
+  identifying information is removed.
+</p>
+<h2>Data retention</h2>
+{{retention}}
+<p>
+  Device-only favourites, preferences and fasting records can be removed by
+  clearing app storage or deleting the app.
+</p>
+<p><strong>Processing time</strong><br />{{duration}}</p>
+<form data-api="{{api}}" autocomplete="off">
+  <fieldset disabled>
+    <legend>Verify your number</legend>
+    <label for="phone">Registered mobile number with country code</label>
+    <input
+      id="phone"
+      type="tel"
+      required
+      pattern="\+[1-9][0-9]{7,14}"
+      maxlength="16"
+      placeholder="+ followed by country code and number"
+    />
+    <button id="send" type="button">Send verification code</button>
+    <div id="verify" hidden>
+      <label for="code">Six-digit SMS code</label>
+      <input
+        id="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        pattern="[0-9]{6}"
+        maxlength="6"
+        required
+        disabled
+      />
+      <label for="reason">Reason for leaving (optional)</label>
+      <textarea id="reason" maxlength="500" rows="3"></textarea>
+      <button type="submit">Submit Deletion Request</button>
+    </div>
+  </fieldset>
+  <p role="status" aria-live="polite">
+    Verification is unavailable. No request has been submitted.
+  </p>
+</form>
+<a href="/privacy-policy/">Privacy Policy</a>
+<script src="/deletion.js" defer></script>

@@ -26,6 +26,7 @@ async function build() {
   for (const name of ['index.html', 'app/index.html']) {
     fs.writeFileSync(path.join(site, name), html.replace('APP_ID', storeId));
   }
+  require("./privacy/build.cjs")(site);
   function association(name, data) {
     fs.writeFileSync(path.join(site, '.well-known', name), JSON.stringify(data, null, 2));
   }

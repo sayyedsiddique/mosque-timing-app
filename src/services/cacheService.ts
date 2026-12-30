@@ -44,17 +44,8 @@ async function processLocation(location: Coordinates): Promise<Mosque[]> {
 
   const previous = await loadLastProcessedLocation();
   const movementKm = previous ? distanceBetweenKm(previous, location) : null;
-  console.info(
-    `[Location] Current ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}; ` +
-      `previous ${previous ? `${previous.latitude.toFixed(5)}, ${previous.longitude.toFixed(5)}` : 'none'}; ` +
-      `movement ${movementKm === null ? 'first fix' : `${movementKm.toFixed(2)} km`}.`,
-  );
-
   const areas = await listCachedAreas();
   const coverage = classifyLocationCoverage(areas, location, Date.now());
-  for (const expired of coverage.expired) {
-    console.info(`[MosqueCache] Expired cache area: ${expired.area_id}.`);
-  }
   const decision = decideCacheAction(
     movementKm,
     coverage.valid.length > 0,
@@ -85,7 +76,7 @@ async function processLocation(location: Coordinates): Promise<Mosque[]> {
 
   const areaId = areaIdForLocation(location);
   const radius = LOCATION_CONFIG.cacheRadiusKm;
-  console.info(`[MosqueCache] Triggering dummy fetch for ${areaId}.`);
+
   const fetched: MosqueSeed[] = await fetchNearbyMosques(
     location.latitude,
     location.longitude,

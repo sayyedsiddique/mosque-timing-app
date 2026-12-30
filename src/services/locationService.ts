@@ -98,7 +98,6 @@ export function getCurrentLocation(): Promise<Coordinates> {
           );
           return;
         }
-        console.log('coords ', coords);
         resolve({
           latitude: coords.latitude,
           longitude: coords.longitude,

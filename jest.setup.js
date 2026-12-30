@@ -115,3 +115,9 @@ jest.mock('@react-native-community/netinfo', () =>
 require('react-native').NativeModules.SalahLocationPermission = {
   foregroundPermission: jest.fn(async () => 'granted'),
 };
+
+jest.mock('react-native-fs', () => ({
+  TemporaryDirectoryPath: '/app/tmp/',
+  CachesDirectoryPath: '/app/cache',
+  unlink: jest.fn(async () => {}),
+}));

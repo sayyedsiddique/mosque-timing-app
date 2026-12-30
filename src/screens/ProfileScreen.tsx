@@ -27,6 +27,8 @@ import {
   Moon,
   Orbit,
   Settings,
+  ShieldCheck,
+  Trash2,
   Timer,
   Users,
   Vibrate,
@@ -41,6 +43,11 @@ import Svg, {
   Stop,
 } from 'react-native-svg';
 import { useApp } from '../store/AppContext';
+import {
+  ACCOUNT_DELETION_URL,
+  PRIVACY_POLICY_URL,
+  openPrivacyPage,
+} from '../config/privacy';
 import { LanguagePickerModal } from '../components/LanguagePickerModal';
 import { getLanguageMeta, isRtlLanguage } from '../i18n/languages';
 import { STRINGS } from '../i18n/translations';
@@ -630,6 +637,48 @@ export function ProfileScreen() {
           />
 
           <NotificationPreferences />
+
+          <View style={s.sectionHeader}>
+            <Text style={s.heading}>{t('privacyAccount')}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('privacyPolicy')}
+            onPress={() => openPrivacyPage(PRIVACY_POLICY_URL, t('privacyPolicy'))}
+            style={({ pressed }) => [s.prefCard, pressed && s.pressed]}
+          >
+            <View style={s.permissionRow}>
+              <Tile icon={ShieldCheck} />
+              <Text style={[s.permissionText, s.setting]}>{t('privacyPolicy')}</Text>
+              <Chevron size={18} color={colors.muted} />
+            </View>
+          </Pressable>
+          {status === 'ready' && user ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('deleteAccount')}
+              disabled={loggingOut}
+              onPress={() =>
+                Alert.alert(t('deleteAccountTitle'), t('deleteAccountBody'), [
+                  { text: t('cancel'), style: 'cancel' },
+                  {
+                    text: t('deletionContinue'),
+                    style: 'destructive',
+                    onPress: () => openPrivacyPage(ACCOUNT_DELETION_URL, t('deleteAccount')),
+                  },
+                ])
+              }
+              style={({ pressed }) => [s.prefCard, pressed && s.pressed]}
+            >
+              <View style={s.permissionRow}>
+                <View style={s.logoutTile}>
+                  <Trash2 size={20} color={colors.danger} />
+                </View>
+                <Text style={[s.permissionText, s.logoutText]}>{t('deleteAccount')}</Text>
+                <Chevron size={18} color={colors.danger} />
+              </View>
+            </Pressable>
+          ) : null}
 
           {status === 'ready' && user ? (
             <Pressable

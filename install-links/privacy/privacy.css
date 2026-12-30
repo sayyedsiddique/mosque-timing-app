@@ -1,0 +1,102 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f1f6f2;
+  --paper: white;
+  --ink: #213a33;
+  --accent: #086347;
+  --line: #cadbd2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #091914;
+    --paper: #122820;
+    --ink: #e1efe8;
+    --accent: #82e1ba;
+    --line: #416252;
+  }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1.05rem/1.65 system-ui, sans-serif;
+}
+main {
+  max-width: 42rem;
+  margin: auto;
+  padding: clamp(1.25rem, 5vw, 4rem);
+  background: var(--paper);
+  border-top: 5px solid #caa252;
+  overflow-wrap: anywhere;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 1.4rem;
+  font-weight: 750;
+}
+img {
+  border-radius: 12px;
+}
+header,
+h2,
+legend,
+a {
+  color: var(--accent);
+}
+h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  margin-bottom: 0.4em;
+}
+h2,
+legend {
+  font-size: 1.25rem;
+  margin: 1.6em 0 0;
+  font-weight: 700;
+}
+footer,
+form {
+  border-top: 1px solid var(--line);
+  margin-top: 2rem;
+  padding: 1.5rem 0;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+label {
+  display: block;
+  margin-top: 1rem;
+}
+input,
+textarea,
+button {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  padding: 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-top: 0.5rem;
+}
+button {
+  color: white;
+  background: #086347;
+  font-weight: 650;
+  cursor: pointer;
+}
+button[type='submit'] {
+  background: #a33339;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+[role] {
+  font-weight: 600;
+}

@@ -17,6 +17,10 @@ import { MosqueDetailsScreen } from '../src/screens/MosqueDetailsScreen';
 import { AppProvider } from '../src/store/AppContext';
 import { PRAYERS } from '../src/utils/prayerConfig';
 
+jest.mock('../src/services/randomUuid', () => ({
+  randomUuid: async () => '846ca839-85df-4c65-b472-545e37d3aabe',
+}));
+
 jest.mock('../src/services/installationId', () => ({
   getInstallationId: async () => 'installation-test',
 }));
@@ -231,6 +235,7 @@ test('keeps OCR edits on cancellation and requires a successful profile before s
   expect(createUser).toHaveBeenCalledTimes(2);
   expect(createUser).toHaveBeenLastCalledWith('/users', {
     username: 'Example',
+    userId: '846ca839-85df-4c65-b472-545e37d3aabe',
     phoneNumber: '+919876543210',
     deviceId: 'installation-test',
   });

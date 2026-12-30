@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type RegistrationInput,
@@ -5,6 +6,7 @@ import {
   createUserSession,
   getUserByDeviceId,
 } from '../api/userApis/registration';
+import { ReactQueryKeys } from '../utils/constantData';
 import { queryClient } from '../config/queryClient';
 import { contributionHistoryKey } from '../services/contributionHistory';
 import {
@@ -24,6 +26,44 @@ export function useRegistration() {
   const loggingOut = useRef<Promise<void> | null>(null);
   const generation = useRef(0);
 
+  const logout = useCallback(() => {
+    if (loggingOut.current) return loggingOut.current;
+    if (creating.current) return creating.current.then(() => undefined);
+    const previousUserId = session.current?.user.id;
+    generation.current += 1;
+    loggingOut.current = (async () => {
+      await resetInstallationId();
+      device.current = null;
+      session.current = null;
+      setUser(null);
+      setStatus('ready');
+      if (previousUserId) {
+        queryClient.removeQueries({
+          queryKey: contributionHistoryKey(previousUserId),
+        });
+      }
+    })().finally(() => {
+      loggingOut.current = null;
+    });
+    return loggingOut.current;
+  }, []);
+
+  const handleDeletion = useCallback(async () => {
+    try {
+      await logout();
+    } catch {
+      // A failed storage write cannot make a deleted profile valid again.
+      device.current = null;
+      session.current = null;
+      setUser(null);
+      setStatus('error');
+    }
+    queryClient.removeQueries({ queryKey: ['contributionHistory'] });
+    await queryClient.resetQueries({
+      queryKey: [ReactQueryKeys.getNearbyMosques],
+    });
+  }, [logout]);
+
   const load = useCallback(() => {
     if (reading.current) return reading.current;
     const currentGen = ++generation.current;
@@ -33,6 +73,10 @@ export function useRegistration() {
       const id = await getInstallationId();
       const found = await getUserByDeviceId(id);
       if (generation.current !== currentGen) return;
+      if (found === 'deleted') {
+        await handleDeletion();
+        return;
+      }
       device.current = id;
       session.current = found;
       setUser(found?.user ?? null);
@@ -45,7 +89,7 @@ export function useRegistration() {
         reading.current = null;
       });
     return reading.current;
-  }, []);
+  }, [handleDeletion]);
 
   useEffect(() => {
     load();
@@ -69,27 +113,23 @@ export function useRegistration() {
     return creating.current;
   }, []);
 
-  const logout = useCallback(() => {
-    if (loggingOut.current) return loggingOut.current;
-    if (creating.current) return creating.current.then(() => undefined);
-    const previousUserId = session.current?.user.id;
-    generation.current += 1;
-    loggingOut.current = (async () => {
-      await resetInstallationId();
-      device.current = null;
-      session.current = null;
-      setUser(null);
-      setStatus('ready');
-      if (previousUserId) {
-        queryClient.removeQueries({
-          queryKey: contributionHistoryKey(previousUserId),
-        });
-      }
-    })().finally(() => {
-      loggingOut.current = null;
+  useEffect(() => {
+    if (!user) return;
+    const listener = AppState.addEventListener('change', state => {
+      const id = device.current;
+      if (state !== 'active' || !id || loggingOut.current) return;
+      const version = generation.current;
+      getUserByDeviceId(id)
+        .then(result => {
+          if (version === generation.current && result === 'deleted') {
+            return handleDeletion();
+          }
+        })
+        // Keep the session on transient errors and retry on the next resume.
+        .catch(() => {});
     });
-    return loggingOut.current;
-  }, []);
+    return () => listener.remove();
+  }, [handleDeletion, user]);
 
   return { status, user, load, register, logout, getSession };
 }

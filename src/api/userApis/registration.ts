@@ -1,4 +1,5 @@
 import { isAxiosError } from 'axios';
+import { randomUuid } from '../../services/randomUuid';
 import apiInstance from '../apiInstance';
 import { API_ENDPOINTS } from '../apiEndpoints';
 
@@ -37,6 +38,11 @@ export async function getUserByDeviceId(deviceId: string) {
     );
     return data?.data === null ? null : parseProfile(data?.data, deviceId);
   } catch (error) {
+    if (
+      isAxiosError(error) &&
+      error.response?.status === 410 &&
+      error.response.data?.code === 'ACCOUNT_DELETED'
+    ) return 'deleted' as const;
     if (isAxiosError(error) && error.response?.status === 404) return null;
     throw error;
   }
@@ -48,6 +54,7 @@ export async function createUserSession(
 ) {
   try {
     const { data } = await apiInstance.post(users, {
+      userId: await randomUuid(),
       username: input.username.trim(),
       phoneNumber: input.mobileNumber,
       deviceId,
@@ -66,6 +73,6 @@ export async function createUserSession(
   }
   // A create acknowledgement or duplicate device needs the canonical profile.
   const existing = await getUserByDeviceId(deviceId);
-  if (!existing) throw new Error('Could not confirm registration');
+  if (!existing || existing === 'deleted') throw new Error('Could not confirm registration');
   return existing;
 }

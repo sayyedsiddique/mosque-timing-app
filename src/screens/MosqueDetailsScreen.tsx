@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { discardTimetablePreview } from '../services/timetablePhoto';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import Share from 'react-native-share';
 import { captureRef } from 'react-native-view-shot';
@@ -182,7 +183,6 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const operationInProgress = useRef(false);
   const latestRefresh = useRef(refresh);
   const t = (k: string) => STRINGS[settings.language][k] ?? k;
-  console.log('mosque ', mosque);
   const now = useJamaatClock();
   const [failedPhoto, setFailedPhoto] = useState<string>();
   const fav = !!mosque && favorites.includes(mosque.placeId);
@@ -214,6 +214,12 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   useEffect(() => {
     setMosque(mosqueDetails);
   }, [mosqueDetails]);
+
+  useEffect(() => {
+    return () => {
+      if (imageUri) discardTimetablePreview(imageUri);
+    };
+  }, [imageUri]);
 
   const chooseImage = async (source: 'gallery' | 'camera') => {
     if (operationInProgress.current) return;
