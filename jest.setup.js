@@ -5,6 +5,7 @@ jest.mock('react-native-bootsplash', () => ({
 }));
 
 jest.mock('react-native-config', () => ({
+  API_BEARER_TOKEN: 'test-token',
   NODE_API_BASE_URL: 'https://example.test',
   SEARCH_RADIUS_KM: '1',
 }));

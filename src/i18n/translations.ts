@@ -290,7 +290,8 @@ Object.assign(STRINGS.en, {
   deleteAccount: 'Delete Account',
   deleteAccountTitle: 'Delete Account?',
   deleteAccountBody: 'Your account and associated personal data will be permanently deleted. This action cannot be undone.',
-  deletionContinue: 'Continue',
+  accountDeleted: 'Account deleted',
+  deletionFailed: 'Could not confirm deletion. Please try again.',
   logoutConfirmTitle: 'Log out?',
   logoutConfirmBody:
     'Are you sure you want to log out? You can create a profile again when contributing timings.',
@@ -463,7 +464,8 @@ Object.assign(STRINGS.hi, {
   deleteAccount: 'खाता हटाएँ',
   deleteAccountTitle: 'खाता हटाएँ?',
   deleteAccountBody: 'आपका खाता और उससे जुड़ा निजी डेटा हमेशा के लिए हटा दिया जाएगा। इसे वापस नहीं लाया जा सकता।',
-  deletionContinue: 'आगे बढ़ें',
+  accountDeleted: 'खाता हटा दिया गया',
+  deletionFailed: 'खाता हटने की पुष्टि नहीं हुई। फिर से कोशिश करें।',
   logoutConfirmTitle: 'लॉग आउट करें?',
   logoutConfirmBody:
     'क्या आप वाकई लॉग आउट करना चाहते हैं? समय जोड़ते समय आप फिर से प्रोफ़ाइल बना सकते हैं।',
@@ -635,7 +637,8 @@ Object.assign(STRINGS.ur, {
   deleteAccount: 'اکاؤنٹ حذف کریں',
   deleteAccountTitle: 'اکاؤنٹ حذف کریں؟',
   deleteAccountBody: 'آپ کا اکاؤنٹ اور اس سے منسلک ذاتی ڈیٹا مستقل طور پر حذف ہو جائے گا۔ اسے واپس نہیں لایا جا سکتا۔',
-  deletionContinue: 'جاری رکھیں',
+  accountDeleted: 'اکاؤنٹ حذف ہو گیا',
+  deletionFailed: 'حذف ہونے کی تصدیق نہیں ہوئی۔ دوبارہ کوشش کریں۔',
   logoutConfirmTitle: 'لاگ آؤٹ کریں؟',
   logoutConfirmBody:
     'کیا آپ واقعی لاگ آؤٹ کرنا چاہتے ہیں؟ اوقات شامل کرتے وقت آپ دوبارہ پروفائل بنا سکتے ہیں۔',

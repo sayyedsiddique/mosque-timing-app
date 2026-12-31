@@ -74,3 +74,15 @@ export async function createUserSession(
   if (!existing || existing === 'deleted') throw new Error('Could not confirm registration');
   return existing;
 }
+
+export async function deleteUserAccount(userId: string, deviceId: string) {
+  const { data } = await apiInstance.delete(
+    `${users}/${encodeURIComponent(userId)}`,
+    {
+      data: { deviceId },
+    },
+  );
+  if (data?.data?.deleted !== true || data.data.userId !== userId) {
+    throw new Error('Account deletion was not confirmed');
+  }
+}

@@ -4,6 +4,7 @@ import {
   type RegistrationInput,
   type RegistrationSession,
   createUserSession,
+  deleteUserAccount,
   getUserByDeviceId,
 } from '../api/userApis/registration';
 import { ReactQueryKeys } from '../utils/constantData';
@@ -24,6 +25,8 @@ export function useRegistration() {
   const creating = useRef<Promise<RegistrationSession> | null>(null);
   const reading = useRef<Promise<void> | null>(null);
   const loggingOut = useRef<Promise<void> | null>(null);
+  const deleting = useRef<Promise<void> | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const generation = useRef(0);
 
   const logout = useCallback(() => {
@@ -63,6 +66,29 @@ export function useRegistration() {
       queryKey: [ReactQueryKeys.getNearbyMosques],
     });
   }, [logout]);
+
+  const deleteAccount = useCallback(
+    (userId: string) => {
+      if (deleting.current) return deleting.current;
+      const id = device.current;
+      if (!id || session.current?.user.id !== userId || loggingOut.current) {
+        return Promise.reject(new Error('Account session changed'));
+      }
+      setIsDeleting(true);
+      deleting.current = deleteUserAccount(userId, id)
+        .then(async () => {
+          if (session.current?.user.id === userId && device.current === id) {
+            await handleDeletion();
+          }
+        })
+        .finally(() => {
+          deleting.current = null;
+          setIsDeleting(false);
+        });
+      return deleting.current;
+    },
+    [handleDeletion],
+  );
 
   const load = useCallback(() => {
     if (reading.current) return reading.current;
@@ -117,7 +143,8 @@ export function useRegistration() {
     if (!user) return;
     const listener = AppState.addEventListener('change', state => {
       const id = device.current;
-      if (state !== 'active' || !id || loggingOut.current) return;
+      if (state !== 'active' || !id || loggingOut.current || deleting.current)
+        return;
       const version = generation.current;
       getUserByDeviceId(id)
         .then(result => {
@@ -131,5 +158,14 @@ export function useRegistration() {
     return () => listener.remove();
   }, [handleDeletion, user]);
 
-  return { status, user, load, register, logout, getSession };
+  return {
+    status,
+    user,
+    load,
+    register,
+    logout,
+    getSession,
+    deleteAccount,
+    isDeleting,
+  };
 }

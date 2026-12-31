@@ -3,7 +3,6 @@ import { Alert, Linking } from 'react-native';
 
 const hosting = 'https://salahlink-ffa10.web.app';
 export const PRIVACY_POLICY_URL = hosting + '/privacy-policy';
-export const ACCOUNT_DELETION_URL = hosting + '/delete-account';
 
 export async function openPrivacyPage(url: string, title: string) {
   try {

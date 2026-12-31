@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Linking,
   Pressable,
@@ -18,11 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { Button, Card, Screen } from '../components/ui';
-import {
-  ACCOUNT_DELETION_URL,
-  PRIVACY_POLICY_URL,
-  openPrivacyPage,
-} from '../config/privacy';
+import { PRIVACY_POLICY_URL, openPrivacyPage } from '../config/privacy';
 import { isRtlLanguage } from '../i18n/languages';
 import { STRINGS } from '../i18n/translations';
 import type { RootStackParamList } from '../navigation/types';
@@ -53,6 +50,7 @@ export function SettingsScreen({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
+        disabled={destructive && registration.isDeleting}
         onPress={onPress}
         style={({ pressed }) => pressed && styles.pressed}
       >
@@ -69,19 +67,32 @@ export function SettingsScreen({
           >
             {label}
           </Text>
-          <EndIcon size={18} color={colors.muted} />
+          {destructive && registration.isDeleting ? (
+            <ActivityIndicator color={color} />
+          ) : (
+            <EndIcon size={18} color={colors.muted} />
+          )}
         </Card>
       </Pressable>
     );
   }
 
   function confirmDeletion() {
+    const userId = registration.user?.id;
+    if (!userId || registration.isDeleting) return;
     Alert.alert(t.deleteAccountTitle, t.deleteAccountBody, [
       { text: t.cancel, style: 'cancel' },
       {
-        text: t.deletionContinue,
+        text: t.deleteAccount,
         style: 'destructive',
-        onPress: () => openPrivacyPage(ACCOUNT_DELETION_URL, t.deleteAccount),
+        onPress: async () => {
+          try {
+            await registration.deleteAccount(userId);
+            Alert.alert(t.accountDeleted);
+          } catch {
+            Alert.alert(t.deleteAccount, t.deletionFailed);
+          }
+        },
       },
     ]);
   }

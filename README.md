@@ -120,7 +120,7 @@ start and destination, including when the in-app route endpoint is unavailable.
 ### Backend endpoint
 
 The mobile app sends `POST /mosques/route` through its existing API client
-and `NODE_API_BASE_URL`. The Node backend is maintained outside this checkout.
+`NODE_API_BASE_URL`, and `API_BEARER_TOKEN` (without the Bearer prefix). The Node backend is maintained outside this checkout.
 Copy [the route handler](backend/drivingRoute.cjs) into that backend and mount it
 after its JSON parsing, authentication, and rate-limiting middleware.
 

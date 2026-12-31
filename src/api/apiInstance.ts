@@ -20,7 +20,11 @@ apiInstance.interceptors.request.use(
       throw new Error('NODE_API_BASE_URL is missing');
     }
 
-    config.headers.Authorization ??= `Bearer x8ZshVut5Rw_sS39vzPrLiMl0DLsqAl3CA4QH4TM-RE`;
+    if (config.headers.Authorization == null) {
+      const token = Config.API_BEARER_TOKEN?.trim();
+      if (!token) throw new Error('API_BEARER_TOKEN is missing');
+      config.headers.Authorization = `Bearer ${token}`;
+    }
 
     if (__DEV__) {
       console.log('API Request:', {

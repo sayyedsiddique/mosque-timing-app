@@ -638,7 +638,7 @@ export function ProfileScreen({ onOpenSettings }: { onOpenSettings: () => void }
             accessibilityRole="button"
             accessibilityLabel={t('appSettings')}
             onPress={onOpenSettings}
-            disabled={loggingOut}
+            disabled={loggingOut || registration.isDeleting}
             style={({ pressed }) => [s.prefCard, pressed && s.pressed]}
           >
             <View style={s.permissionRow}>
@@ -653,7 +653,7 @@ export function ProfileScreen({ onOpenSettings }: { onOpenSettings: () => void }
               accessibilityRole="button"
               accessibilityLabel={t('logout')}
               accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
-              disabled={loggingOut}
+              disabled={loggingOut || registration.isDeleting}
               onPress={confirmLogout}
               style={({ pressed }) => [
                 s.logoutCard,

@@ -21,6 +21,7 @@ jest.mock('../src/services/installationId', () => ({
 jest.mock('../src/api/apiInstance', () => ({
   get: jest.fn(),
   post: jest.fn(),
+  delete: jest.fn(),
 }));
 
 jest.mock('../src/api/mosqueApis/mosqueApis', () => ({
@@ -227,11 +228,37 @@ test('opens public pages and waits for deletion confirmation', async () => {
   const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2];
   expect(buttons?.[0].style).toBe('cancel');
   expect(open).toHaveBeenCalledTimes(1);
-  await buttons?.[1].onPress?.();
-  expect(open).toHaveBeenCalledWith(
-    'https://salahlink-ffa10.web.app/delete-account',
-  );
+  expect(apiInstance.delete).not.toHaveBeenCalled();
+  jest.mocked(apiInstance.delete).mockResolvedValueOnce({
+    data: { data: { userId: profile.userId, deleted: true, deletedAt: '2026-12-30T18:00:00.000Z' } },
+  });
+  await act(async () => {
+    await buttons?.[1].onPress?.();
+  });
+  expect(apiInstance.delete).toHaveBeenCalledWith('/users/user-123', {
+    data: { deviceId: 'installation-old' },
+  });
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(mockResetId).toHaveBeenCalledTimes(1);
+  expect(latestRegistration.user).toBeNull();
+  expect(getAllTexts()).not.toContain('Delete Account');
+});
+
+test('unconfirmed deletion keeps the session and allows retry', async () => {
+  await mount();
+  await openSettings();
+  jest.mocked(apiInstance.delete).mockResolvedValueOnce({
+    data: { data: { userId: 'another-user', deleted: true } },
+  });
+  renderer.root.findAllByProps({ accessibilityLabel: 'Delete Account' })[0].props.onPress();
+  const buttons = jest.mocked(Alert.alert).mock.calls.at(-1)?.[2];
+  await act(async () => {
+    await buttons?.[1].onPress?.();
+  });
   expect(mockResetId).not.toHaveBeenCalled();
+  expect(latestRegistration.user?.id).toBe(profile.userId);
+  expect(latestRegistration.isDeleting).toBe(false);
+  expect(Alert.alert).toHaveBeenLastCalledWith('Delete Account', 'Could not confirm deletion. Please try again.');
 });
 
 const deleted = {
