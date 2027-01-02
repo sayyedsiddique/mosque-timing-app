@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -61,6 +62,7 @@ import { STRINGS } from '../i18n/translations';
 import { useJamaatClock } from '../hooks/useJamaatClock';
 import {
   formatPrayerTime,
+  formatPrayerMinutes,
   localTime,
   nextJamaat,
   prayerMinutes,
@@ -131,6 +133,8 @@ function isEffectiveDateOutdated(
 type Props = NativeStackScreenProps<RootStackParamList, 'MosqueDetails'>;
 export function MosqueDetailsScreen({ route, navigation }: Props) {
   const { colors, mode } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const compactEdit = width < 410 * fontScale;
   const s = React.useMemo(() => createStyles(colors), [colors]);
 
   const {
@@ -424,19 +428,20 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
   const updateEdited = (
     prayer: ExtractedPrayerTiming['prayer'],
     field: 'azaan' | 'jamaat',
-    value: string,
+    value: string | -1 | 1,
   ) => {
     clearFieldError(prayer, field);
     setEditedTimings(rows =>
-      rows.map(row =>
-        row.prayer === prayer
-          ? {
-              ...row,
-              [field]: value,
-              isAzaanEstimated: false,
-            }
-          : row,
-      ),
+      rows.map(row => {
+        if (row.prayer !== prayer) return row;
+        let next = value;
+        if (typeof value === 'number') {
+          const minutes = prayerMinutes(row[field]);
+          if (minutes === null) return row;
+          next = formatPrayerMinutes((minutes + value + 1440) % 1440);
+        }
+        return { ...row, [field]: next, isAzaanEstimated: false };
+      }),
     );
   };
 
@@ -774,8 +779,10 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
       {interactive && isEditingTimings ? (
         <>
           <Text style={s.editHint}>{t('editTimingsHint')}</Text>
-          <View style={[s.row, s.columns]}>
-            <Text style={s.column}>{t('prayerColumn')}</Text>
+          <View style={[s.inlineEditRow, s.columns]}>
+            {!compactEdit && (
+              <Text style={s.editPrayer}>{t('prayerColumn')}</Text>
+            )}
             <Text style={s.cell}>{t('azaan')}</Text>
             <Text style={s.cell}>{t('jamaat')}</Text>
           </View>
@@ -783,34 +790,53 @@ export function MosqueDetailsScreen({ route, navigation }: Props) {
             <View key={row.prayer} style={s.inlineEditRow}>
               <Text
                 style={[
-                  s.column,
+                  s.editPrayer,
+                  compactEdit && s.fullWidthPrayer,
                   hasPrayerError(row.prayer) && s.prayerErrorText,
                 ]}
               >
                 {row.prayer}
               </Text>
-              <TextInput
-                style={[
-                  s.inlineTimeInput,
-                  hasFieldError(row.prayer, 'azaan') && s.inputError,
-                ]}
-                value={row.azaan}
-                placeholder="5:00 AM"
-                placeholderTextColor={colors.muted}
-                accessibilityLabel={`${row.prayer} ${t('azaan')}`}
-                onChangeText={v => updateEdited(row.prayer, 'azaan', v)}
-              />
-              <TextInput
-                style={[
-                  s.inlineTimeInput,
-                  hasFieldError(row.prayer, 'jamaat') && s.inputError,
-                ]}
-                value={row.jamaat}
-                placeholder="5:15 AM"
-                placeholderTextColor={colors.muted}
-                accessibilityLabel={`${row.prayer} ${t('jamaat')}`}
-                onChangeText={v => updateEdited(row.prayer, 'jamaat', v)}
-              />
+              {(['azaan', 'jamaat'] as const).map(field => {
+                const label = `${row.prayer} ${t(field)}`;
+                const disabled = prayerMinutes(row[field]) === null;
+                const stepButton = (delta: -1 | 1) => (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`${label} ${
+                      delta > 0 ? '+' : '−'
+                    } 1 min`}
+                    disabled={disabled}
+                    style={({ pressed }) => [
+                      s.stepButton,
+                      (disabled || pressed) && s.stepDim,
+                    ]}
+                    onPress={() => updateEdited(row.prayer, field, delta)}
+                  >
+                    <Text style={s.stepText}>{delta > 0 ? '+' : '−'}</Text>
+                  </Pressable>
+                );
+                return (
+                  <View
+                    key={field}
+                    style={[
+                      s.stepper,
+                      hasFieldError(row.prayer, field) && s.inputError,
+                    ]}
+                  >
+                    {stepButton(-1)}
+                    <TextInput
+                      style={s.inlineTimeInput}
+                      value={row[field]}
+                      placeholder={field === 'azaan' ? '5:00 AM' : '5:15 AM'}
+                      placeholderTextColor={colors.muted}
+                      accessibilityLabel={label}
+                      onChangeText={v => updateEdited(row.prayer, field, v)}
+                    />
+                    {stepButton(1)}
+                  </View>
+                );
+              })}
             </View>
           ))}
           <View style={s.editActions}>
@@ -1554,22 +1580,44 @@ const createStyles = (colors: Palette) =>
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: 6,
-      paddingHorizontal: 12,
+      flexWrap: 'wrap',
+      paddingHorizontal: 4,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderColor: colors.border,
-      gap: 8,
+      gap: 6,
     },
+    editPrayer: {
+      width: 68,
+      fontSize: 14,
+      fontWeight: '500',
+      color: colors.text,
+    },
+    fullWidthPrayer: { width: '100%' },
+    stepper: {
+      flex: 1,
+      flexDirection: 'row',
+      direction: 'ltr',
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 9,
+      overflow: 'hidden',
+      backgroundColor: colors.background,
+    },
+    stepButton: {
+      width: 32,
+      minHeight: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.softGreen,
+    },
+    stepText: { fontSize: 20, fontWeight: '600', color: colors.primary },
+    stepDim: { opacity: 0.45 },
     inlineTimeInput: {
       flex: 1,
       minWidth: 0,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 8,
-      paddingHorizontal: 6,
-      paddingVertical: 7,
+      padding: 0,
       fontSize: 12,
       color: colors.text,
-      backgroundColor: colors.background,
       textAlign: 'center',
     },
     editActions: {

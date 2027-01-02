@@ -162,6 +162,10 @@ export function formatPrayerTime(value?: string | null) {
   if (!time) return '—';
   const minutes = prayerMinutes(time);
   if (minutes === null) return time;
+  return formatPrayerMinutes(minutes);
+}
+
+export function formatPrayerMinutes(minutes: number) {
   const hour = Math.floor(minutes / 60);
   const minute = String(minutes % 60).padStart(2, '0');
   return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;

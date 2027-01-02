@@ -434,3 +434,26 @@ test('Update Prayer Timings offers Edit Existing Timings when timings exist', as
   await act(async () => editOption.onPress!());
   expect(renderer.root.findAllByType(TextInput)).toHaveLength(12);
 });
+
+test('steps only the selected time by one minute per tap, including midnight', async () => {
+  await mount();
+  await act(async () => pressableWithLabel('Edit').props.onPress());
+  await act(async () => {
+    const minus = pressableWithLabel('Fajr Azaan − 1 min');
+    minus.props.onPress();
+    minus.props.onPress();
+  });
+  expect(inputWithLabel('Fajr Azaan').props.value).toBe('4:58 AM');
+  expect(inputWithLabel('Fajr Jamaat').props.value).toBe('5:15 AM');
+  await act(async () => {
+    inputWithLabel('Isha Jamaat').props.onChangeText('23:59');
+  });
+  await act(async () =>
+    pressableWithLabel('Isha Jamaat + 1 min').props.onPress(),
+  );
+  expect(inputWithLabel('Isha Jamaat').props.value).toBe('12:00 AM');
+  await act(async () =>
+    pressableWithLabel('Isha Jamaat − 1 min').props.onPress(),
+  );
+  expect(inputWithLabel('Isha Jamaat').props.value).toBe('11:59 PM');
+});

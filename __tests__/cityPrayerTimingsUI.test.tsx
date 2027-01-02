@@ -132,7 +132,7 @@ test('shows loading skeleton while fetching and then renders all 6 prayer cards 
 
   expect(mockSaveMonthly).toHaveBeenCalledWith([todayRecord]);
   const texts = allTexts(renderer);
-  expect(texts).toContain('Daily Prayer Timings');
+  expect(texts).toContain('Common Prayer Timings');
   expect(texts).toContain('Hyderabad, Telangana');
   expect(texts).toContain('Subha Sadiq');
   expect(texts).toContain('Tulu Aftab');

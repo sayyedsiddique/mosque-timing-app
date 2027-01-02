@@ -417,7 +417,7 @@ Object.assign(STRINGS.en, {
   testReminderFailed: 'Could not schedule test reminder.',
   stopActiveReminder: 'Stop Reminder',
   reminderStopped: 'Active reminder stopped.',
-  cityPrayerTimingsTitle: 'Daily Prayer Timings',
+  cityPrayerTimingsTitle: 'Common Prayer Timings',
   cityPrayerOfflineBanner: 'Offline · Showing cached timings',
   cityPrayerError: 'Could not load daily prayer timings.',
   cityPrayerUnavailable: 'Prayer timings are unavailable offline for this location.',
