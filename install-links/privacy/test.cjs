@@ -89,7 +89,7 @@ for (const [status, result, expected] of [
   });
 }
 
-test('support release publishes email instructions without draft commitments', t => {
+test('support release publishes email instructions with qualified retention targets', t => {
   const site = fs.mkdtempSync(require('node:os').tmpdir() + '/salahlink-');
   t.after(() => fs.rmSync(site, { recursive: true }));
   build(site, { PRIVACY_RELEASE: 'support' });
@@ -97,9 +97,28 @@ test('support release publishes email instructions without draft commitments', t
     const html = fs.readFileSync(site + '/' + route + '/index.html', 'utf8');
     assert.match(html, /mailto:salahlinksupport@gmail\.com/);
     assert.match(html, /Syed Siddique/);
+    assert.match(html, /Profile → Settings → Delete Account/);
+    assert.match(html, /planned retention limits/);
+    assert.match(html, /within 30 days of upload/);
+    assert.match(html, /within 30 days of verification/);
     assert.doesNotMatch(
       html,
-      /{{|Draft|Proposed|30 days|90 days|<form|<script/,
+      /{{|Draft|Proposed|automatically delete|<form|<script/,
     );
   }
+});
+
+test('email deletion page explains confirmation, guest access and safe verification', t => {
+  const site = fs.mkdtempSync(require('node:os').tmpdir() + '/salahlink-');
+  t.after(() => fs.rmSync(site, { recursive: true }));
+  build(site, { PRIVACY_RELEASE: 'support', PRIVACY_EMAIL: 'help@example.org' });
+  const html = fs.readFileSync(site + '/delete-account/index.html', 'utf8');
+  assert.match(html, /Account deleted/);
+  assert.match(html, /guest use/);
+  assert.match(html, /Never email passwords/);
+  const link = html.match(/href="(mailto:[^"]+\?subject=[^"]+)"/)[1];
+  const url = new URL(link.replaceAll('&amp;', '&'));
+  assert.equal(url.pathname, 'help@example.org');
+  assert.equal(url.searchParams.get('subject'), 'Delete my SalahLink account');
+  assert.match(url.searchParams.get('body'), /associated personal data/);
 });

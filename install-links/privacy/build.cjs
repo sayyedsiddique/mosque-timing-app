@@ -6,7 +6,7 @@ module.exports = function buildPrivacy(site, env = process.env) {
     PRIVACY_OPERATOR: operator = 'Syed Siddique',
     PRIVACY_EMAIL: email = 'salahlinksupport@gmail.com',
     PRIVACY_EFFECTIVE: effective = '2026-12-30',
-    PRIVACY_UPDATED: updated = '2026-12-30',
+    PRIVACY_UPDATED: updated = '2027-01-01',
 
     DELETION_API_URL: api,
   } = env;
@@ -64,6 +64,8 @@ module.exports = function buildPrivacy(site, env = process.env) {
   ]) {
     const values = {
       title,
+      email: escape(email),
+      inApp: read('in-app.html'),
       verification: approved
         ? 'We verify ownership using your registered number and an SMS code. A reason for leaving is optional.'
         : 'Online deletion requests and SMS verification are not yet available.',
@@ -74,7 +76,7 @@ module.exports = function buildPrivacy(site, env = process.env) {
         : '<p role="alert">Draft for review · Requests are disabled</p>',
       dates: approved
         ? 'Effective ' + effective + ' · Last updated ' + updated
-        : 'Effective December 30, 2026 · Last updated December 30, 2026 (proposed)',
+        : 'Effective ' + escape(effective) + ' · Last updated ' + escape(updated) + ' (proposed)',
       retention:
         (approved
           ? ''
@@ -89,12 +91,11 @@ module.exports = function buildPrivacy(site, env = process.env) {
     if (support) {
       values.notice = '';
       values.dates = 'Effective ' + effective + ' · Last updated ' + updated;
-      values.retention =
-        '<p>Account information supports profile access and contribution history. Specific retention periods for uploaded photos, logs and backups have not been verified. Contact support for details about your records, including any information that must be kept by law.</p>';
+      values.retention = read('retention-targets.html').replace('{{contact}}', values.contact);
       values.verification =
         'Email support to request deletion. Account ownership must be verified before deletion. Do not email passwords or verification codes.';
       values.duration =
-        'Contact support for a processing estimate and confirmation of completion.';
+        'We aim to complete deletion within 30 days of verification. Contact support for confirmation.';
     }
     const template =
       support && route === 'delete-account' ? 'delete-support' : route;

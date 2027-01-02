@@ -65,4 +65,4 @@ The public text in privacy/retention.html is a target until verified. The build 
 
 ### Email support release
 
-For the approved interim pages use `PRIVACY_RELEASE=support firebase deploy --only hosting --project salahlink-ffa10`. This mode publishes email instructions without a web form, automated verification or retention deadlines. It does not enable the automated release. Use --draft only for local review.
+For the approved interim pages use `PRIVACY_RELEASE=support firebase deploy --only hosting --project salahlink-ffa10`. This mode publishes in-app and email instructions with planned retention targets, without a web form or automated verification. It does not enable the automated release. Use --draft only for local review.
